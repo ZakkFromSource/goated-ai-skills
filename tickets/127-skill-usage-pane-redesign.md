@@ -8,8 +8,7 @@ day.
 
 ## Type
 
-HITL, for one maintainer decision: the open question at the end, asked
-before the All time skill table is changed. The rest needs no human gate.
+AFK. The maintainer settled the last open question on 2026-11-29 (D15).
 
 ## Background
 
@@ -59,6 +58,7 @@ All confirmed by the maintainer on 2026-11-29.
 | D12 | The **skill ledger** replaces the Session tab's skill table: each skill's loads as a bar split into free (agent, route line or subagent) and forced (after a hold), with "free/total" beside it. User-caused loads are not in the bar. |
 | D13 | The red "not followed" badge on Hooks goes, since the Hooks label now carries the count. The amber waiting, pink reads-before-load and blue subagents badges stay. |
 | D14 | All time opens with a strip of the unprompted share for the last 20 sessions, with a line at the usual share. |
+| D15 | All time's per-skill table becomes a skill ledger too, in the same form as the Session tab's, so a skill's row reads the same on both tabs. |
 
 The maintainer reads the pane first, to tune gates and skills. Later, once
 other people adopt the mod, the tuning views may move to a secondary tab and
@@ -79,8 +79,8 @@ the centre may take a measure for a wider audience; that is not this ticket.
   (D8). The map's layout and animations otherwise stay (D9).
 - The Session tab's order, summary line and skill ledger (D10 to D12), and
   the badge change (D13).
-- The All time trend strip (D14), and the summary-line parts that move there
-  (D11).
+- The All time trend strip (D14), the summary-line parts that move there
+  (D11), and All time's skill ledger (D15).
 - `/skill-usage report` shows the unprompted share, its usual, and friction
   where it shows totals today.
 - The picture's text description, read by screen readers, says the new
@@ -129,6 +129,9 @@ the centre may take a measure for a wider audience; that is not this ticket.
       bar of 2 free and 1 forced, "2/3".
 - [ ] All time opens with the 20-session strip, and shows the summary-line
       parts the Session tab dropped.
+- [ ] All time's per-skill table is a ledger: a skill loaded freely 5 times
+      and after a hold 3 times across stored sessions shows a bar of 5 free
+      and 3 forced, "5/8", in the same form as the Session tab's row.
 - [ ] Summaries stored by earlier versions still read, with no repeats
       figure where they kept no count.
 - [ ] The README describes the new centre, Hooks label, ledger, badges and
@@ -147,12 +150,6 @@ the centre may take a measure for a wider audience; that is not this ticket.
 ## Blocked By
 
 - None.
-
-## Open Question For The Maintainer
-
-- Does the All time tab's per-skill table also become a free and forced
-  ledger, as the Session tab's does? Suggested: yes, so a skill row reads
-  the same on both tabs.
 
 ## Scope Exclusions
 
