@@ -1,0 +1,77 @@
+# Ticket 132: Sharper Writing And Clarification Rules
+
+## Parent Spec
+
+`docs/specs/2026-11-29-pstack-selective-adoption.md` (R6, R7; AC6, AC7,
+AC10)
+
+## Type
+
+AFK. Decision D1 (the maintainer, 2026-11-29).
+
+## What To Build
+
+Rule upgrades for the skills that write documents and the skills that
+clarify intent. All are text changes in skills Ticket 131 also touches, so
+this ticket follows it.
+
+- **`documentation-writer`**: one Diátaxis mode per document (tutorial,
+  how-to, reference, explanation), split and linked rather than mixed;
+  sentence limits from Simplified Technical English, about 20 words per
+  instruction; Global English rules for unambiguous pronouns and modifiers.
+  The current skill and its reference have no Diátaxis coverage.
+- **`pr-description`** and **`commit-message`**: a pull request body is a
+  briefing a reviewer reads in under a minute, so logs and long tables are
+  linked, not pasted.
+- **`goated-prompt`**: before rewriting a prompt, ask what a top
+  professional would add, what raw material they would start from, which
+  methods they would use, and what outside check would show the result is
+  right.
+- **`grill-me`, `grill-with-docs` and `write-a-spec`**: when a description
+  could name more than one problem, list the two or three candidates with
+  the sign that tells each apart, before going deeper on the likeliest.
+
+Record the R7 enforcement decision for each changed skill.
+
+## Recommended First Reads
+
+- The parent spec: R6's rows for these skills.
+- `skills/engineering/documentation-writer/SKILL.md` and
+  `references/manual-patterns-and-qa.md`.
+- `skills/engineering/pr-description/SKILL.md` and
+  `skills/engineering/commit-message/SKILL.md`.
+- `skills/productivity/goated-prompt/SKILL.md`.
+- `skills/productivity/grill-me/SKILL.md`,
+  `skills/engineering/grill-with-docs/SKILL.md` and
+  `skills/engineering/write-a-spec/SKILL.md`.
+- In Pstack (`cursor/plugins` at commit `4d5593e`, under `pstack/`):
+  `skills/technical-writing/SKILL.md`, `skills/sharpen/SKILL.md` and
+  `skills/reframe/SKILL.md`.
+
+## Acceptance Criteria
+
+- [ ] `documentation-writer` carries the Diátaxis, sentence-length and
+      Global English rules, with a fixture showing a mixed tutorial and
+      reference split in two.
+- [ ] `pr-description` and `commit-message` carry the briefing rule.
+- [ ] `goated-prompt` carries the four questions.
+- [ ] The three clarification skills carry the candidate-problems step,
+      with a fixture showing an ambiguous description answered with
+      candidates and a near miss where the problem is clear.
+- [ ] The R7 decisions are recorded, and each skill stays under the soft
+      line cap.
+- [ ] The repo checks in `AGENTS.md` pass.
+
+## Expected Proof
+
+- The repo checks in `AGENTS.md`, and the new fixtures.
+
+## Blocked By
+
+- `tickets/131-add-deslop-for-the-writing-skills.md`.
+
+## Scope Exclusions
+
+- Pstack's expert-vocabulary list with link-checked examples, beyond the
+  candidate-problems step.
+- Syncing installed copies: the lead does that after merging.
