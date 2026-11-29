@@ -1,0 +1,72 @@
+# Ticket 140: A Hold On Pushes Past The Hard Limits
+
+## Parent Spec
+
+`docs/specs/2026-11-29-model-tiered-autonomy.md` (R6; AC5, AC10)
+
+## Type
+
+AFK. Decisions D9, D15 and D16 (the maintainer, 2026-11-29).
+
+## What To Build
+
+A new strict gate in the shared core (`adapters/core/goated_core/`) that
+holds, at every tier:
+
+- a force-push to a shared branch;
+- a push to a protected branch.
+
+Protected branches are the repository's default branch plus any the trust
+config or the project names. A branch is shared when it had a
+remote-tracking ref before this session first pushed it. The core reads
+local refs only, never the network, and saves the branches the session
+pushed first with its other session facts. A branch an earlier session
+pushed counts as shared.
+
+A person's prompt clears the hold for its turn with a phrase naming the
+branch, in either form: `push to <branch>` or `allow push to <branch>`,
+and `force-push to <branch>` or `allow force-push to <branch>`.
+`push main` names the default branch. A negated phrase does not count, as
+with the existing overrides.
+
+The gate needs no tier and no new event-model field. State it in
+`stack/enforcement-contract.md` (Gates, Overrides, and its detection
+detail), with conformance scenarios under `stack/fixtures/enforcement/` for
+holding, each clear way, and the near misses: a push to an unprotected
+branch, a force-push to a branch the session created, and a dry run.
+
+## Recommended First Reads
+
+- The parent spec: R6, D15 and D16.
+- The policy text from Ticket 138.
+- `stack/enforcement-contract.md`: Gates, Overrides, Branch Size (how the
+  core already runs git), and Commits And Pull Requests.
+- `docs/adr/0004-portable-enforcement-core.md`: session facts and what the
+  event model carries.
+- `adapters/core/goated_core/` and `tests/core_scenarios.py`.
+
+## Acceptance Criteria
+
+- [ ] The gate is in the shared core, stated in the enforcement contract,
+      and its override phrases are in Overrides.
+- [ ] Conformance scenarios cover holding, each clear way, and the three
+      named near misses, plus a negated phrase that does not clear.
+- [ ] The adapter's text fixture is regenerated, and the skill-usage mod's
+      tests pass.
+- [ ] The repo checks in `AGENTS.md` pass.
+
+## Expected Proof
+
+- The conformance scenarios, the unit tests, and the repo checks in
+  `AGENTS.md`.
+
+## Blocked By
+
+- `tickets/138-trust-tiers-in-the-shared-policy.md`.
+
+## Scope Exclusions
+
+- Enforcing anything above the hard limits, such as a push at the
+  `balanced` tier (advisory in version 1).
+- The push guard's scan (deferred).
+- Syncing installed copies: the lead does that after merging.

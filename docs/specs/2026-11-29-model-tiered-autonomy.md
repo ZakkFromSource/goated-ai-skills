@@ -2,7 +2,8 @@
 
 ## Status
 
-Draft, 2026-11-29. Awaiting maintainer approval. The maintainer settled the
+Approved, 2026-11-29, and sliced into Tickets 138 to 142
+([order](../../tickets/model-tiered-autonomy-order.md)). The maintainer settled the
 design in a grill on 2026-11-29, and a second grill the same day answered
 every open question ([Decisions](#decisions)). Choosing models per
 subagent role is a separate, later track that shares this spec's model

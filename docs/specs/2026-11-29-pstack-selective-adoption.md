@@ -2,7 +2,8 @@
 
 ## Status
 
-Draft, 2026-11-29. Awaiting maintainer approval. The maintainer reviewed a
+Approved, 2026-11-29, and sliced into Tickets 128 to 137
+([order](../../tickets/pstack-selective-adoption-order.md)). The maintainer reviewed a
 comparison of Pstack against GOATED on 2026-11-29 and accepted its adoption
 list, with the changes in [Decisions](#decisions). The model-tiered autonomy
 ideas from the same review have their own spec,
