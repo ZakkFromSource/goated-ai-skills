@@ -3,7 +3,8 @@
 ## Status
 
 Draft, 2026-11-29. Awaiting maintainer approval. The maintainer settled the
-design in a grill on 2026-11-29 ([Decisions](#decisions)). Choosing models per
+design in a grill on 2026-11-29, and a second grill the same day answered
+every open question ([Decisions](#decisions)). Choosing models per
 subagent role is a separate, later track that shares this spec's model
 registry. Written beside
 [Selective Pstack Skill Adoption](2026-11-29-pstack-selective-adoption.md),
@@ -60,9 +61,9 @@ mode. An approval mode the user selects explicitly still wins.
 
 | Tier | Which models | Default approval mode |
 | --- | --- | --- |
-| Frontier | Models the user has assigned this tier, when the harness states the exact model name | `autonomous` |
-| Workhorse | Models assigned this tier, and any model capped by R4 | Risk-adaptive, as today |
-| Restricted | Small, local, and unknown models | `approve-batch` |
+| `trusted` | Models the user has assigned this tier, when the harness states the exact model name | `autonomous` |
+| `balanced` | Models assigned this tier, and any model capped by R4 | Risk-adaptive, as today |
+| `guarded` | Small, local, and unknown models | `approve-batch` |
 
 The tier is a ceiling. Risk flags still tighten consent for the action they
 mark, at every tier.
@@ -97,7 +98,10 @@ schema under `stack/schemas/` defines it.
 - A project-level file may only tighten: lower the tier, add a guard, or
   remove a grant. A project-level file that would loosen anything is
   rejected, and the session keeps the user-level value.
-- The install docs give the config's location for each framework.
+- The config is `~/.goated/trust.yaml` in the user's home folder, the same
+  for every framework. An environment variable, `GOATED_TRUST_CONFIG`, may
+  point to another path. It is kept apart from the installed stack, which
+  syncing overwrites.
 
 ### R4: Tier resolution in version 1
 
@@ -105,10 +109,10 @@ schema under `stack/schemas/` defines it.
    wins.
 2. Otherwise the agent reads the model name the harness states and looks it
    up in the config.
-3. Only an exact model name stated by the harness can reach Frontier. A name
+3. Only an exact model name stated by the harness can reach `trusted`. A name
    the agent infers, or one that matches only a family pattern without the
-   harness stating it, caps at Workhorse.
-4. With no model name, or no config, the tier is Restricted.
+   harness stating it, caps at `balanced`.
+4. With no model name, or no config, the tier is `guarded`.
 
 The work envelope records the resolved tier and its basis: declared,
 harness-stated, capped, or unknown. It records no model name.
@@ -128,8 +132,17 @@ A new strict gate in the shared core holds, at every tier:
 - a push to a protected branch.
 
 Protected branches are the repository's default branch plus any the config or
-project names. A person's prompt can clear the hold for its turn with a new
-override phrase that names the action. The gate needs no tier, so it ships
+project names. A branch is shared when it had a remote-tracking ref before
+this session first pushed it. The core reads local refs only, never the
+network, and saves the branches the session pushed first with its session
+facts. A branch an earlier session pushed counts as shared.
+
+A person's prompt clears the hold for its turn with a phrase naming the
+branch, in either form: `push to <branch>` or `allow push to <branch>` for a
+push, and `force-push to <branch>` or `allow force-push to <branch>` for a
+force-push. `push main` names the default branch. A negated phrase, such as
+"don't push to main", does not count, as with the existing overrides. The
+gate needs no tier, so it ships
 before detection exists. `stack/enforcement-contract.md` states it, and
 conformance scenarios under `stack/fixtures/enforcement/` cover holding,
 each way it clears, and near misses: a push to an unprotected branch, a
@@ -149,9 +162,17 @@ or mode allows unattended work:
 - babysit: drive a pull request to merge-ready by fixing conflicts, review
   threads, and checks, without merging.
 
-Each is registered as a `references` entry with its signal.
+Each goes with the skill that already owns its job, registered as a
+`references` entry with its signal:
 
-### R8: Working-style capture
+| Reference | Owning skill |
+| --- | --- |
+| Pause safely | `handoff` |
+| Babysit | `receiving-code-review` |
+| Shipping | `verification-before-completion` |
+| Autonomous run | `using-goated-ai-skills`, which also points to the other three when the `autonomous` mode is active |
+
+### R8: `automate-me`
 
 A new skill, reshaped from Pstack's `automate-me`, drafts the user's trust
 config and memory notes from how they work.
@@ -165,7 +186,7 @@ config and memory notes from how they work.
 - Rules such as tiers and grants go into a drafted config. Softer habits go
   into memory notes. Nothing is saved without the user's approval.
 
-It never writes a mode skill or a router.
+Unlike Pstack's original, it never writes a mode skill or a router.
 
 ## Acceptance Criteria
 
@@ -175,8 +196,8 @@ It never writes a mode skill or a router.
       passing, a project file that loosens a value rejected, and a project
       file that tightens a value applied.
 - [ ] AC3: Routing fixtures show each R4 case resolving to the right tier and
-      basis: declared, harness-stated Frontier, capped at Workhorse, and
-      unknown resolving to Restricted. No fixture's envelope contains a model
+      basis: declared, harness-stated `trusted`, capped at `balanced`, and
+      unknown resolving to `guarded`. No fixture's envelope contains a model
       name.
 - [ ] AC4: The new ADR is accepted and indexed in `docs/adr/README.md`, and
       the router's guardrail matches it.
@@ -188,9 +209,12 @@ It never writes a mode skill or a router.
 - [ ] AC7: The R8 skill is implemented, registered, documented, and covered by
       fixtures showing a single-slice habit dropped and no write before
       approval.
-- [ ] AC8: The install docs give the trust config's location for each
-      supported framework.
-- [ ] AC9: `uv run python scripts/validate_skills.py`,
+- [ ] AC8: The install docs describe `~/.goated/trust.yaml` and
+      `GOATED_TRUST_CONFIG`, and what each supported framework needs for the
+      `autonomous` mode to work.
+- [ ] AC9: `CONTEXT.md` defines trust tier, `autonomous` mode, push guard,
+      and grant.
+- [ ] AC10: `uv run python scripts/validate_skills.py`,
       `uv run python -m unittest discover -s tests -v`, and
       `uv run python scripts/compare_v1_v2_context.py` pass after each
       ticket.
@@ -224,10 +248,20 @@ From the maintainer's grill, 2026-11-29.
 | D7 | Detection in version 1 | Declared tier first; adapter detection later, with declaration kept as fallback |
 | D8 | Where config lives | User level; projects may only tighten |
 | D9 | Enforcement in version 1 | Advisory, plus enforced hard limits at every tier |
-| D10 | How a session learns its model | Self-report from the harness, with Frontier only for an exact harness-stated name |
+| D10 | How a session learns its model | Self-report from the harness, with `trusted` only for an exact harness-stated name |
 | D11 | Where grants live | User config, keyed by project |
 | D12 | What to take from `poteto-mode` | No router or skill; its autonomy section and four playbooks |
-| D13 | Where working-style capture writes | Drafted config and memory notes, after approval |
+| D13 | Where `automate-me` writes | Drafted config and memory notes, after approval |
+| D14 | Config file | `~/.goated/trust.yaml`, the same for every framework, with `GOATED_TRUST_CONFIG` as an override |
+| D15 | What makes a branch shared | A remote-tracking ref before the session's first push of it, read from local refs |
+| D16 | R6 override phrases | Both `push to <branch>` and `allow push to <branch>`, and the force-push forms; negations do not count |
+| D17 | Where the R7 references live | With the skill that owns each job; the router points to them |
+| D18 | R8 skill name | `automate-me` |
+| D19 | Tier names | `trusted`, `balanced`, `guarded`; `balanced` avoids a clash with the router's `standard` intensity |
+| D20 | Glossary terms | trust tier, `autonomous` mode, push guard, and grant |
+
+D14 to D20 come from a second grill on 2026-11-29. The environment
+variable's name is the lead's detail.
 
 ## Architecture
 
@@ -249,7 +283,7 @@ From the maintainer's grill, 2026-11-29.
 
 - **A model claims to be stronger than it is.** Small local models can
   misreport their identity. Mitigation: R4 caps any name the harness does not
-  state at Workhorse.
+  state at `balanced`.
 - **A push publishes something private.** Mitigation: the push guard is on by
   default, and public remotes need a grant.
 - **Advisory rules are skipped.** In version 1 only the hard limits are
@@ -271,20 +305,7 @@ From the maintainer's grill, 2026-11-29.
 
 ## Open Questions
 
-- What is the config file called, and where does it live for each framework?
-  Owner: maintainer, before Phase A.
-- How does the R6 gate tell a shared branch from one the session created?
-  Proposed: a branch that existed on the remote before the session's first
-  push to it is shared. Owner: maintainer, before Phase C.
-- What is the R6 override phrase? Proposed: `allow push to <branch>` and
-  `allow force-push to <branch>`. Owner: maintainer, before Phase C.
-- Which skills hold the R7 references? Proposed: pause safely in `handoff`,
-  and the other three in `using-goated-ai-skills`. Owner: maintainer, before
-  Phase D.
-- What is the R8 skill called? Proposed: `working-style-capture`. Owner:
-  maintainer, before Phase E.
-- Are the tier names Frontier, Workhorse, and Restricted right? Owner:
-  maintainer, before Phase A.
+None. The second grill answered them (D14 to D20).
 
 ## Sources
 
