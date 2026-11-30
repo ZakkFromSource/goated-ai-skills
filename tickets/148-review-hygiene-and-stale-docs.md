@@ -5,6 +5,8 @@
 `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R4 rows three
 and four, R7; AC4, AC8, AC11)
 
+Also `docs/specs/2026-11-30-deterministic-skills.md` (R5; AC6).
+
 ## Type
 
 AFK. Decision D12 (the maintainer, 2026-11-30).
@@ -22,6 +24,14 @@ AFK. Decision D12 (the maintainer, 2026-11-30).
   tell"; append dated change-log entries rather than rewriting them.
 
 Record the R7 decision for each.
+
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** `doc-sync` becomes a
+`hybrid` skill. A read-only `goated`-tier script reports each doc as current,
+stale or "can't tell" from the git ancestry of its last commit and its
+code's; unordered history is "can't tell". Register it with golden cases
+under Ticket 150's rules, and name the script step and its fallback in the
+workflow.
 
 ## Recommended First Reads
 
@@ -41,6 +51,8 @@ Record the R7 decision for each.
 - [ ] Fixtures show a doc marked "can't tell" on unordered history.
 - [ ] The R7 decisions are recorded.
 - [ ] The three repo checks pass.
+- [ ] The staleness script is registered with golden cases for current, stale
+      and "can't tell" (deterministic-skills R5).
 
 ## Expected Proof
 
@@ -48,6 +60,7 @@ Record the R7 decision for each.
 
 ## Blocked By
 
+- `tickets/150-script-foundation.md` (deterministic-skills spec R5).
 - Pstack Ticket 130 and Ticket 145, which edit the same files.
 
 ## Scope Exclusions

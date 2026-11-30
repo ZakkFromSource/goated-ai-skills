@@ -24,6 +24,11 @@ a spec, with routing fixtures, kept distinct from `grill-me`. Register the
 skill with fixtures and catalog lines, and note in the install docs that the
 name is shared with agent-skills' skill.
 
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** Register the new
+skill with a `kind` (Ticket 150 merges first): `judgment` unless it adds
+script steps, which then follow that spec's R1 to R3.
+
 ## Recommended First Reads
 
 - The parent spec: R3, R7, R8, D10.
@@ -52,8 +57,10 @@ name is shared with agent-skills' skill.
 
 ## Blocked By
 
-- None. Merge after any other ticket that edits the router table or the
-  registry in the same wave.
+- `tickets/150-script-foundation.md`, for the registry `kind`
+  (deterministic-skills spec R5).
+- Merge note, not a blocker: merge after any other ticket that edits the
+  router table or the registry in the same wave.
 
 ## Scope Exclusions
 

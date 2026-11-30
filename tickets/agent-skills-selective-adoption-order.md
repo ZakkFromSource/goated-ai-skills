@@ -10,13 +10,12 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 135 and 137, whose Parent Spec sections now cite this spec too.
 
 1. `tickets/143-add-release-versioning.md`
-   - Status: Ready.
-   - Blocked by: None.
+   - Blocked by: `tickets/150-script-foundation.md` (deterministic-skills
+     spec R5).
    - Overlaps: the registry and catalogs with Pstack Ticket 131 in Wave 24.
    - Enables: Ticket 144, and a versioned release of the Pstack round.
 2. `tickets/147-add-idea-refine.md`
-   - Status: Ready.
-   - Blocked by: None.
+   - Blocked by: `tickets/150-script-foundation.md`.
    - Overlaps: the registry, catalogs and router table with any ticket adding
      a skill in the same wave.
    - Enables: Ticket 149.
@@ -31,11 +30,12 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
      if `deslop` changes the core.
    - Enables: Tickets 146 and 148.
 5. `tickets/146-add-quality-gates.md`
-   - Blocked by: Ticket 145.
+   - Blocked by: Ticket 145 and `tickets/150-script-foundation.md`.
    - Overlaps: the registry and catalogs with Pstack Wave 26.
    - Enables: Ticket 149.
 6. `tickets/148-review-hygiene-and-stale-docs.md`
-   - Blocked by: Pstack Ticket 130 and Ticket 145.
+   - Blocked by: Pstack Ticket 130, Ticket 145 and
+     `tickets/150-script-foundation.md`.
    - Overlaps: none once those merge.
    - Enables: final delivery.
 7. `tickets/149-trigger-collision-check.md`
@@ -47,9 +47,11 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 
 ## Waves
 
-- Wave 24: 143, beside Pstack 131 and tiered 139 and 140.
+- Wave 24: 143, beside Pstack 131, tiered 139 and 140, and deterministic-skills
+  151 to 153.
 - Wave 25: 144, 145 and 147, beside Pstack 132 and tiered 141 and 142.
-- Wave 26: 146 and 148, beside Pstack 133 to 136.
+- Wave 26: 146 and 148, beside Pstack 133 to 136 and deterministic-skills 154
+  to 158.
 - Wave 27: 149, beside Pstack 137.
 
 ## Merge Notes
@@ -66,8 +68,8 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 
 ## Ready Frontier
 
-- `tickets/143-add-release-versioning.md`
-- `tickets/147-add-idea-refine.md`
+- None. Tickets 143 and 147 join the frontier once
+  `tickets/150-script-foundation.md` merges.
 
 ## Coverage
 
@@ -83,3 +85,7 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 - AC9 (skill evaluation) → 143, 146 and 147
 - AC10 (no host-specific requirements or private context) → 143, 146 and 147
 - AC11 (repo checks) → every ticket
+- Added by the deterministic-skills spec
+  (`docs/specs/2026-11-30-deterministic-skills.md`, R5, AC6): scripts and
+  golden cases in Tickets 143, 146 and 148, deterministic scoring in 149, and
+  a `kind` for 147. See [its order](deterministic-skills-order.md).

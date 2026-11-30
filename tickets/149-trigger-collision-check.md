@@ -4,6 +4,8 @@
 
 `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R5; AC6, AC11)
 
+Also `docs/specs/2026-11-30-deterministic-skills.md` (R5; AC6).
+
 ## Type
 
 AFK. Decision D12 (the maintainer, 2026-11-30).
@@ -22,6 +24,12 @@ not change the validator's exit code; this is its first warning class.
 Either way, add a short ledger of description edits rejected on evaluation
 evidence, with column headings.
 
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** The check is
+maintainer tooling, not a skill script, so it has no registry `kind`. Its
+scoring is deterministic: the same descriptions and prompts give the same
+ranking, pinned by its tests.
+
 ## Recommended First Reads
 
 - The parent spec: R5 and AC6.
@@ -39,6 +47,8 @@ evidence, with column headings.
       unchanged.
 - [ ] The rejected-edit ledger exists with its column headings.
 - [ ] The three repo checks pass.
+- [ ] If the check is built, tests show the same descriptions and prompts
+      give the same ranking on repeated runs (deterministic-skills R5).
 
 ## Expected Proof
 

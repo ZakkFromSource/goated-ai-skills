@@ -12,7 +12,8 @@ edits `stack/AGENTS.md` anyway.
 1. `tickets/128-proof-that-can-fail-and-lessons-that-stick.md`
    - Status: Ready.
    - Blocked by: None.
-   - Overlaps: none.
+   - Overlaps: `stack/goated-stack.yaml` with deterministic-skills Ticket 150
+     in the same wave.
    - Enables: tests seen to fail, the evidence ladder Tickets 134 and 137
      use, and the premise step Ticket 133 builds on.
 2. `tickets/129-design-and-planning-principles-from-pstack.md`
@@ -26,7 +27,8 @@ edits `stack/AGENTS.md` anyway.
    - Overlaps: none.
    - Enables: gap-aware delegation and blind skill evaluation.
 4. `tickets/131-add-deslop-for-the-writing-skills.md`
-   - Blocked by: Tickets 128, 129 and 130.
+   - Blocked by: Tickets 128, 129 and 130, and
+     `tickets/150-script-foundation.md`.
    - Overlaps: `retrospective` with Ticket 128, merged by then;
      `docs/install.md` with Ticket 139 in the same wave.
    - Enables: Ticket 132.
@@ -35,16 +37,16 @@ edits `stack/AGENTS.md` anyway.
    - Overlaps: the writing skills with Ticket 131, merged by then.
    - Enables: Phase C.
 6. `tickets/133-add-measurement-vetting.md`
-   - Blocked by: Tickets 131 and 132.
+   - Blocked by: Tickets 131 and 132, and `tickets/150-script-foundation.md`.
    - Overlaps: `prototype` with Ticket 136 in the same wave; the registry and
      catalogs with Tickets 134 and 135.
    - Enables: the tiered-autonomy evidence loop, which is deferred.
 7. `tickets/134-add-change-impact-review.md`
-   - Blocked by: Tickets 131 and 132.
+   - Blocked by: Tickets 131 and 132, and `tickets/150-script-foundation.md`.
    - Overlaps: the registry and catalogs with Tickets 133 and 135.
    - Enables: Phase D.
 8. `tickets/135-add-adversarial-review.md`
-   - Blocked by: Tickets 131 and 132.
+   - Blocked by: Tickets 131 and 132, and `tickets/150-script-foundation.md`.
    - Overlaps: the registry and catalogs with Tickets 133 and 134; the
      contract and scenarios if `review-intake` changes.
    - Enables: Phase D.
@@ -54,13 +56,15 @@ edits `stack/AGENTS.md` anyway.
      Ticket 141, merged by then.
    - Enables: Phase D.
 10. `tickets/137-add-app-verification-harness.md`
-    - Blocked by: Tickets 133, 134, 135 and 136.
+    - Blocked by: Tickets 133, 134, 135 and 136, and
+      `tickets/150-script-foundation.md`.
     - Overlaps: none.
     - Enables: final delivery.
 
 ## Waves
 
-- Wave 23: 128, 129 and 130 in parallel (Phase A).
+- Wave 23: 128, 129 and 130 in parallel (Phase A), beside deterministic-skills
+  150.
 - Wave 24: 131 (Phase B).
 - Wave 25: 132 (Phase B).
 - Wave 26: 133, 134, 135 and 136 in parallel (Phase C).
@@ -101,3 +105,11 @@ edits `stack/AGENTS.md` anyway.
   (`docs/specs/2026-11-30-agent-skills-selective-adoption.md`, R4, AC4): one
   upgrade each in Tickets 131, 132, 133, 134, 135 and 137. See
   [its order](agent-skills-selective-adoption-order.md).
+- Added by the deterministic-skills spec
+  (`docs/specs/2026-11-30-deterministic-skills.md`, R5, AC6): each new skill
+  in Tickets 131, 133, 134, 135 and 137 registers a `kind`. See
+  [its order](deterministic-skills-order.md).
+- Added by the Pocock round-3 spec
+  (`docs/specs/2026-11-30-pocock-round-3-adoption.md`, R1, AC1): the
+  forced-red proof and boundary note in Ticket 128, and the "yes accepts"
+  wording in Ticket 132. See [its order](pocock-round-3-order.md).

@@ -5,6 +5,9 @@
 `docs/specs/2026-11-29-pstack-selective-adoption.md` (R6, R7; AC6, AC6a,
 AC7, AC10)
 
+Also `docs/specs/2026-11-30-pocock-round-3-adoption.md` (R1 items 1 and 2;
+AC1), for the Pocock addition at the end of What To Build.
+
 ## Type
 
 AFK. Decisions D1 and D10 (the maintainer, 2026-11-29).
@@ -49,6 +52,13 @@ replacing today's advisory entry, and naming the premise step in the
 shared core, with `stack/enforcement-contract.md` and conformance scenarios
 updated.
 
+**Added by the Pocock round-3 spec (R1):** in `tdd` and `diagnose`, when a
+red is forced by breaking code or a fixture, show the break landed (a diff,
+or a failure that names the broken line) before trusting the red, and show
+the restore landed after. In `tdd`, when choosing a test boundary, state in
+one line what it catches and what it misses. Source: `mattpocock/skills`
+(MIT, commit `adadb05`), `diagnosing-bugs` and `tdd`.
+
 ## Recommended First Reads
 
 - The parent spec: R6's four rows, R7 and D10.
@@ -83,6 +93,9 @@ updated.
       unrelated failures.
 - [ ] `retrospective` carries the ladder, the two-occurrence rule, the proof
       that a new check fails, and the rule table.
+- [ ] `tdd` and `diagnose` carry the forced-red proof, and `tdd` the
+      one-line catches-and-misses note, each with a fixture or a recorded
+      reason for none (Pocock round-3 R1).
 - [ ] The R7 decisions are recorded, with contract rows and conformance
       scenarios for any enforced change.
 - [ ] Each skill stays under the soft line cap, and the repo checks in

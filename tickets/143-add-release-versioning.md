@@ -5,6 +5,8 @@
 `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R1, R7, R8; AC1,
 AC8, AC9, AC10, AC11)
 
+Also `docs/specs/2026-11-30-deterministic-skills.md` (R5; AC6).
+
 ## Type
 
 AFK. Decisions D1 to D8, D13 and D14 (the maintainer, 2026-11-30).
@@ -27,6 +29,15 @@ changelog closeout item keyed to the user-facing paths a project lists,
 active only when `CHANGELOG.md` exists, with contract text and conformance
 scenarios. No new push hold (D14; Ticket 140 covers force-pushes to shared
 branches and default-branch pushes).
+
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** `release-versioning`
+is a `hybrid` skill. Its `goated`-tier scripts read the `Unreleased` section
+and propose the bump its entries imply; finalize that section under a version
+and date; and check the version fields the project lists against the tag. The
+finalize step writes, as a dry run by default. Whether a change is breaking
+stays judgment. Register the scripts with golden cases under Ticket 150's
+rules, and name each script step and its fallback in the workflow.
 
 ## Recommended First Reads
 
@@ -58,6 +69,8 @@ branches and default-branch pushes).
 - [ ] No host-specific tool requirement, `.cursor/` path or private context.
 - [ ] The three repo checks in `AGENTS.md` pass; the adapter's text fixture
       is regenerated and the skill-usage mod's tests run.
+- [ ] The scripts are registered with golden cases, including a dry-run case
+      for the finalize step (deterministic-skills R5).
 
 ## Expected Proof
 
@@ -66,7 +79,9 @@ branches and default-branch pushes).
 
 ## Blocked By
 
-- None. Merge after Pstack Ticket 131 if both are ready together, since both
+- `tickets/150-script-foundation.md` (deterministic-skills spec R5).
+- Merge note, not a blocker: merge after Pstack Ticket 131 if both are
+  ready together, since both
   add a skill to the registry and catalogs.
 
 ## Scope Exclusions

@@ -7,6 +7,9 @@ AC10)
 
 Also `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R4; AC4), for the agent-skills addition at the end of What To Build.
 
+Also `docs/specs/2026-11-30-pocock-round-3-adoption.md` (R1 item 3; AC1),
+for the Pocock addition at the end of What To Build.
+
 ## Type
 
 AFK. Decision D1 (the maintainer, 2026-11-29).
@@ -37,6 +40,12 @@ Record the R7 enforcement decision for each changed skill.
 
 **Added by the agent-skills spec (R4):** the grill skills open with a one-line hypothesis and a confidence number, naming the missing pieces when it is below about 70%; probe answers that sound like what one should want (buzzwords, deference to convention) by asking what the user would want without having to justify it; and treat "whatever you think", "sounds good" and silence as not yet a yes. Source: agent-skills (MIT, commit `e997ac5`), `interview-me`.
 
+**Added by the Pocock round-3 spec (R1):** in `grill-me` and
+`grill-with-docs`, word each question so a plain "yes" accepts the
+recommended option. It fits the rule above: a precise question makes "yes" a
+real decision, while a vague reply still is not one. Source:
+`mattpocock/skills` (MIT, commit `adadb05`), `grilling`.
+
 ## Recommended First Reads
 
 - The parent spec: R6's rows for these skills.
@@ -62,6 +71,9 @@ Record the R7 enforcement decision for each changed skill.
 - [ ] The three clarification skills carry the candidate-problems step,
       with a fixture showing an ambiguous description answered with
       candidates and a near miss where the problem is clear.
+- [ ] `grill-me` and `grill-with-docs` word questions so "yes" accepts the
+      recommendation, with a fixture or a recorded reason for none (Pocock
+      round-3 R1).
 - [ ] The R7 decisions are recorded, and each skill stays under the soft
       line cap.
 - [ ] The repo checks in `AGENTS.md` pass.
