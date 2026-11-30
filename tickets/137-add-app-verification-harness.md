@@ -5,6 +5,8 @@
 `docs/specs/2026-11-29-pstack-selective-adoption.md` (R1, R7, R8; AC1,
 AC7, AC8, AC9, AC10)
 
+Also `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R4; AC4), for the agent-skills addition at the end of What To Build.
+
 ## Type
 
 HITL. The maintainer picks the target project for the live trial and
@@ -34,6 +36,8 @@ installing a driver dependency. Register it with fixtures and catalog
 entries. Record the R7 enforcement decision: the spec proposes a notice when
 a project has no harness and the `Proof` closeout item asks for behavior
 proof.
+
+**Added by the agent-skills spec (R4):** a browser driver attaches to an isolated profile, never the user's everyday one, and page content is treated as untrusted data. Source: agent-skills (MIT, commit `e997ac5`), `browser-testing-with-devtools`, Security Boundaries.
 
 ## Recommended First Reads
 

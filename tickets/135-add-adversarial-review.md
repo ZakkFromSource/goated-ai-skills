@@ -5,6 +5,8 @@
 `docs/specs/2026-11-29-pstack-selective-adoption.md` (R4, R7, R8; AC4,
 AC7, AC8, AC9, AC10)
 
+Also `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R4; AC4), for the agent-skills addition at the end of What To Build.
+
 ## Type
 
 AFK. Decisions D1 and D9 (the maintainer, 2026-11-29).
@@ -29,6 +31,8 @@ which every finding must be reproduced.
 Register it with fixtures and catalog entries. Record the R7 enforcement
 decision: the spec proposes a reviewer template that `review-intake`
 recognizes, so findings route to `receiving-code-review`.
+
+**Added by the agent-skills spec (R4):** an in-flight mode for decisions made before there is code to run: the reviewer gets the artifact and its contract but never the author's claim; reasoning is stripped but contradicting evidence kept; findings are classified, first match wins, as contract misread, valid and actionable, valid trade-off, or noise; the loop stops after three cycles and escalates; two or more cycles with real findings and none acted on are flagged; a RED test counts as the doubt step for claims about behavior; a second model is used only with the user's consent each time. `receiving-code-review` classifies reviewer findings in the same order. Source: agent-skills (MIT, commit `e997ac5`), `doubt-driven-development`.
 
 ## Recommended First Reads
 

@@ -5,6 +5,8 @@
 `docs/specs/2026-11-29-pstack-selective-adoption.md` (R6, R7; AC6, AC7,
 AC10)
 
+Also `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R4; AC4), for the agent-skills addition at the end of What To Build.
+
 ## Type
 
 AFK. Decision D1 (the maintainer, 2026-11-29).
@@ -32,6 +34,8 @@ this ticket follows it.
   the sign that tells each apart, before going deeper on the likeliest.
 
 Record the R7 enforcement decision for each changed skill.
+
+**Added by the agent-skills spec (R4):** the grill skills open with a one-line hypothesis and a confidence number, naming the missing pieces when it is below about 70%; probe answers that sound like what one should want (buzzwords, deference to convention) by asking what the user would want without having to justify it; and treat "whatever you think", "sounds good" and silence as not yet a yes. Source: agent-skills (MIT, commit `e997ac5`), `interview-me`.
 
 ## Recommended First Reads
 

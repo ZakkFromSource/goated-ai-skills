@@ -5,6 +5,8 @@
 `docs/specs/2026-11-29-pstack-selective-adoption.md` (R5, R7, R8; AC5,
 AC7, AC8, AC9, AC10)
 
+Also `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R4; AC4), for the agent-skills addition at the end of What To Build.
+
 ## Type
 
 AFK. Decisions D1, D8 and D9 (the maintainer, 2026-11-29).
@@ -36,6 +38,8 @@ Register it in `stack/goated-stack.yaml` with fixtures under
 `skills/productivity/README.md`. Record the R7 enforcement decision: the
 spec proposes making it part of the `pull-request` and `commit` content
 checks.
+
+**Added by the agent-skills spec (R4):** before rewording, `deslop` marks the names, numbers, commands, conditions and caveats that must survive the edit, then compares the result with the original and restores any lost qualifier. Source: agent-skills (MIT, commit `e997ac5`), `documentation-and-adrs`, Prose Review.
 
 ## Recommended First Reads
 
