@@ -97,3 +97,7 @@ edits `stack/AGENTS.md` anyway.
   checked in the new-skill tickets 131, 133, 134, 135 and 137
 - AC9 (skill evaluation) → 131, 133, 134, 135 and 137
 - AC10 (repo checks) → every ticket
+- Added by the agent-skills spec
+  (`docs/specs/2026-11-30-agent-skills-selective-adoption.md`, R4, AC4): one
+  upgrade each in Tickets 131, 132, 133, 134, 135 and 137. See
+  [its order](agent-skills-selective-adoption-order.md).

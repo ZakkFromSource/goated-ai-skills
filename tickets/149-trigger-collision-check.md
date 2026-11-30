@@ -1,0 +1,54 @@
+# Ticket 149: Trigger-Collision Check
+
+## Parent Spec
+
+`docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R5; AC6, AC11)
+
+## Type
+
+AFK. Decision D12 (the maintainer, 2026-11-30).
+
+## What To Build
+
+First record whether any supported framework routes from skill descriptions
+alone. If none does, record that and stop, keeping only the ledger below.
+
+Otherwise, a check under `scripts/validation/` that scores each skill
+description against positive and negative sample prompts kept under
+`stack/fixtures/routing/`, and prints a warning naming the skill and prompt
+when a skill misses its own prompts or outranks the right one. Warnings do
+not change the validator's exit code; this is its first warning class.
+
+Either way, add a short ledger of description edits rejected on evaluation
+evidence, with column headings.
+
+## Recommended First Reads
+
+- The parent spec: R5 and AC6.
+- `scripts/validate_skills.py`, `scripts/validation/routing.py` and
+  `stack/fixtures/routing/`.
+- `skills/agent-workflows/framework-agnostic-skill-creator/references/skill-evaluation.md`.
+- In agent-skills (MIT, commit `e997ac5`): `evals/README.md` (Tier 2) and
+  `evals/skill-impact.md`.
+
+## Acceptance Criteria
+
+- [ ] The framework finding is recorded.
+- [ ] Either the check is skipped with that reason, or each skill's positive
+      prompts rank it first or a warning names it, and the exit code is
+      unchanged.
+- [ ] The rejected-edit ledger exists with its column headings.
+- [ ] The three repo checks pass.
+
+## Expected Proof
+
+- The validator run showing warnings or none, and the repo checks.
+
+## Blocked By
+
+- Pstack Tickets 133, 134, 135 and 136, and Tickets 143, 146 and 147, so
+  every new skill is in the catalog.
+
+## Scope Exclusions
+
+- Making warnings fail the build.

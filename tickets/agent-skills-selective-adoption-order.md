@@ -1,0 +1,85 @@
+# Selective agent-skills Adoption Delivery Order
+
+Source spec: `docs/specs/2026-11-30-agent-skills-selective-adoption.md`
+
+The maintainer approved the spec on 2026-11-30. Its waves share the numbers
+of [the Pstack order](pstack-selective-adoption-order.md) and
+[the tiered-autonomy order](model-tiered-autonomy-order.md), so tickets from
+all three can run in the same wave where they do not overlap. The spec's
+riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
+135 and 137, whose Parent Spec sections now cite this spec too.
+
+1. `tickets/143-add-release-versioning.md`
+   - Status: Ready.
+   - Blocked by: None.
+   - Overlaps: the registry and catalogs with Pstack Ticket 131 in Wave 24.
+   - Enables: Ticket 144, and a versioned release of the Pstack round.
+2. `tickets/147-add-idea-refine.md`
+   - Status: Ready.
+   - Blocked by: None.
+   - Overlaps: the registry, catalogs and router table with any ticket adding
+     a skill in the same wave.
+   - Enables: Ticket 149.
+3. `tickets/144-goated-adopts-versioned-releases.md`
+   - Blocked by: Ticket 143. HITL: branch deletions and tag pushes.
+   - Overlaps: `AGENTS.md` and `docs/agents/project-standards.md` with any
+     ticket editing them in the same wave.
+   - Enables: changelog lines in every later ticket.
+4. `tickets/145-guard-the-bar.md`
+   - Blocked by: Pstack Ticket 128 and tiered Ticket 140.
+   - Overlaps: the shared core, contract and scenarios with Pstack Ticket 131
+     if `deslop` changes the core.
+   - Enables: Tickets 146 and 148.
+5. `tickets/146-add-quality-gates.md`
+   - Blocked by: Ticket 145.
+   - Overlaps: the registry and catalogs with Pstack Wave 26.
+   - Enables: Ticket 149.
+6. `tickets/148-review-hygiene-and-stale-docs.md`
+   - Blocked by: Pstack Ticket 130 and Ticket 145.
+   - Overlaps: none once those merge.
+   - Enables: final delivery.
+7. `tickets/149-trigger-collision-check.md`
+   - Blocked by: Pstack Tickets 133, 134, 135 and 136, and Tickets 143, 146
+     and 147.
+   - Overlaps: `stack/fixtures/routing/` with any ticket adding routing
+     fixtures in the same wave.
+   - Enables: final delivery.
+
+## Waves
+
+- Wave 24: 143, beside Pstack 131 and tiered 139 and 140.
+- Wave 25: 144, 145 and 147, beside Pstack 132 and tiered 141 and 142.
+- Wave 26: 146 and 148, beside Pstack 133 to 136.
+- Wave 27: 149, beside Pstack 137.
+
+## Merge Notes
+
+- Tickets adding a skill (143, 146, 147, and Pstack 131, 133, 134, 135)
+  merge one at a time, keeping each skill's registry entry, fixtures and
+  catalog lines.
+- Tickets 143 and 145 change enforced rules: regenerate the adapter's text
+  fixture after merging and run the skill-usage mod's tests.
+- After each merge, sync the installed copies of the changed skills and stack
+  files.
+- Once Ticket 144 merges, each later ticket adds its `Unreleased` changelog
+  line.
+
+## Ready Frontier
+
+- `tickets/143-add-release-versioning.md`
+- `tickets/147-add-idea-refine.md`
+
+## Coverage
+
+- AC1 (`release-versioning`) → 143
+- AC2 (`quality-gates`) → 146
+- AC3 (`idea-refine`) → 147
+- AC4 (R4 upgrades, name note, MIT notice) → 145, 148, 147, and Pstack 131,
+  132, 133, 134, 135 and 137
+- AC5 (bar-guard fixtures and scenarios) → 145
+- AC6 (trigger-collision check and ledger) → 149
+- AC7 (GOATED's changelog, audit, standards entry, rule and tags) → 144
+- AC8 (an enforcement decision per ticket) → every ticket
+- AC9 (skill evaluation) → 143, 146 and 147
+- AC10 (no host-specific requirements or private context) → 143, 146 and 147
+- AC11 (repo checks) → every ticket

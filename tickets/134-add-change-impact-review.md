@@ -5,6 +5,8 @@
 `docs/specs/2026-11-29-pstack-selective-adoption.md` (R2, R7, R8; AC2,
 AC7, AC8, AC9, AC10)
 
+Also `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R4; AC4), for the agent-skills addition at the end of What To Build.
+
 ## Type
 
 AFK. Decisions D1 and D9 (the maintainer, 2026-11-29).
@@ -28,6 +30,8 @@ can break outside its diff before it lands.
 Register it with fixtures and catalog entries. Record the R7 enforcement
 decision: the spec proposes a signal on changes to shared data shapes,
 public interfaces, or wire formats.
+
+**Added by the agent-skills spec (R4):** when the safety fact concerns stored data or a wire format, name expand/contract (Pstack D11) as the remedy. Source: agent-skills (MIT, commit `e997ac5`), `deprecation-and-migration`.
 
 ## Recommended First Reads
 
