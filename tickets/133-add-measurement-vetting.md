@@ -35,6 +35,11 @@ pull request body or reply that states a measured speedup or regression.
 
 **Added by the agent-skills spec (R4):** in the improvement loop, a neutral result is a revert, and a win that turns a test red is a revert; correctness gates the metric, so a win that drops needed work is a regression; reverted attempts are logged so they are not tried again. Source: agent-skills (MIT, commit `e997ac5`), `performance-optimization`, Step 4.
 
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** Register the new
+skill with a `kind` (Ticket 150 merges first): `judgment` unless it adds
+script steps, which then follow that spec's R1 to R3.
+
 ## Recommended First Reads
 
 - The parent spec: R3, R7, R8 and D7.
@@ -68,6 +73,8 @@ pull request body or reply that states a measured speedup or regression.
 ## Blocked By
 
 - Phase B of the parent spec: Tickets 131 and 132.
+- `tickets/150-script-foundation.md`, for the registry `kind`
+  (deterministic-skills spec R5).
 
 ## Scope Exclusions
 

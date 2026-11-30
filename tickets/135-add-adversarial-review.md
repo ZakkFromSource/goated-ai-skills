@@ -34,6 +34,11 @@ recognizes, so findings route to `receiving-code-review`.
 
 **Added by the agent-skills spec (R4):** an in-flight mode for decisions made before there is code to run: the reviewer gets the artifact and its contract but never the author's claim; reasoning is stripped but contradicting evidence kept; findings are classified, first match wins, as contract misread, valid and actionable, valid trade-off, or noise; the loop stops after three cycles and escalates; two or more cycles with real findings and none acted on are flagged; a RED test counts as the doubt step for claims about behavior; a second model is used only with the user's consent each time. `receiving-code-review` classifies reviewer findings in the same order. Source: agent-skills (MIT, commit `e997ac5`), `doubt-driven-development`.
 
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** Register the new
+skill with a `kind` (Ticket 150 merges first): `judgment` unless it adds
+script steps, which then follow that spec's R1 to R3.
+
 ## Recommended First Reads
 
 - The parent spec: R4, R7 and R8.
@@ -64,6 +69,8 @@ recognizes, so findings route to `receiving-code-review`.
 ## Blocked By
 
 - Phase B of the parent spec: Tickets 131 and 132.
+- `tickets/150-script-foundation.md`, for the registry `kind`
+  (deterministic-skills spec R5).
 
 ## Scope Exclusions
 

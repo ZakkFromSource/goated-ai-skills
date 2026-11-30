@@ -28,6 +28,11 @@ Choose its category, register it with fixtures, and list it in the
 catalogs. Record its enforcement decision: a gate, a notice, a registry
 signal, or none with a reason.
 
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** Register the new
+skill with a `kind` (Ticket 150 merges first): `judgment` unless it adds
+script steps, which then follow that spec's R1 to R3.
+
 ## Recommended First Reads
 
 - The parent spec: R8, D13 and D18.
@@ -58,6 +63,8 @@ signal, or none with a reason.
 ## Blocked By
 
 - `tickets/139-the-trust-config-and-tier-resolution.md`.
+- `tickets/150-script-foundation.md`, for the registry `kind`
+  (deterministic-skills spec R5).
 
 ## Scope Exclusions
 

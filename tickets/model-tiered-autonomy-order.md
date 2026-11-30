@@ -29,14 +29,14 @@ spec's shared-policy line.
      Pstack Ticket 136, which follows it.
    - Enables: final delivery.
 5. `tickets/142-add-automate-me.md`
-   - Blocked by: Ticket 139.
+   - Blocked by: Ticket 139 and `tickets/150-script-foundation.md`.
    - Overlaps: the registry and catalogs with any Pstack ticket adding a
      skill in the same wave.
    - Enables: final delivery.
 
 ## Waves
 
-- Wave 23: 138, beside Pstack Phase A.
+- Wave 23: 138, beside Pstack Phase A and deterministic-skills 150.
 - Wave 24: 139 and 140 in parallel, beside Pstack Ticket 131.
 - Wave 25: 141 and 142 in parallel, beside Pstack Ticket 132.
 
@@ -65,3 +65,7 @@ spec's shared-policy line.
 - AC8 (the install docs) → 139
 - AC9 (`CONTEXT.md` terms) → 138
 - AC10 (repo checks) → every ticket
+- Added by the deterministic-skills spec
+  (`docs/specs/2026-11-30-deterministic-skills.md`, R5, AC6): `automate-me`
+  in Ticket 142 registers a `kind`. See
+  [its order](deterministic-skills-order.md).

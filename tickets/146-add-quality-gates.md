@@ -5,6 +5,8 @@
 `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R2, R7, R8; AC2,
 AC8, AC9, AC10, AC11)
 
+Also `docs/specs/2026-11-30-deterministic-skills.md` (R5; AC6).
+
 ## Type
 
 AFK. Decisions D1 and D9 (the maintainer, 2026-11-30).
@@ -24,6 +26,14 @@ Register it with references and signals, fixtures, a router-table entry and
 catalog lines. Record the R7 decision: a notice when a project has no
 recorded checks, with contract text and scenarios if it is enforced. Tool
 names stay examples across ecosystems, including Windows.
+
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** `quality-gates` is a
+`hybrid` skill. A `goated`-tier script records a ratchet baseline and
+compares a new value against it, reporting any regression. Choosing the bar
+and proving each gate stay judgment. Register the script with golden cases
+under Ticket 150's rules, and name the script step and its fallback in the
+workflow.
 
 ## Recommended First Reads
 
@@ -45,6 +55,8 @@ names stay examples across ecosystems, including Windows.
 - [ ] Skill evaluation runs, or its plan and residual risk are recorded.
 - [ ] No host-specific tool requirement, `.cursor/` path or private context.
 - [ ] The three repo checks pass.
+- [ ] The ratchet script is registered with golden cases, including a
+      regression (deterministic-skills R5).
 
 ## Expected Proof
 
@@ -52,6 +64,7 @@ names stay examples across ecosystems, including Windows.
 
 ## Blocked By
 
+- `tickets/150-script-foundation.md` (deterministic-skills spec R5).
 - Ticket 145.
 
 ## Scope Exclusions

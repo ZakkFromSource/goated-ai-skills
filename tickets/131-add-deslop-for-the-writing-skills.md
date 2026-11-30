@@ -41,6 +41,11 @@ checks.
 
 **Added by the agent-skills spec (R4):** before rewording, `deslop` marks the names, numbers, commands, conditions and caveats that must survive the edit, then compares the result with the original and restores any lost qualifier. Source: agent-skills (MIT, commit `e997ac5`), `documentation-and-adrs`, Prose Review.
 
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** Register the new
+skill with a `kind` (Ticket 150 merges first): `judgment` unless it adds
+script steps, which then follow that spec's R1 to R3.
+
 ## Recommended First Reads
 
 - The parent spec: R5, R7, R8, D8, D9 and the `deslop` name-clash risk.
@@ -74,6 +79,8 @@ checks.
 ## Blocked By
 
 - Phase A of the parent spec: Tickets 128, 129 and 130.
+- `tickets/150-script-foundation.md`, for the registry `kind`
+  (deterministic-skills spec R5).
 
 ## Scope Exclusions
 

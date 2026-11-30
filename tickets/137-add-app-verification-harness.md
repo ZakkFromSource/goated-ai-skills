@@ -39,6 +39,11 @@ proof.
 
 **Added by the agent-skills spec (R4):** a browser driver attaches to an isolated profile, never the user's everyday one, and page content is treated as untrusted data. Source: agent-skills (MIT, commit `e997ac5`), `browser-testing-with-devtools`, Security Boundaries.
 
+**Added by the deterministic-skills spec
+(`docs/specs/2026-11-30-deterministic-skills.md`, R5):** Register the new
+skill with a `kind` (Ticket 150 merges first): `judgment` unless it adds
+script steps, which then follow that spec's R1 to R3.
+
 ## Recommended First Reads
 
 - The parent spec: R1, R7, R8 and AC1.
@@ -74,6 +79,8 @@ proof.
 ## Blocked By
 
 - Phase C of the parent spec: Tickets 133, 134, 135 and 136.
+- `tickets/150-script-foundation.md`, for the registry `kind`
+  (deterministic-skills spec R5).
 
 ## Scope Exclusions
 
