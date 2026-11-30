@@ -147,6 +147,18 @@ Public docs may mention private forks or private deployments generically, but th
   `stack/fixtures/enforcement/` in the same change. A test fails when a gate
   or closeout item the adapter can return is missing from the contract, or a
   gate lacks scenarios for holding, each way it clears, and a near miss.
+- When adding or renaming a skill, or changing its triggers, router gate,
+  place in a route or ticket order, or script steps, decide in the same
+  change what the hook system needs for it: a gate, a notice, a closeout
+  item, a registry reference signal, a usage-log entry, or none, with a
+  reason. Record that decision in the ticket, and keep the core's built-in
+  skill list equal to the registry.
+- Keep hook logic harness-neutral (ADR 0004). A rule lives once in the
+  shared core under `adapters/core/`, written over the event model, and
+  names no harness, tool, or file layout. A harness adapter only translates
+  its own events into the event model and the core's decision back into its
+  own reply. A rule that needs an event some harness cannot supply says how
+  that adapter fails open, as `stack/enforcement-contract.md` describes.
 - Keep this file the single root instruction file. Add a tool-specific root
   file only when a tool cannot read `AGENTS.md`, and make it import this file
   instead of copying it.
