@@ -21,6 +21,18 @@ planning and refinement, instead of as separate skills.
   domain state as a state machine or table, not scattered conditionals. The
   current references have no coverage of idempotency, legacy-interface
   removal, or type-level state design.
+  - The one-change migration applies when every reader and writer of the old
+    interface ships together. When the old shape lives in stored data, a
+    wire format, or code the project does not deploy, migrate in phases
+    instead (expand/contract): add the new shape beside the old, write both,
+    backfill, switch reads, then drop the old shape in a later, separate
+    release. Destructive steps come last and alone, and each phase has a
+    tested way back.
+  - Idempotency detail: derive the key from the intent, not the attempt;
+    claim it atomically, since a check followed by an act is a race; reject
+    a reused key whose payload differs; treat an unknown outcome, such as a
+    timeout, as its own state, recorded before the call; and keep keys
+    longer than the longest path that can redeliver the same intent.
 - **`writing-plans`**: for non-trivial bulk work, plan a rerunnable script
   or codemod, prove it on the first unit, then apply it. Every unit ends in
   a check before the next starts.
@@ -48,11 +60,20 @@ R7 enforcement decision for each skill.
   `principle-type-system-discipline`, `principle-model-the-domain`,
   `principle-build-the-lever` and `principle-sequence-verifiable-units`
   skills, and `skills/no-comments/SKILL.md` step 5.
+- In [agent-skills](https://github.com/addyosmani/agent-skills) (MIT, at
+  commit `e997ac5`): the Database Schema Migrations (Expand/Contract)
+  section of `skills/deprecation-and-migration/SKILL.md`, and the Honouring
+  an Idempotency Key section of `skills/api-and-interface-design/SKILL.md`.
+  Rewrite in GOATED's words; a closely copied passage carries the MIT
+  notice.
 
 ## Acceptance Criteria
 
 - [ ] `software-design-principles` carries the four rules, each pointing to
-      where its detail lives.
+      where its detail lives. The migration rule states when the one-change
+      form applies and when expand/contract applies instead, and the
+      idempotency rule covers the key's origin, atomic claim, payload
+      mismatch, unknown outcomes and retention.
 - [ ] `writing-plans` carries the rerunnable-tool and check-per-unit rules.
 - [ ] `code-refinement` carries the constraint-comment rule without
       weakening the rule that keeps invariant comments.

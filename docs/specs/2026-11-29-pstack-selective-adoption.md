@@ -145,7 +145,7 @@ Each upgrade adds a technique to one skill without adding a route.
 | `knowledge-retrieval` | Commit history and pull request discussion as a source family for questions about why something is built a certain way. Cite what authors wrote and mark inference | `why` |
 | `diagnose` | When two or more fixes that share one premise fail the same check, write the premise down and test it before the next fix. Point performance symptoms to `measurement-vetting` | `principle-attack-the-premise` |
 | `verification-before-completion` | Report how far each key claim got on R2's evidence ladder. Verdicts are verified, not verified, or inconclusive, and inconclusive is not a pass. A check that passes too easily is suspected first | `blast-radius`, `figure-it-out` |
-| `software-design-principles` | Make operations idempotent. Migrate callers and delete the old interface in one change. Make illegal states unrepresentable and parse outside data once at the boundary. Encode domain state as a state machine or table, not scattered conditionals | Architecture principles |
+| `software-design-principles` | Make operations idempotent, with the key derived from the intent, claimed atomically, checked against its payload, and kept past every redelivery path. Migrate callers and delete the old interface in one change when they ship together; when the old shape lives in stored data, a wire format or code the project does not deploy, migrate in expand/contract phases instead (D11). Make illegal states unrepresentable and parse outside data once at the boundary. Encode domain state as a state machine or table, not scattered conditionals | Architecture principles; agent-skills `deprecation-and-migration` and `api-and-interface-design` (D11) |
 | `writing-plans` | For non-trivial bulk work, plan a rerunnable script or codemod, prove it on the first unit, then apply it. Every unit ends in a check before the next starts | `principle-build-the-lever`, `principle-sequence-verifiable-units` |
 | `subagent-driven-development` | Declare a race's selection rule before spawning. A result missing the commits or method its brief named is respawned once, then recorded as a gap, and a gap never counts as a pass. A worker lists every issue it can prove. The brief's bar is the whole bar | `swarm`, `poteto-mode` worker brief |
 | `prototype`, `design-codebase-architecture` | A bakeoff mode: a rubric of three to six points, written before fan-out and hidden from candidates; pick a base by rubric, then graft the best parts of the others by hand; wild divergence means the frame was under-specified | `arena` |
@@ -258,6 +258,7 @@ a target project.
 | D8 | R5 is named `deslop` | Maintainer, 2026-11-29 |
 | D9 | `deslop` joins `productivity`; the other four new skills join `engineering` | Maintainer, 2026-11-29 |
 | D10 | `tdd` is upgraded to stop tautological tests (R6) | Maintainer, 2026-11-29 |
+| D11 | R6's one-change migration rule is scoped to code that ships together; stored data, wire formats and outside consumers use expand/contract, and the idempotency rule gains agent-skills' key-handling detail | Maintainer, 2026-11-30, after a review of addyosmani/agent-skills |
 
 ## Rollout
 
@@ -302,6 +303,9 @@ None.
 
 - [Pstack](https://github.com/cursor/plugins/tree/main/pstack), commit
   `4d5593e`, read 2026-11-29. The skills named in each requirement.
+- [agent-skills](https://github.com/addyosmani/agent-skills), MIT, commit
+  `e997ac5`, read 2026-11-30: the expand/contract and idempotency-key
+  sections behind D11.
 - [Selective Upstream Skill Adoption](2026-07-26-selective-upstream-skill-adoption.md):
   the shape of the previous adoption round.
 - `AGENTS.md`: registry, fixture, catalog, and enforcement update rules.
