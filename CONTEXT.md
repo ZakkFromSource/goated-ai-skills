@@ -64,6 +64,11 @@ maintainer-accepted integrated stack.
 - **`references/`** - support files inside a skill folder for detailed examples, prompt templates, checklists, stack-specific notes, anti-pattern catalogs, rationalization tables, or longer decision guides. Use them when detail would help the skill but should not sit in the main workflow.
 - **`scripts/`** - executable helpers inside a skill folder. Use them when a repeatable operation is safer, clearer, or more powerful as a maintained script than as prose instructions.
 - **`assets/`** - reusable assets inside a skill folder. Use them when examples, templates, fixtures, images, or other packaged materials improve the installed skill.
+- **Script step** - a skill step where a tool does the work and the agent runs it and reads the result, such as computing a ticket frontier or applying a codemod. Each has a written fallback for when the tool is missing (ADR 0006).
+- **Judgment step** - a skill step that needs the agent's reasoning, such as choosing a design, weighing a tradeoff, or deciding a merge.
+- **Skill kind** - `deterministic` (all script steps), `hybrid` (a script core with judgment steps around it), or `judgment` (no script steps); recorded per skill in the stack registry and checked by the validator.
+- **Tool tier** - where a script step's tool comes from: a GOATED-owned helper that uses only Python's standard library, or the target project's own toolchain or a language-agnostic syntax-tree tool, driven by recipes the skill ships.
+- **Golden fixture** - the pinned inputs and expected outputs for one GOATED script, run by this repo's tests so the script gives the same output on every project.
 - **Lean schema** - the standards-first `SKILL.md` convention for implemented skills: top-level `name`, top-level `description`, and `metadata.goated-category`, with behavior preserved in body sections such as Purpose, Inputs, Dependencies, Workflow, Output Contract, Delegation, Guardrails, and References.
 - **Trigger** - a user request pattern, task condition, or project situation that tells an agent when to use a skill.
 - **Output** - the artifact, decision, summary, change, or verification result a skill is expected to produce.
@@ -151,6 +156,21 @@ maintainer-accepted integrated stack.
 - **Private fork/private deployment** - a non-public copy or installation of this skill library where private or domain-specific skills may live until deliberately sanitized for public contribution.
 - **Subagent-aware** - written so bounded parts of the work can be delegated to subagents when available, with evidence returned to the main agent.
 - **Single-agent-compatible** - still usable when no subagents are available; the main agent performs the same workflow sequentially with a narrower context budget.
+
+### Software Factory
+
+GOATED builds toward a local software factory first and remote runs later,
+as an opt-in layer in this repo (ADR 0005).
+
+- **Software factory** - agents that turn tickets into reviewed, merged changes, with **brakes** that keep humans in control.
+- **Factory task** - a kind of work the factory performs, defined once and run many times, such as explore, implement, review, rework, or decompose.
+- **Run trigger** - the event that starts a **run**: a change in the **ticket tracker**, a clock, or another run. Distinct from a skill **Trigger**.
+- **Run** - one execution of a **factory task** on one **runner**, from its **run trigger** to its finish. A run never waits for a human; the human's later change starts a new run.
+- **Runner** - the machine or local worktree a **run** executes on. Nothing on it is trusted to survive the run.
+- **Ticket tracker** - where tickets live and how humans steer the factory. In the local stage it is `tickets/` and its order files; it is a port, so a remote tracker can plug in later.
+- **Ticket source** - anything outside the factory that files tickets into the **ticket tracker**, such as a monitor or a feedback form.
+- **Orchestrator** - the part that receives **run triggers**, starts **runs** on **runners**, and records which runs are queued, in flight, or finished. In the local stage it is the wave-lead session.
+- **Brake** - a control that keeps factory output safe: automated checks, automated review, or human review. Brakes land before new **run triggers**, and every retry loop is capped before a human.
 
 ### Architecture Design Language
 
