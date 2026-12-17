@@ -37,6 +37,36 @@ Use this profile with `docs/agents/context-matrix.md` to apply GOATED AI Skills 
 | Preserve project setup through one ordered current recipe with per-step evidence states; reference declarative sources, select the gate only on reproducibility impact, and separate automation creation from execution. | tooling-and-review-enforced | `skills/productivity/setup-scribe/SKILL.md`, `stack/fixtures/setup-scribe/`, `stack/goated-stack.yaml`, `scripts/validate_skills.py` | Scribe is project-first and Bash-first. Machine-wide, external, sensitive, or unsafe actions retain approval and security gates. |
 | Resolve active Git conflicts from operation-aware, two-sided intent evidence; preserve compatible intent, surface incompatible decisions, allow safe stop or abort, and keep lifecycle authority separate from skill loading. | tooling-and-review-enforced | `docs/specs/2026-07-26-selective-upstream-skill-adoption.md`, `skills/engineering/resolving-merge-conflicts/`, `stack/fixtures/merge-conflicts/`, `scripts/validate_skills.py` | Applies to in-progress merges, rebases, cherry-picks, and reverts. Static fixtures enforce the portable contract; live RED/GREEN pressure evaluation supplies behavioral evidence. |
 
+## Releases
+
+- Versioning: semantic, MAJOR.MINOR.PATCH, one library-wide version, tags
+  `v<version>` as annotated tags. No version exists yet: the first release,
+  `v2.0.0`, is tagged at the merge that completes every active ticket
+  except the held 084 and 085, and version tracking starts there.
+- Breaking: a removed skill, including removing a renamed skill's stub, or a
+  changed format that adapters or user configs read, such as the registry
+  and its schema, the enforcement contract and event model, the route and
+  skip lines, the trust config, and adapter configuration files. A behavior
+  shift users can adopt without changes is minor; a fix is a patch. A skill
+  rename ships in a minor with a stub.
+- Changelog closeout item: off until `v2.0.0`, because this profile lists
+  no user-facing paths yet. The change that cuts `v2.0.0` adds that line,
+  listing `skills/`, `stack/` and `adapters/`, in the form the
+  `release-versioning` skill gives.
+- Version fields: none follow the tag. `pyproject.toml` is the maintenance
+  tooling's own version; the skill-usage plugin's `plugin.json` keeps its own
+  version, which each release states in `CHANGELOG.md`. The registry's
+  `stack_version` and `schema_version` are format versions, not the release.
+- Changelog: `CHANGELOG.md`, Keep a Changelog. From `v2.0.0`, a change to
+  `skills/`, `stack/` or `adapters/` that users can observe adds its
+  `Unreleased` line in the same change, as `AGENTS.md` says. An internal
+  change there, such as a refactor, test or tooling change, gets no line and
+  clears the closeout item with
+  `goated-skip: release-versioning: <reason>`.
+- Pushing a tag and publishing a hosted release need the maintainer's yes.
+- Source: `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R6, D2
+  to D8, D11, D13), `skills/engineering/release-versioning/SKILL.md`.
+
 ## Inferred Conventions
 
 | Convention | Enforcement | Evidence | Confidence |
@@ -99,3 +129,5 @@ Use this profile with `docs/agents/context-matrix.md` to apply GOATED AI Skills 
   source-grounded-research, Setup Scribe, and end-to-end
   fixtures; context-comparison tooling; local validator and tests; migration
   and acceptance docs; targeted catalog, docs-drift, and ticket-state scans.
+- 2026-12-17: `Releases` section added by Ticket 144 from the agent-skills
+  adoption spec (R6, D2 to D8 as amended, D11, D13).

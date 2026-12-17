@@ -363,13 +363,23 @@ None.
 | D5 | Offer branch and worktree deletion after a verified merge | Maintainer grill, 2026-11-30 |
 | D6 | Prepare and tag locally; ask before pushing or publishing | Maintainer grill, 2026-11-30 |
 | D7 | Revert pushed work; rewrite only unpushed work | Maintainer grill, 2026-11-30 |
-| D8 | First tags `v2.0.0` at `ce43225` and `v2.1.0` at `fcba194` on main, subject to the format audit | Maintainer grill, 2026-11-30 |
+| D8 | First tags `v2.0.0` at `ce43225` and `v2.1.0` at `fcba194` on main, subject to the format audit; amended 2026-12-17, see the note below | Maintainer grill, 2026-11-30; amended by the maintainer, 2026-12-17 |
 | D9 | `quality-gates` writes after one yes; hosted settings get their own ask | Maintainer, 2026-11-30 |
 | D10 | `idea-refine` keeps its name and gives a brief in chat by default | Maintainer, 2026-11-30 |
 | D11 | GOATED adopts versioned releases in this spec (R6) | Maintainer, 2026-11-30 |
 | D12 | All upgrades and the trigger-collision check are in scope | Maintainer, 2026-11-30 |
 | D13 | A skill rename ships in a minor with a stub; removing the stub is the major | Maintainer, 2026-11-30, after spec review |
 | D14 | Tag pushes rely on the skill's ask; no adapter hold | Maintainer, 2026-11-30, after spec review |
+
+**D8 amendment, 2026-12-17.** The maintainer replaced D8's tag placement.
+Nothing is versioned until every active ticket has merged (Waves 25 to 27,
+everything except the held 084 and 085). That merge point is tagged `v2.0.0`,
+and version tracking starts there. History before it is not back-filled, and
+there is no `v2.1.0`. Until then the standards profile lists no user-facing
+paths, so the Changelog closeout item stays off; the change that cuts
+`v2.0.0` adds that line with `skills/`, `stack/` and `adapters/`. R6's audit
+still runs and is kept as evidence. Where R6 and AC7 name the earlier tags,
+this note governs.
 
 ## Sources
 

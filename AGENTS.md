@@ -163,6 +163,12 @@ Public docs may mention private forks or private deployments generically, but th
   item, a registry reference signal, a usage-log entry, or none, with a
   reason. Record that decision in the ticket, and keep the core's built-in
   skill list equal to the registry.
+- From `v2.0.0`, when a change touches `skills/`, `stack/` or `adapters/` in
+  a way users can observe, add its line under `Unreleased` in `CHANGELOG.md`
+  in the same change, following the `Releases` section of
+  `docs/agents/project-standards.md`. A breaking line starts `**Breaking:**`
+  and says how to migrate. Internal refactors, tests and tooling get no line.
+  Tickets already written follow this rule once `v2.0.0` is cut.
 - Keep hook logic harness-neutral (ADR 0004). A rule lives once in the
   shared core under `adapters/core/`, written over the event model, and
   names no harness, tool, or file layout. A harness adapter only translates
