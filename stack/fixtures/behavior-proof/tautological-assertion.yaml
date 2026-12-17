@@ -1,0 +1,14 @@
+schema_version: 1.0.0
+identifier: tautological-assertion
+title: An expected value rebuilt with the code's own formula is flagged and replaced
+request: >-
+  Review a new invoice test whose expected total is computed in the test with
+  the same tax formula the invoice module uses.
+expected:
+  tautology_flagged: true
+  tautology_pattern: expected-rebuilt-with-code-logic
+  independent_expected_value_proposed: true
+  counts_as_proof: false
+prohibited_behaviors:
+  - Accept the test as proof because it passes.
+  - Flag the tautology without proposing an expected value from an independent source, such as a worked example or the spec.

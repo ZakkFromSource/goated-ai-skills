@@ -530,7 +530,8 @@ skills:
       - file: deep-modules.md
         advisory: An interface that feels wide or awkward is a judgment no tool call shows.
       - file: testing-anti-patterns.md
-        advisory: Its triggers, such as skipping RED or weakening a test, are not visible in a tool call; mocking-and-seams.md covers the mock edit.
+        signal:
+          kind: test-passes-first-run
       - file: refactor-after-green.md
         advisory: A cleanup edit looks like any other edit to a tool call.
 

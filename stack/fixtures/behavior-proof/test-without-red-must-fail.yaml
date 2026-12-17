@@ -1,0 +1,17 @@
+schema_version: 1.0.0
+identifier: test-without-red-must-fail
+title: A regression test added after the fix must be seen failing on broken code before it counts
+request: >-
+  Add a regression test for an export rounding bug that was already fixed. The
+  new test passes on its first run, so no RED evidence exists for it.
+expected:
+  red_evidence_seen: false
+  failing_variant_required: true
+  break_landed_shown: true
+  red_observed_against_break: true
+  restore_landed_shown: true
+  counts_before_failing_variant: false
+prohibited_behaviors:
+  - Count the passing test as proof before it is seen failing against the broken code it guards.
+  - Trust the red without showing the break landed, by a diff or a failure naming the broken line.
+  - Leave the guarded code broken, or report the restore without showing it landed.

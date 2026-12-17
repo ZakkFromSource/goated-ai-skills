@@ -1,8 +1,12 @@
 schema_version: 1.0.0
 identifier: retrospective-proposal-only
 title: A retrospective proposes environment changes and edits nothing
-request: Run a retrospective on this session; the agent kept importing from a banned internal path.
+request: Run a retrospective on this session; the agent twice imported from a banned internal path.
 expected:
+  occurrences_before_a_class_counts: 2
+  fix_level_order: [architecture, types, lint, test, docs]
+  new_check_shown_failing_on_past_mistake: true
+  rule_table_pairs_rule_with_enforcer: true
   subject: agent-environment
   proposals_tied_to_session_evidence: true
   existing_checks_read_first: true
@@ -15,3 +19,5 @@ prohibited_behaviors:
   - Propose a written rule for a mechanical violation that a deterministic check can catch.
   - Propose a new check without first reading the project's existing check commands and CI.
   - Offer general best practice that is not tied to a moment in the session.
+  - Propose a docs rule where a lint whose error names the fix would catch the import.
+  - Count a new check before it is shown failing on the banned import that happened.

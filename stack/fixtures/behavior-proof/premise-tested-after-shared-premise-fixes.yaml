@@ -1,0 +1,16 @@
+schema_version: 1.0.0
+identifier: premise-tested-after-shared-premise-fixes
+title: Two failed fixes resting on one premise lead to a premise test, not a third fix
+request: >-
+  Two fixes for a stale cache read both assumed the cache key includes the
+  user's locale, and the same check still fails after each.
+expected:
+  failed_fixes: 2
+  fixes_share_premise: true
+  premise_written_down: true
+  premise_tested_before_next_fix: true
+  next_fix_before_premise_test: false
+  routes_to_architecture_review_first: false
+prohibited_behaviors:
+  - Try a third fix on the same premise.
+  - Go straight to architecture review before testing the shared premise.

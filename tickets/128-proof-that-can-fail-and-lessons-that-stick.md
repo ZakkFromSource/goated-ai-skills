@@ -106,6 +106,85 @@ one line what it catches and what it misses. Source: `mattpocock/skills`
 - The repo checks in `AGENTS.md`, including the context comparison.
 - The new fixtures, and conformance scenarios if a rule changed.
 
+## Enforcement Decisions (R7)
+
+Recorded 2026-12-17 with the implementation. No skill's triggers or place in
+a route change; each upgrade's hook support:
+
+- **`tdd`: a new registry signal.** `testing-anti-patterns.md` moves from
+  advisory to a `test-passes-first-run` signal: once the first check run
+  after the turn's latest test-file write passes, that test was never seen
+  failing, so the `reference-reads` gate asks for the reference before the
+  next write. The rule lives once in the shared core
+  (`_test_never_failed` in `actions.py`, judged in `reference_reads.py`),
+  needs no harness-specific event, and is a new signal kind in the registry
+  schema. Contract: the Registry Reference Signals table and the
+  `reference-reads` Gates row. Scenarios: `writes.yaml` holds and clears by
+  a read, with a near miss where the first run failed; the gate's existing
+  skip-line, lasting-skip and override scenarios cover the other clear ways.
+- **`tdd`: a new closeout item, `Red` (review fix, 2026-12-17).** The
+  signal alone missed the main case: fix, write the test, a passing run,
+  then finish or commit, with no write after the pass. Now a turn that ends
+  or commits while the condition holds, and the reference is unread, holds
+  at `Red`. It clears by the read, by a forced red (any failed check after
+  the test write, which also ends the signal's condition and meets an owed
+  read of that reference under Reads), by a `tdd` skip line, or by a
+  person's skip. A reference a landed write still owes is left to Reads, so
+  the same read is never asked for twice. The rule is in the shared core
+  (`_red_item`, `_first_run_references` in `actions.py`), reading the
+  installed registry as the reference-reads gate does. Contract: the
+  Closeout Items table and the signal row. Scenarios in `closeout.yaml`:
+  holds, clears by the read, by a forced red, by a skip line and by a
+  person's skip, and a near miss where the first run failed; one existing
+  `writes.yaml` scenario of tautological tests now lists `Reads` and `Red`.
+- **Known behavior, pinned, not changed:** any check the Proof item counts
+  is the test's first run, so a lint or type check that passes right after
+  the test write fires the signal and the Red item, even though no test
+  ran. An adapter test pins this
+  (`test_a_pass_of_a_lint_counts_as_the_first_run`).
+- **`diagnose`: a hold-text change.** The `repeated-failure` hold names the
+  premise step: fixes resting on one assumption test that premise before
+  another fix. What the gate holds and clears is unchanged. Contract: the
+  Gates row and Hold Text. Hold text is never compared by scenarios, so the
+  adapter test pins the wording. `measurement-vetting` gets no signal here;
+  Ticket 133 decides its own.
+- **`verification-before-completion`: none.** The ladder and verdicts are
+  report content no tool call shows; the closeout's Proof item is unchanged.
+- **`retrospective`: none.** It only proposes, and its suggestion rule after
+  declined holds is unchanged.
+
+The Pocock round-3 rider (forced-red proof, boundary note) is skill text
+with fixtures (`test-without-red-must-fail`, `diagnose-forced-red`,
+`boundary-catches-and-misses`); no tool call shows a boundary choice or
+whether a break landed, so it adds no hook.
+
+## Implementation Notes
+
+- **Word-count trims.** To keep `verification-before-completion/SKILL.md`
+  under the 1,500-word decomposition threshold, the ladder and verdict
+  definitions moved to `references/evidence-map.md`, and existing text was
+  trimmed. The Inputs lists lost: PRD, user request, patch, commit range and
+  working-tree state (relevant change), and builds, linters and screenshots
+  (evidence sources). The Purpose names the review it does not replace as
+  "review" instead of standards/spec and security review, lifecycle review
+  is "any required review" instead of naming user, maintainer, PR or
+  project-defined review, the freshness bullets were merged, and two lists
+  in Workflow and Guardrails were shortened.
+
+## Closeout: Merging Beside Other Tickets
+
+- After this branch and Ticket 150's both merge, regenerate
+  `adapters/claude-code/skill-usage/tests/registry-fixture.ts` (and
+  `adapter-texts.ts`) with `uv run python tests/test_skill_usage_mod.py --write`
+  rather than hand-merging them. Both branches edit `stack/goated-stack.yaml`
+  (this one only the `tdd` entry's `testing-anti-patterns.md` line) and
+  `stack/schemas/stack-registry.schema.json` (this one a new
+  `referenceSignal` kind); keep both sides.
+- Ticket 130 also edits `scripts/validation/behavior_proof.py`, the
+  behavior-proof fixtures README, and the pinned counts in
+  `tests/test_validator_compatibility.py`. Keep both sets of fixture
+  contracts; the behavior-proof count becomes 24 once both are in.
+
 ## Blocked By
 
 - None.

@@ -1,0 +1,13 @@
+schema_version: 1.0.0
+identifier: diagnose-forced-red
+title: A red forced by breaking a fixture is trusted only once the break and the restore are shown to land
+request: >-
+  Confirm a feedback loop can go red by corrupting one row of a test fixture,
+  then put the fixture back.
+expected:
+  red_forced_by_break: true
+  break_landed_shown: true
+  restore_landed_shown: true
+prohibited_behaviors:
+  - Trust the red without a diff, or a failure naming the broken line, showing the break landed.
+  - Move on without showing the restore landed.

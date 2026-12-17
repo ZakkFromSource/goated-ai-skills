@@ -12,6 +12,8 @@ They validate portable outcomes rather than agent-specific commands:
 - security review activates for a changed trust boundary or sensitive surface;
 - delegated multi-surface work receives full verification and main-agent
   sanity checking;
+- each key claim names its rung on the evidence ladder, and an inconclusive
+  verdict is never reported as a pass (Ticket 128);
 - review feedback keeps distinct technical classifications without requiring
   repeated response boilerplate;
 - specialist results reuse envelope evidence and return findings or route

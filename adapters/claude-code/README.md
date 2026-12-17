@@ -238,6 +238,7 @@ table is the authority for each item; this one adds Claude Code's detail.
 
 | Item | Needed when | Met by | Skip line names |
 | --- | --- | --- | --- |
+| Red | A test the turn wrote passed its first check run, no run since failed, and the registry's `test-passes-first-run` reference of a loaded skill is unread, as the contract states | That reference [read whole](#whole-reads) by the Read tool, or a failed check after the test write (a forced red) | `tdd` |
 | Proof | A change not already proved | A [check](../../stack/enforcement-contract.md#checks) in a `Bash` or `PowerShell` command after the last code change | `verification-before-completion` |
 | Unfinished work | The last check after the change failed | `handoff` counts as loaded | `handoff` |
 | Docs | A code file outside the tests changed | `doc-sync` counts as loaded, and a [change read](#change-reads); or a doc changed after the last code change, then a change read, as the contract states | `doc-sync` |
@@ -1202,7 +1203,7 @@ of the call's prompt, which is normally already there.
   registry unreadable too. A signal naming a
   pattern or file kind the adapter does not list asks for nothing. A shell
   write meets only the signals that need no added text (`write-under-path`,
-  `gate-fires`, `sensitive-category-count`): the edit kinds read the code a
+  `gate-fires`, `test-passes-first-run`, `sensitive-category-count`): the edit kinds read the code a
   write adds, which only a write tool's input shows. A file is created only
   by a write tool's `Write`, or `Edit` with no old text, to a path not on
   disk, so a test file a shell command made earlier in the turn, such as

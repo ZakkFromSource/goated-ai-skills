@@ -51,6 +51,12 @@ cases:
       signal:
         kind: gate-fires
         gate: repeated-failure
+  - name: test-never-seen-failing
+    valid: true
+    entry:
+      file: testing-anti-patterns.md
+      signal:
+        kind: test-passes-first-run
   - name: sensitive-categories-in-the-turn
     valid: true
     entry:
@@ -121,6 +127,13 @@ cases:
         kind: edit-of-file-kind
         file_kind: test
         new_file: "true"
+  - name: first-run-signal-with-a-file-kind
+    valid: false
+    entry:
+      file: testing-anti-patterns.md
+      signal:
+        kind: test-passes-first-run
+        file_kind: test
   - name: path-without-a-trailing-slash
     valid: false
     entry:

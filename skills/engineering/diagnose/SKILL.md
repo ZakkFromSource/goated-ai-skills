@@ -32,7 +32,8 @@ Hard: None.
 Soft:
 - tdd when the cause is proven and a public-interface seam can carry the regression test
 - software-design-principles when the proven fix changes a module, interface, or error-handling path, or where the fix belongs is in question
-- review-codebase-architecture when no correct seam exists or repeated fixes fail
+- review-codebase-architecture when no correct seam exists, or repeated fixes fail after their shared premise was tested
+- measurement-vetting for performance symptoms, to vet a measured number before acting on it; without it, record the baseline, run count, spread, and environment of each measurement and treat a single untuned run as inconclusive
 - code-security-review when the symptom touches a trust boundary or sensitive data
 - doc-sync when the diagnosis changes docs or runbooks
 - verification-before-completion before proven-cause or implementation-ready claims
@@ -52,6 +53,7 @@ Fallback: If companion skills, docs, commands, profilers, production access, or 
    - Prefer a focused failing test, exact command, CLI fixture, HTTP request script, browser path, captured trace replay, benchmark, profiler run, query plan, differential comparison, bisection, or human-in-the-loop loop.
    - Tighten the loop before continuing: narrow it until it runs in seconds, assert the exact symptom rather than "did not crash", and pin time, randomness, and external state where they vary.
    - For an intermittent symptom, raise the reproduction rate until it is debuggable: repeat the trigger, run it in parallel, add load, or narrow the timing window. Record the rate reached.
+   - When a red is forced by breaking code or a fixture, show the break landed (a diff, or a failure that names the broken line) before trusting the red, and show the restore landed after.
    - This step is complete when you can name one command or script you have already run that goes red on this symptom, gives the same verdict each run (or a recorded reproduction rate), finishes quickly, and needs no human. Show the invocation and its redacted output.
    - If no such loop is safe or available, stop before hypothesis testing, list what you tried, request the missing loop or access, and limit any artifact-only diagnosis to explicitly lower-confidence triage.
    - Capture the loop as evidence: command or steps, inputs, environment, observed result, timing, and whether the result is deterministic or intermittent.
@@ -85,14 +87,15 @@ Fallback: If companion skills, docs, commands, profilers, production access, or 
    - Change one variable at a time. After each probe, record the result and update the ranking.
    - Mark every temporary log, flag, or script with one unique tag for this diagnosis, such as `DIAG-a4f2`, so cleanup is a single search.
    - For flaky or async symptoms, read [Condition-Based Waiting](references/condition-based-waiting.md) before changing waits, retries, sleeps, polling, or timeouts.
-   - For performance symptoms, measure the baseline first, then use profiling, query plans, benchmarks, bisection, allocation or I/O measurement, or differential traces before proposing optimization.
+   - For performance symptoms, measure the baseline first, then use profiling, query plans, benchmarks, bisection, allocation or I/O measurement, or differential traces before proposing optimization. Vet each number with `measurement-vetting` when installed.
+   - When two or more fixes that share one premise have failed the same check, stop fixing: write the premise down, such as "the cache key includes the locale", and test it directly before another fix. Fixes on unrelated premises do not call for this step.
 
 8. Prove root cause and route the next action:
    - Root cause is proven only when evidence explains the exact symptom and the symptom changes predictably when the cause or triggering condition changes.
    - Build a compact evidence packet: repro loop, key observations, hypotheses rejected, confirming probe, cause, affected interface, and residual uncertainty.
    - If a correct public-interface seam exists, route to `tdd` with the desired regression behavior and suggested first failing test.
    - If the original request already includes the fix, reuse the diagnosis packet and continue.
-   - If no correct seam exists, tests would need private internals, or repeated fixes failed, route to `review-codebase-architecture` before implementation; the missing seam is itself a finding.
+   - If no correct seam exists, tests would need private internals, or repeated fixes failed after their shared premise was tested, route to `review-codebase-architecture` before implementation; the missing seam is itself a finding.
    - If the diagnosis changes docs or runbooks, route to `doc-sync`. If it touches trust boundaries or sensitive data, route to `code-security-review`.
 
 9. Cleanup and verify closeout:
@@ -137,6 +140,7 @@ Return a diagnosis packet shaped like this:
 - Cause: <proven cause, not proven, or still uncertain>
 - Proof: <evidence that ties cause to exact symptom>
 - Rejected causes: <important falsified hypotheses>
+- Premise tested: <the shared premise of failed fixes and its probe result, or not applicable>
 - Performance evidence: <baseline, profile, benchmark, query plan, bisection, or not applicable>
 - Cleanup: <removed artifacts or remaining controlled artifacts>
 - Routed next action: <tdd, review-codebase-architecture, verification-before-completion, handoff, or user decision>

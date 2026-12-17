@@ -2500,6 +2500,8 @@ class RepeatedFailureTests(AdapterTestCase):
         self.assertIn(CHECK, reason(held))
         names = set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)*)`", reason(held)))
         self.assertEqual(names, {"diagnose"})
+        # Ticket 128: fixes that share one premise test the premise first.
+        self.assertIn("write down the premise they share and test it", reason(held))
         self.assertEqual(decision(s.call("Edit", FIX)), "deny")
         self.assertEqual(decision(s.call("Bash", {"command": "echo x > src/notes.txt"})), "deny")
 

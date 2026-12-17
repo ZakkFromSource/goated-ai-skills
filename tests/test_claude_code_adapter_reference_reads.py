@@ -856,6 +856,142 @@ class RootCauseTracing(ReferenceReadsTestCase):
                          "goated-hold: repeated-failure | justified-skip")
 
 
+ANTI_PATTERNS = f"{SKILLS}/tdd/references/testing-anti-patterns.md"
+
+
+class TestWithoutRed(ReferenceReadsTestCase):
+    """AC (Ticket 128, R7): with `tdd` loaded, once a check passes on its first
+    run after a test file was written, the next write owes
+    `testing-anti-patterns.md`: the test was never seen failing. A first run
+    that fails, or no run at all, owes nothing."""
+
+    def test_a_first_run_that_passes_owes_the_tautology_check(self) -> None:
+        s = self.first_turn("tdd")
+        self.assertPasses(s.call("Edit", edit(TEST_FILE, *plain_lines(1))))
+        s.run(CHECK)
+        held = s.call("Edit", edit(CODE_FILE, "total = 1"))
+        self.assertOwes(held, "tdd/references/testing-anti-patterns.md")
+        self.assertIn("never seen failing", owed(held))
+        s.read(ANTI_PATTERNS)
+        self.assertPasses(s.call("Edit", edit(CODE_FILE, "total = 2")))
+
+    def test_a_short_shell_write_is_held_for_it(self) -> None:
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run(CHECK)
+        self.assertHeldFor(s.call("Bash", {"command": "echo x > src/notes.txt"}),
+                           "tdd/references/testing-anti-patterns.md")
+
+    def test_a_first_run_that_fails_owes_nothing(self) -> None:
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run(CHECK, success=False)
+        self.assertPasses(s.call("Edit", edit(CODE_FILE, "total = 1")))
+        s.run(CHECK)
+        self.assertPasses(s.call("Edit", edit(CODE_FILE, "total = 2")))
+
+    def test_no_run_since_the_test_write_owes_nothing(self) -> None:
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        self.assertPasses(s.call("Edit", edit(CODE_FILE, "total = 1")))
+
+    def test_a_pass_with_no_test_written_in_the_turn_owes_nothing(self) -> None:
+        s = self.first_turn("tdd")
+        s.run(CHECK)
+        self.assertPasses(s.call("Edit", edit(CODE_FILE, "total = 1")))
+
+    def test_a_later_test_write_needs_its_own_red(self) -> None:
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run(CHECK, success=False)
+        s.call("Edit", edit(CODE_FILE, "total = 1"))
+        s.run(CHECK)
+        s.call("Edit", edit(TEST_FILE, *plain_lines(2)))
+        s.run(CHECK)
+        self.assertOwes(s.call("Edit", edit(CODE_FILE, "total = 2")),
+                        "tdd/references/testing-anti-patterns.md")
+
+    def test_a_command_that_is_no_check_is_not_a_first_run(self) -> None:
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run("git status")
+        self.assertPasses(s.call("Edit", edit(CODE_FILE, "total = 1")))
+
+    def test_without_tdd_loaded_nothing_is_owed(self) -> None:
+        s = self.first_turn("diagnose")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run(CHECK)
+        self.assertPasses(s.call("Edit", edit(CODE_FILE, "total = 1")))
+
+    def test_a_pass_of_a_lint_counts_as_the_first_run(self) -> None:
+        # Pinned as it is (review of Ticket 128): any check, a lint or type
+        # check included, is the test's first run; its pass fires the signal.
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run("ruff check .")
+        self.assertOwes(s.call("Edit", edit(CODE_FILE, "total = 1")),
+                        "tdd/references/testing-anti-patterns.md")
+
+
+class TestWithoutRedCloseout(ReferenceReadsTestCase):
+    """Ticket 128 review: a turn that ends, or commits, after a test passed
+    its first run, and was never seen failing since, while the registry's
+    `test-passes-first-run` reference is unread, holds at the closeout's Red
+    item. It clears by that read, a forced red (a failed check since), or a
+    skip line; a failed first run asks for nothing."""
+
+    def passed_first_run(self) -> Session:
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run(CHECK)
+        return s
+
+    def test_a_turn_ending_after_a_first_pass_holds_at_red(self) -> None:
+        held = stop(self.passed_first_run())
+        self.assertIn("- Red:", held.get("reason", ""))
+        self.assertIn("`tdd/references/testing-anti-patterns.md`", held["reason"])
+        self.assertIn('"test_export.py"', held["reason"])
+
+    def test_a_commit_after_a_first_pass_holds_at_red(self) -> None:
+        held = self.passed_first_run().call("Bash", {"command": "git commit -m 'Add test'"})
+        self.assertEqual(decision(held), "deny")
+        self.assertIn("- Red:", reason(held))
+
+    def test_the_read_clears_it(self) -> None:
+        s = self.passed_first_run()
+        s.read(ANTI_PATTERNS)
+        self.assertNotIn("- Red:", stop(s).get("reason", ""))
+
+    def test_a_forced_red_clears_it_and_the_break_owes_nothing(self) -> None:
+        s = self.passed_first_run()
+        s.call("Edit", edit(CODE_FILE, "total = 0"))
+        s.run(CHECK, success=False)
+        s.call("Edit", edit(CODE_FILE, "total = 1"))
+        s.run(CHECK)
+        text = stop(s).get("reason", "")
+        self.assertNotIn("- Red:", text)
+        self.assertNotIn("testing-anti-patterns.md", text)
+
+    def test_a_skip_line_clears_it(self) -> None:
+        s = self.passed_first_run()
+        s.say("goated-skip: tdd: the test was seen failing in an earlier session")
+        self.assertNotIn("- Red:", stop(s).get("reason", ""))
+
+    def test_a_failed_first_run_asks_for_nothing(self) -> None:
+        s = self.first_turn("tdd")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run(CHECK, success=False)
+        s.call("Edit", edit(CODE_FILE, "total = 1"))
+        s.run(CHECK)
+        self.assertNotIn("- Red:", stop(s).get("reason", ""))
+
+    def test_without_tdd_loaded_it_asks_for_nothing(self) -> None:
+        s = self.first_turn("diagnose")
+        s.call("Edit", edit(TEST_FILE, *plain_lines(1)))
+        s.run(CHECK)
+        self.assertNotIn("- Red:", stop(s).get("reason", ""))
+
+
 class SecurityChecklist(ReferenceReadsTestCase):
     """AC (Ticket 068): with `code-security-review` loaded, a sensitive write
     when the turn's changes span two categories is held until the checklist

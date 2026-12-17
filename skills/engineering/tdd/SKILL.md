@@ -51,13 +51,13 @@ Fallback: If companion skills or docs are unavailable, inspect minimal evidence,
 
 2. Plan tests as behaviors, not implementation steps:
    - List behavior candidates in priority order.
-   - Select the smallest stable observable boundary that can catch the regression or missing behavior.
+   - Select the smallest stable observable boundary that can catch the regression or missing behavior, and state in one line what it catches and what it misses.
    - Choose the first tracer bullet: the smallest end-to-end behavior that proves the path works.
    - Prefer critical paths, regression risks, and complex logic over exhaustive edge-case theater.
    - Read [Test Design](references/test-design.md) when test shape, naming, public-interface proof, or good-vs-bad test judgment matters: when creating a test file or adding twenty or more lines to one, a changed line counting as added.
    - Read [Mocking And Seams](references/mocking-and-seams.md) before introducing mocks, fakes, ports, dependency injection, or adapter seams.
    - Read [Deep Modules](references/deep-modules.md) when the interface feels wide, setup-heavy, shallow, or awkward to test.
-   - Read [Testing Anti-Patterns](references/testing-anti-patterns.md) when tempted to skip RED, write tests after, change tests to match current behavior, over-mock, or claim completion from weak proof.
+   - Read [Testing Anti-Patterns](references/testing-anti-patterns.md) when a new or changed test passes on its first run, or when tempted to skip RED, write tests after, change tests to match current behavior, over-mock, or claim completion from weak proof.
 
 3. RED: write one focused failing test:
    - Write one test for one observable behavior through the chosen public interface.
@@ -75,20 +75,25 @@ Fallback: If companion skills or docs are unavailable, inspect minimal evidence,
    - Run the focused test until it passes, then run relevant nearby or existing checks that protect the touched area.
    - Capture green evidence in two parts: focused command and passing result first, then broader checks run or skipped.
 
-5. Repeat vertically:
+5. Prove every test can fail:
+   - A new or changed test with no RED evidence, such as a regression or coverage test written after the code, or a test edited after it went green, counts only once it has been seen to fail: break the code it guards, run it, see it fail for the expected reason, then restore the code.
+   - Before trusting a red forced by breaking code or a fixture, show the break landed: a diff, or a failure that names the broken line. After the restore, show it landed the same way and rerun the test green.
+   - Check each new assertion against the tautology list: an expected value rebuilt with the code's own logic, a mock asserted to return what it was set up to return, or a test that checks only that no error was raised or a result exists. Replace a tautology with an expected value from an independent source, such as a known-good literal, a worked example, or the spec.
+
+6. Repeat vertically:
    - One test, one implementation, then the next: add a behavior only after the current test is green.
    - Let each new test respond to what the previous cycle taught you about behavior, interface shape, fixtures, and design friction.
    - Writing all tests first and all implementation second is horizontal slicing. Bulk tests describe imagined behavior and the shape of things, so they pass when behavior breaks and fail when it is fine.
    - Continue until the ticket or request acceptance criteria, or the agreed behavior set, is covered.
 
-6. Refactor after green:
+7. Refactor after green:
    - Read [Refactor After Green](references/refactor-after-green.md) before non-trivial cleanup.
    - Improve names, duplication, structure, locality, and interface shape only while tests are passing.
    - Leave the change looking designed in, not patched on; prefer deeper modules that hide real complexity (`coding.md#refactoring` in `software-design-principles`).
    - Keep ordinary local refactoring inside this TDD cycle. Load `code-refinement` only for an explicit cleanup request or observed debt such as confusing names, duplication, excessive branching, shallow indirection, unnecessary abstraction, or difficult local reasoning.
    - Run tests after each meaningful refactor step.
 
-7. Close the loop:
+8. Close the loop:
    - Summarize test intent, red evidence, green evidence, refactor notes, and residual risk.
    - Note weak or missing test infrastructure honestly.
    - Recommend follow-up only when it is directly connected to untested behavior, missing infrastructure, or acceptance risk.
@@ -105,7 +110,8 @@ During or after TDD work, report:
 - Behavior: the observable behavior or regression protected.
 - Public interface: the interface, command, route, component, service, adapter, or workflow used as the test surface.
 - Test intent: the focused behavior test added or changed, with why it proves the requirement.
-- Red evidence: command, failing test name, and expected failure reason before implementation, or an explicit fallback reason when RED is not feasible.
+- Boundary: the chosen test surface, with one line on what it catches and what it misses.
+- Red evidence: command, failing test name, and expected failure reason before implementation, or an explicit fallback reason when RED is not feasible. For a test without RED, the failing-variant check: the break shown landing, the failure it caused, and the restore shown landing.
 - Green evidence: focused command and passing result, plus separate broader nearby or existing checks run after implementation.
 - Cycle notes: confirmation that work proceeded one vertical slice at a time, or an explicit reason when it could not.
 - Refactor notes: cleanup performed after green, interface friction found, deep-module opportunities addressed or deferred, and tests rerun.
@@ -139,7 +145,7 @@ cycle sequentially.
 - Prove behavior through a caller-facing interface. Private helpers, internal collaborators, call counts, storage queries, and log scrapes are not proof when a public interface can show the behavior.
 - Mock only true external edges, time, randomness, filesystem, network calls, or dependencies that cannot safely run locally. Introduce a port or adapter only at a real seam where behavior varies across production and test.
 - Take expected values from an independent source: a known-good literal, a worked example, or the spec. An assertion that recomputes the value the way the code does cannot fail.
-- A test written after the implementation counts as TDD only when you also show it fails against the missing or broken behavior.
+- A test never seen failing proves nothing: a test written after the implementation counts only once it is shown to fail against the broken behavior it guards.
 - Keep behavior tests as strict as the requirement; replace an implementation-detail test only when new public-interface proof covers the same behavior.
 - Keep test-only methods, flags, and hooks out of production code; use test utilities or a real public interface.
 - Build broad test infrastructure, fixture frameworks, CI changes, or new dependencies only when the current ticket or request calls for that foundation. When infrastructure is weak, use the smallest honest proof and report residual risk.
