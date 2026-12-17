@@ -10,8 +10,8 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 135 and 137, whose Parent Spec sections now cite this spec too.
 
 1. `tickets/143-add-release-versioning.md`
-   - Blocked by: `tickets/150-script-foundation.md` (deterministic-skills
-     spec R5).
+   - Blocked by: `tickets/150-script-foundation.md`
+   - Why: deterministic-skills spec R5.
    - Overlaps: the registry and catalogs with Pstack Ticket 131 in Wave 24.
    - Enables: Ticket 144, and a versioned release of the Pstack round.
 2. `tickets/147-add-idea-refine.md`
@@ -20,27 +20,33 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
      a skill in the same wave.
    - Enables: Ticket 149.
 3. `tickets/144-goated-adopts-versioned-releases.md`
-   - Blocked by: Ticket 143. HITL: branch deletions and tag pushes.
+   - Blocked by: `tickets/143-add-release-versioning.md`
+   - HITL: branch deletions and tag pushes.
    - Overlaps: `AGENTS.md` and `docs/agents/project-standards.md` with any
      ticket editing them in the same wave.
    - Enables: changelog lines in every later ticket.
 4. `tickets/145-guard-the-bar.md`
-   - Blocked by: Pstack Ticket 128 and tiered Ticket 140.
+   - Blocked by: `tickets/128-proof-that-can-fail-and-lessons-that-stick.md`,
+     `tickets/140-a-hold-on-pushes-past-the-hard-limits.md`
    - Overlaps: the shared core, contract and scenarios with Pstack Ticket 131
      if `deslop` changes the core.
    - Enables: Tickets 146 and 148.
 5. `tickets/146-add-quality-gates.md`
-   - Blocked by: Ticket 145 and `tickets/150-script-foundation.md`.
+   - Blocked by: `tickets/145-guard-the-bar.md`, `tickets/150-script-foundation.md`
    - Overlaps: the registry and catalogs with Pstack Wave 26.
    - Enables: Ticket 149.
 6. `tickets/148-review-hygiene-and-stale-docs.md`
-   - Blocked by: Pstack Ticket 130, Ticket 145 and
-     `tickets/150-script-foundation.md`.
+   - Blocked by: `tickets/130-delegation-retrieval-and-blind-evaluation.md`,
+     `tickets/145-guard-the-bar.md`, `tickets/150-script-foundation.md`
    - Overlaps: none once those merge.
    - Enables: final delivery.
 7. `tickets/149-trigger-collision-check.md`
-   - Blocked by: Pstack Tickets 133, 134, 135 and 136, and Tickets 143, 146
-     and 147.
+   - Blocked by: `tickets/133-add-measurement-vetting.md`,
+     `tickets/134-add-change-impact-review.md`,
+     `tickets/135-add-adversarial-review.md`,
+     `tickets/136-bakeoffs-and-decision-logs.md`,
+     `tickets/143-add-release-versioning.md`, `tickets/146-add-quality-gates.md`,
+     `tickets/147-add-idea-refine.md`
    - Overlaps: `stack/fixtures/routing/` with any ticket adding routing
      fixtures in the same wave.
    - Enables: final delivery.
@@ -68,8 +74,7 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 
 ## Ready Frontier
 
-- None. Tickets 143 and 147 join the frontier once
-  `tickets/150-script-foundation.md` merges.
+- None. Tickets 143 and 147 join the frontier once Ticket 150 is archived.
 
 ## Coverage
 
