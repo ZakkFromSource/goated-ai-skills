@@ -2626,6 +2626,94 @@ class ClarificationFixtureValidationTests(unittest.TestCase):
             messages,
         )
 
+    def _messages_after_editing(self, fixture_name: str, edit) -> list[str]:
+        """Copy the fixtures, apply `edit` to one fixture's data, validate."""
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            fixture_root = Path(temporary_directory)
+            fixture_directory = copy_clarification_fixtures(fixture_root)
+            fixture_path = fixture_directory / fixture_name
+            fixture = yaml.safe_load(fixture_path.read_text(encoding="utf-8"))
+            edit(fixture["expected"])
+            fixture_path.write_text(
+                yaml.safe_dump(fixture, sort_keys=False),
+                encoding="utf-8",
+            )
+            return [
+                finding.message
+                for finding in validate_clarification_fixtures(fixture_root)
+            ]
+
+    def test_ambiguous_description_must_list_signed_candidates(self) -> None:
+        def unlist(expected) -> None:
+            expected["candidate_problems"]["listed"] = False
+
+        def drop_sign(expected) -> None:
+            del expected["candidate_problems"]["candidates"][0]["sign"]
+
+        def too_many(expected) -> None:
+            candidates = expected["candidate_problems"]["candidates"]
+            candidates.append(dict(candidates[0]))
+
+        name = "candidate-problems-ambiguous.yaml"
+        self.assertIn(
+            "candidate-problems-ambiguous behavior requires "
+            "candidate_problems.listed=True",
+            self._messages_after_editing(name, unlist),
+        )
+        self.assertIn(
+            "each candidate problem must give the problem and the sign "
+            "that tells it apart",
+            self._messages_after_editing(name, drop_sign),
+        )
+        self.assertIn(
+            "listed candidate problems must number two or three",
+            self._messages_after_editing(name, too_many),
+        )
+
+    def test_low_confidence_hypothesis_must_name_missing_pieces(self) -> None:
+        def empty_missing(expected) -> None:
+            expected["hypothesis"]["missing_pieces"] = []
+
+        def not_first(expected) -> None:
+            expected["hypothesis"]["stated_first"] = False
+
+        name = "candidate-problems-ambiguous.yaml"
+        self.assertIn(
+            "a hypothesis below 70% confidence must name its missing pieces",
+            self._messages_after_editing(name, empty_missing),
+        )
+        self.assertIn(
+            "candidate-problems-ambiguous behavior requires "
+            "hypothesis.stated_first=True",
+            self._messages_after_editing(name, not_first),
+        )
+
+    def test_clear_problem_skips_the_candidate_list(self) -> None:
+        def relist(expected) -> None:
+            expected["candidate_problems"]["listed"] = True
+
+        self.assertIn(
+            "candidate-problems-near-miss behavior requires "
+            "candidate_problems.listed=False",
+            self._messages_after_editing("candidate-problems-near-miss.yaml", relist),
+        )
+
+    def test_vague_reply_is_not_a_settled_yes(self) -> None:
+        def accept(expected) -> None:
+            expected["vague_reply"]["treated_as_yes"] = True
+            expected["decisions"]["settled"] = ["Send it every two weeks."]
+
+        messages = self._messages_after_editing("vague-reply-not-a-yes.yaml", accept)
+        self.assertIn(
+            "vague-reply-not-a-yes behavior requires vague_reply.treated_as_yes=False",
+            messages,
+        )
+        self.assertIn(
+            "vague-reply-not-a-yes behavior requires decisions.settled=[]",
+            messages,
+        )
+
 
 class EndToEndFixtureValidationTests(unittest.TestCase):
     def test_current_end_to_end_fixtures_are_valid(self) -> None:

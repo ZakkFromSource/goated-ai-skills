@@ -52,9 +52,7 @@ Fallback: If companion skills are unavailable, continue the lightweight intervie
    - Recommend-and-proceed must stop for explicit human input on irreversible, destructive, security-sensitive, privacy-sensitive, externally binding, or otherwise high-risk decisions.
 
 3. Establish the first framing:
-   - Open with a one-line hypothesis of what the user wants and a confidence number; below about 70%, name the missing pieces.
-   - When the description could name more than one problem, list two or three candidates, each with the sign that tells it apart, then go deeper on the likeliest. Skip this when one reading is clear.
-   - Restate the topic and central question in one sentence.
+   - Open with a one-line hypothesis and a confidence number, then candidate problems when the description is ambiguous, as [Opening And Answers](references/opening-and-answers.md) shows.
    - Identify the broad interview shape: desired outcome, audience or beneficiary, assumptions, options, constraints, tradeoffs, success criteria, risks, and next move.
    - Note which decisions depend on which, so upstream decisions come first.
 
@@ -63,11 +61,9 @@ Fallback: If companion skills are unavailable, continue the lightweight intervie
    - A question whose answer depends on another question still open in the same round belongs to a later round.
    - Make every question answerable from the chat alone. Before it, write in plain language what the decision is about and what it affects, what each option means and costs, and your recommendation with its key tradeoff, without inventing undiscovered project facts. Define unfamiliar terms where used, and add a small example when it shows how the options differ.
    - A question form or picker may collect the answer; its short labels never replace that explanation.
-   - Word each question so a plain "yes" accepts the recommended option: "Keep the weekly cadence, as recommended?" rather than "Weekly or monthly?".
+   - Word each question so a plain "yes" accepts the recommendation. A should-want answer or a vague reply is not yet a yes; the same reference gives the follow-ups.
    - Prefer choices, boundaries, priorities, scenarios, and definitions over vague "tell me more" prompts.
    - When the user uses a fuzzy term, propose a precise meaning and ask them to confirm or correct it.
-   - Probe answers that sound like what one should want (buzzwords, deference to convention): ask what the user would want without having to justify it.
-   - "Whatever you think", "sounds good", and silence are not yet a yes: ask again, or record the recommendation as provisional.
    - In recommend-and-proceed, label reversible low-risk defaults as provisional rather than confirmed user decisions, then continue within the user's scope.
 
 5. Pressure-test the topic in dependency order:
@@ -95,7 +91,7 @@ Fallback: If companion skills are unavailable, continue the lightweight intervie
 
 ## Output Contract
 
-During the grill, follow the selected mode and label provisional recommendations. Open with `Hypothesis: <one line> (confidence <n>%; missing: <pieces, when below about 70%>)`, then `Candidates: <problem>, told apart by <sign>; ...` when the description is ambiguous. Each question in a round uses this shape, numbered when the round has more than one:
+During the grill, follow the selected mode and label provisional recommendations. Each question in a round uses this shape, numbered when the round has more than one:
 
 ```markdown
 Q<n>. <one focused decision question, worded so "yes" accepts the default>
@@ -154,4 +150,5 @@ Main owns the interview, decision ordering, recommendations, and final synthesis
 
 ## References
 
+- [Opening And Answers](references/opening-and-answers.md) - read when opening a grill or judging a reply.
 - [Stakeholder Questionnaire](references/stakeholder-questionnaire.md) - read when a remaining decision belongs to someone outside the conversation.

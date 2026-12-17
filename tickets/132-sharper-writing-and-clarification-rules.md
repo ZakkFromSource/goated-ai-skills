@@ -85,8 +85,9 @@ real decision, while a vague reply still is not one. Source:
 ## Hook Support Decision (R7)
 
 Recorded at implementation. No skill's triggers, router gate, place in a
-route, ticket order, or script steps changed, and no reference was added or
-renamed, so the core's skill list and the registry are unchanged.
+route, ticket order, or script steps changed, so the core's skill list is
+unchanged. One reference was added: `grill-me/references/opening-and-answers.md`,
+registered as advisory (below).
 
 - **`documentation-writer`: none.** One Diátaxis mode per document, the
   sentence limits and the Global English rules are judgements made while
@@ -107,7 +108,11 @@ renamed, so the core's skill list and the registry are unchanged.
   shapes no tool call shows. They are covered by fixtures instead:
   `stack/fixtures/clarification/candidate-problems-ambiguous.yaml`,
   `candidate-problems-near-miss.yaml` and `vague-reply-not-a-yes.yaml`,
-  now in the validator's required set. `documentation-diataxis-split.yaml`
+  which `validate_grill_rules` in `scripts/validation/onboarding.py` checks
+  against per-fixture contracts. To keep `grill-me` under the 1,500-word
+  threshold, its detail moved to `references/opening-and-answers.md`, whose
+  registry entry is advisory for the same reason: the read is a conversation
+  judgement no tool call marks. `documentation-diataxis-split.yaml`
   under `stack/fixtures/output-communication/` covers the split, with its
   contract in `scripts/validation/behavior_proof.py`.
 - **Usage log.** Nothing to add: loads are logged from the registry name.

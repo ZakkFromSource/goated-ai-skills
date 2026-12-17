@@ -673,6 +673,8 @@ skills:
     accepts_signals: [scope-changed]
     emits_signals: [scope-changed]
     references:
+      - file: opening-and-answers.md
+        advisory: Opening a grill, an ambiguous description, and a vague reply are conversation shapes no tool call shows.
       - file: stakeholder-questionnaire.md
         advisory: Whether a decision belongs to someone outside the conversation is a judgment no tool call shows.
 

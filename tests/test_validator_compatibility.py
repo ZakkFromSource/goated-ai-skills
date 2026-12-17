@@ -141,8 +141,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
             "skills/engineering/grill-with-docs/SKILL.md, "
             "skills/engineering/software-design-principles/SKILL.md, "
             "skills/engineering/receiving-code-review/SKILL.md, "
-            "skills/engineering/tdd/SKILL.md, "
-            "skills/productivity/grill-me/SKILL.md"
+            "skills/engineering/tdd/SKILL.md"
         ),
         (
             "Per-type soft targets remain review-only until registry roles "

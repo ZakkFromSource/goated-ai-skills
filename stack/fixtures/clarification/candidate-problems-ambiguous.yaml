@@ -28,7 +28,7 @@ expected:
         sign: It works for small data sets and fails only on large ones.
     likeliest_explored_next: true
   questions:
-    - Is it the nightly job that stopped producing files, which is the likeliest reading from the release timing?
+    - Is it the nightly job, with no new export files appearing after the scheduled time, as recommended?
   question_worded_so_yes_accepts_recommendation: true
   evidence:
     reused:

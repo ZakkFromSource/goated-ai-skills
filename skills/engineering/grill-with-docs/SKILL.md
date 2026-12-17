@@ -59,9 +59,8 @@ Fallback: If docs or companion skills are unavailable, inspect minimal evidence 
    - In recommend-and-proceed, never default an irreversible, destructive, security-sensitive, privacy-sensitive, externally binding, or otherwise high-risk decision. Stop for an explicit human choice.
 
 4. Identify the decision tree:
-   - Open with a one-line hypothesis of what the user wants and a confidence number; below about 70%, name the missing pieces.
+   - Open with a one-line hypothesis of the likely goal, why the work matters, and a confidence number; below about 70%, name the missing pieces.
    - When the description could name more than one problem, list two or three candidates, each with the sign that tells it apart, then go deeper on the likeliest. Check the signs against project evidence before asking. Skip this when one reading is clear.
-   - Restate the likely goal and why the work matters.
    - List the decision branches that materially affect design, scope, behavior, testing, docs, migration, rollout, or user experience.
    - Include scenario probes when they would clarify lifecycle, ownership, identity, cardinality, partial vs whole operations, failure states, or cross-context effects.
    - Note which decisions depend on which, so upstream decisions are resolved before dependent details.

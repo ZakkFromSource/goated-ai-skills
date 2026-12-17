@@ -25,6 +25,27 @@ REQUIRED_CLARIFICATION_FIXTURE_IDENTIFIERS = {
     "candidate-problems-near-miss",
     "vague-reply-not-a-yes",
 }
+# Ticket 132: the grill rule each named fixture exists to show. Keys are
+# dotted paths into the fixture's `expected` mapping; values must match.
+GRILL_RULE_FIXTURE_CONTRACTS: dict[str, dict[str, object]] = {
+    "candidate-problems-ambiguous": {
+        "hypothesis.stated_first": True,
+        "candidate_problems.listed": True,
+        "question_worded_so_yes_accepts_recommendation": True,
+    },
+    "candidate-problems-near-miss": {
+        "hypothesis.stated_first": True,
+        "candidate_problems.listed": False,
+        "question_worded_so_yes_accepts_recommendation": True,
+    },
+    "vague-reply-not-a-yes": {
+        "hypothesis.stated_first": True,
+        "vague_reply.treated_as_yes": False,
+        "decisions.settled": [],
+        "question_worded_so_yes_accepts_recommendation": True,
+    },
+}
+HYPOTHESIS_CONFIDENCE_THRESHOLD = 70
 ONBOARDING_PROFILES = {"lightweight", "standard", "full"}
 ONBOARDING_ARTIFACT_ACTIONS = {"create", "refresh", "preserve"}
 ONBOARDING_CONTINUITY_STORAGE = {
@@ -38,6 +59,85 @@ REQUIRED_ONBOARDING_FIXTURE_IDENTIFIERS = {
     "full-governance-project",
     "resume-from-handoff",
 }
+
+
+def validate_grill_rules(
+    expected: dict[str, object],
+    identifier: str,
+    fixture_label: str,
+) -> list[Finding]:
+    """Check the grill opening and candidate-problem rules for one fixture.
+
+    A fixture named in GRILL_RULE_FIXTURE_CONTRACTS must hold its contract
+    values. Any fixture with a `hypothesis` must name missing pieces when its
+    confidence is below the threshold, and any fixture that lists candidate
+    problems must give two or three, each with the sign that tells it apart.
+    """
+
+    errors: list[Finding] = []
+    for path, required_value in GRILL_RULE_FIXTURE_CONTRACTS.get(
+        identifier, {}
+    ).items():
+        value: object = expected
+        for key in path.split("."):
+            value = value.get(key) if isinstance(value, dict) else None
+        if value != required_value:
+            errors.append(
+                Finding(
+                    fixture_label,
+                    f"{identifier} behavior requires {path}={required_value!r}",
+                )
+            )
+
+    hypothesis = expected.get("hypothesis")
+    if isinstance(hypothesis, dict):
+        confidence = hypothesis.get("confidence_percent")
+        if (
+            isinstance(confidence, bool)
+            or not isinstance(confidence, int)
+            or not 0 <= confidence <= 100
+        ):
+            errors.append(
+                Finding(
+                    fixture_label,
+                    "hypothesis confidence_percent must be an integer from 0 to 100",
+                )
+            )
+        elif confidence < HYPOTHESIS_CONFIDENCE_THRESHOLD and not is_string_list(
+            hypothesis.get("missing_pieces"), allow_empty=False
+        ):
+            errors.append(
+                Finding(
+                    fixture_label,
+                    f"a hypothesis below {HYPOTHESIS_CONFIDENCE_THRESHOLD}% "
+                    "confidence must name its missing pieces",
+                )
+            )
+
+    candidate_problems = expected.get("candidate_problems")
+    if isinstance(candidate_problems, dict) and candidate_problems.get("listed"):
+        candidates = candidate_problems.get("candidates")
+        if not isinstance(candidates, list) or not 2 <= len(candidates) <= 3:
+            errors.append(
+                Finding(
+                    fixture_label,
+                    "listed candidate problems must number two or three",
+                )
+            )
+        elif not all(
+            isinstance(candidate, dict)
+            and candidate.get("problem")
+            and candidate.get("sign")
+            for candidate in candidates
+        ):
+            errors.append(
+                Finding(
+                    fixture_label,
+                    "each candidate problem must give the problem and the sign "
+                    "that tells it apart",
+                )
+            )
+    return errors
 
 
 def validate_clarification_expected(
@@ -292,6 +392,7 @@ def validate_clarification_fixtures(repo: Path) -> list[Finding]:
             )
             continue
         errors.extend(validate_clarification_expected(expected, fixture_label))
+        errors.extend(validate_grill_rules(expected, identifier, fixture_label))
         if not is_string_list(fixture["project_context"]):
             errors.append(
                 Finding(
