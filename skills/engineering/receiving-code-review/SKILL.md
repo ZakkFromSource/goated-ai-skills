@@ -163,3 +163,9 @@ delegation.
 - Back a behavior-fixed claim with `tdd` or an equivalent public-interface check when feasible.
 - Do not claim review feedback is complete until `verification-before-completion` supports the exact claim.
 - Keep credentials and private data out of review responses.
+
+## References
+
+Read [Babysit](references/babysit.md) only in the `autonomous` approval mode,
+when a pull or merge request must be driven to merge-ready unattended. It
+never permits the merge.

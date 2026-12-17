@@ -38,17 +38,52 @@ force-push to a shared branch, no push to a protected branch.
 
 ## Acceptance Criteria
 
-- [ ] The four references exist with their owning skills, are registered
+- [x] The four references exist with their owning skills, are registered
       with signals or advisory reasons, and keep their skills under the soft
       line cap.
-- [ ] The router points to the other three only when the `autonomous` mode
+- [x] The router points to the other three only when the `autonomous` mode
       is active, and stays within its word budget.
-- [ ] No reference permits a merge or a push past the hard limits.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [x] No reference permits a merge or a push past the hard limits.
+- [x] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
 
 - The repo checks in `AGENTS.md`, and fixtures for the reference signals.
+
+## Closeout
+
+- The four references are `handoff/references/pause-safely.md`,
+  `receiving-code-review/references/babysit.md`,
+  `verification-before-completion/references/shipping.md`, and
+  `using-goated-ai-skills/references/autonomous-run.md`, rewritten from the
+  Pstack playbooks, rechecked on 2026-12-17: unchanged between `4d5593e` and
+  `cursor/plugins` `main` at `21fd23b`.
+- Each is registered as advisory: no signal kind can observe the `autonomous`
+  mode, which is session state no tool call shows. A new signal kind would
+  need a schema and adapter change. `tests/test_reference_declarations.py`
+  now pins the four entries as advisory, and the skill-usage registry fixture
+  was regenerated.
+- The router's pointer sits in Step 5 and applies only in `autonomous` mode.
+  The router grew from 1,423 to 1,449 of its 1,600 words (ADR 0008).
+- Where Pstack lands branches, Shipping stops at a verified run handed to a
+  person, and Babysit stops at merge-ready. Babysit resolves a conflict only
+  on a branch the run created and no one else pushed, by bringing the base in
+  and pushing without force; on any other branch it reports and stops.
+- `verification-before-completion` is at 1,496 words, under the report-only
+  1,500-word decomposition threshold the validator's pinned output expects.
+- After review, Babysit posts a thread reply only with the user's yes, since
+  a reply is a message to people outside the run, and otherwise drafts it in
+  the report; Autonomous Run says the same. Updating the run's own branch
+  from its base is not the merge hard limit, and its push goes through the
+  push guard and needs the `public-push` grant on a public remote.
+
+## Hook Support
+
+Decision: none. The ticket adds references to four existing skills and
+changes no trigger, router gate, route, ticket order or script step. Each
+reference is advisory in the registry, because the adapter cannot observe the
+approval mode; the hard limits these references respect are already held by
+Ticket 140's strict gate.
 
 ## Blocked By
 

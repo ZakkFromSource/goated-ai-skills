@@ -170,4 +170,9 @@ Main owns the handoff scope, final summary, and privacy judgment. Delegate only 
 
 ## References
 
-Linked support file, used at Step 1 for a live delegation: [Spawn Brief](references/spawn-brief.md).
+Linked support files:
+
+- [Spawn Brief](references/spawn-brief.md), used at Step 1 for a live delegation.
+- [Pause Safely](references/pause-safely.md), read only in the `autonomous`
+  approval mode when an unattended run must stop cleanly and leave a resume
+  note.

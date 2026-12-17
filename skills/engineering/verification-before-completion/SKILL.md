@@ -154,4 +154,5 @@ sequentially without delegation.
 
 ## References
 
-Linked support file, read at the workflow gate above: [Evidence Map](references/evidence-map.md).
+[Evidence Map](references/evidence-map.md): Step 3.
+[Shipping](references/shipping.md): `autonomous` mode only.
