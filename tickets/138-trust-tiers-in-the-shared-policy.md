@@ -70,11 +70,14 @@ The router's own text changes in Ticket 139, not here.
 ## Closeout
 
 - The maintainer accepted ADR 0007 on 2026-12-17.
-- The shared policy grew from 1,200 to 1,345 words, above its 800-1,200
+- The shared policy grew from 1,200 to 1,402 words, above its 800-1,200
   report-only target. The maintainer accepted the overage, and the two tests
-  that pin the count and the validator's report line now expect 1,345.
-- The hard limits now sit in the existing approval paragraph, replacing its
-  shorter list; "external publication" is covered by the grant rule.
+  that pin the count and the validator's report line now expect 1,402.
+- The hard limits now sit in the existing approval paragraph. After review,
+  it again covers external publication in every mode (only an `autonomous`
+  project grant can stand in for it) and pushes to or rewrites of protected
+  branches. It also states the fallback tiers, and says that a grant never
+  covers a hard limit.
 - Until Ticket 139 lands, the router's guardrail still says to keep model
   data out of the envelope; ADR 0007 supersedes it for the tier and its basis.
 

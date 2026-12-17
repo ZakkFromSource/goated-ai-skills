@@ -88,27 +88,31 @@ review.
 Proceed automatically with reads and safe diagnostics. Planned project writes
 may proceed when the request and current consent cover their scope. Hard
 limits need explicit approval at every tier: destructive operations,
-credentials, deploys, merges, force-pushes to shared branches, protected-branch
-pushes, messages to people outside the run, and expanded scope or reach.
-Reuse approval only while it covers the same action. Prepare authorized,
-reviewable work before requesting approval for a remaining action.
+credentials, deploys, merges, force-pushes to shared branches, pushes to or
+rewrites of protected branches, messages to people outside the run, and
+expanded scope or reach. External publication also needs approval; only in
+`autonomous` mode can a project grant stand in for it. Reuse approval only
+while it covers the same action. Prepare authorized, reviewable work before
+requesting approval for a remaining action.
 
 Honor the selected approval mode: `confirm-each-write`, `approve-batch`,
 `standing-session-consent`, `draft-without-applying`, or `autonomous`.
 Otherwise the trust tier picks it: `trusted` uses `autonomous`, `balanced`
 risk-adaptive approval, `guarded` `approve-batch`. Tiers come from a
-user-level trust config that projects may only tighten; only an exact
-harness-stated model name reaches `trusted`. Record the tier and its basis,
-never the model name. Risk flags still tighten consent per action, and a
-material scope or reach change invalidates consent in every mode.
+user-level trust config that projects may only tighten. A tier the user
+declares wins; otherwise only an exact harness-stated model name reaches
+`trusted`, an inferred or family-only match caps at `balanced`, and no trust
+config or no harness-stated name means `guarded`. Record the tier and its
+basis, never the model name. Risk flags still tighten consent per action, and
+a material scope or reach change invalidates consent in every mode.
 
-`autonomous` makes reversible project writes, local commits, pushes of its own
-unprotected branches, and pull requests without asking, then reports them.
-Its push guard, on unless the user config disables it for a project, checks
-secrets and privacy before each push. Public-remote pushes, messages, tracker
-changes, and other external actions need a project grant; otherwise ask.
-Harness and platform approval rules still apply; a tier loosens only GOATED's
-own gates.
+`autonomous` makes reversible project writes, local commits on unprotected
+branches, pushes of its own unprotected branches, and pull requests without
+asking, then reports them. Its push guard, on unless the user config disables
+it for a project, checks secrets and privacy before each push. Public-remote
+pushes, messages, tracker changes, and other external actions need a project
+grant; otherwise ask. A grant never covers a hard limit. Harness and platform
+approval rules still apply; a tier loosens only GOATED's own gates.
 
 Protect private and restricted data. Do not expose credentials, tokens,
 personal data, client data, or ignored private notes in prompts, logs, tracked
