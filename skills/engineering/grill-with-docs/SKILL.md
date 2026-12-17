@@ -59,7 +59,8 @@ Fallback: If docs or companion skills are unavailable, inspect minimal evidence 
    - In recommend-and-proceed, never default an irreversible, destructive, security-sensitive, privacy-sensitive, externally binding, or otherwise high-risk decision. Stop for an explicit human choice.
 
 4. Identify the decision tree:
-   - Restate the likely goal and why the work matters.
+   - Open with a one-line hypothesis of the likely goal, why the work matters, and a confidence number; below about 70%, name the missing pieces.
+   - When the description could name more than one problem, list two or three candidates, each with the sign that tells it apart, then go deeper on the likeliest. Check the signs against project evidence before asking. Skip this when one reading is clear.
    - List the decision branches that materially affect design, scope, behavior, testing, docs, migration, rollout, or user experience.
    - Include scenario probes when they would clarify lifecycle, ownership, identity, cardinality, partial vs whole operations, failure states, or cross-context effects.
    - Note which decisions depend on which, so upstream decisions are resolved before dependent details.
@@ -70,7 +71,10 @@ Fallback: If docs or companion skills are unavailable, inspect minimal evidence 
    - A lookup still in progress blocks only the questions that depend on it; ask the rest of the frontier now.
    - Make every question answerable from the chat alone. Before it, write in plain language what the decision is about and what it affects, what each option means and costs, and your recommendation with its evidence. Define project terms, abbreviations, and ticket numbers where used, and add a small example when it shows how the options differ.
    - A question form or picker may collect the answer; its short labels never replace that explanation.
+   - Word each question so a plain "yes" accepts the recommended option: "Keep the existing session table, as recommended?" rather than "Reuse it or add a new one?".
    - When the user uses vague or overloaded terms, propose a precise term and ask them to confirm or correct it.
+   - Probe answers that sound like what one should want (buzzwords, deference to convention): ask what the user would want without having to justify it.
+   - "Whatever you think", "sounds good", and silence are not yet a yes: ask again, or record the recommendation as provisional.
    - In recommend-and-proceed, record reversible low-risk defaults as provisional rather than confirmed user decisions, then continue within the approved scope.
 
 6. Challenge against docs and project reality:
@@ -100,7 +104,7 @@ Fallback: If docs or companion skills are unavailable, inspect minimal evidence 
 
 ## Output Contract
 
-During the grill, follow the selected mode, number the questions in each round, and label provisional recommendations. In integrated use, update the shared envelope with the mode, question budget, settled/provisional/deferred/conflicting decisions, remaining questions, evidence, prototype verdict or route signal, and next action. Do not emit a second full task closeout. Standalone use returns this compact working brief:
+During the grill, follow the selected mode, number the questions in each round, and label provisional recommendations. Open with `Hypothesis: <one line> (confidence <n>%; missing: <pieces, when below about 70%>)`, followed by `Candidates: <problem>, told apart by <sign>; ...` when the description is ambiguous. In integrated use, update the shared envelope with the mode, question budget, settled/provisional/deferred/conflicting decisions, remaining questions, evidence, prototype verdict or route signal, and next action. Do not emit a second full task closeout. Standalone use returns this compact working brief:
 
 ```markdown
 ## Clarified Work

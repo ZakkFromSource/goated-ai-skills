@@ -2,6 +2,8 @@
 
 ## Contents
 
+- [Diátaxis Modes](#diátaxis-modes)
+- [Sentence And Global English Rules](#sentence-and-global-english-rules)
 - [Documentation Type Patterns](#documentation-type-patterns)
 - [Location Defaults](#location-defaults)
 - [Evidence Checklist](#evidence-checklist)
@@ -11,6 +13,43 @@
 Read this reference when choosing a durable documentation shape, deciding whether a separate AI-facing guide is warranted, or checking a draft before closeout.
 
 These are patterns, not mandatory templates. Preserve the target project's existing documentation conventions when they are discoverable.
+
+## Diátaxis Modes
+
+Each document serves one of four reader needs. Pick one mode per document.
+
+| Mode | Reader need | Shape | Keep out |
+| --- | --- | --- | --- |
+| Tutorial | Learn by doing, with guidance | One path from start to a working result, every step shown | Options, alternatives, full parameter lists |
+| How-to | Finish one real task | Numbered steps toward a named goal, for a reader who knows the basics | Teaching the concepts, complete reference tables |
+| Reference | Look up a fact | Complete, consistent entries ordered like the thing described | Steps, opinions, background |
+| Explanation | Understand why | Prose on context, design choices, and trade-offs | Steps and lookup tables |
+
+When a draft mixes modes, split it. A tutorial that grows a full option table
+becomes a tutorial and a reference page: the tutorial uses only the option its
+path needs and links to the table. A how-to that stops to explain design
+history links to an explanation page instead. The types below map onto modes:
+a user manual is mostly how-to with linked reference, a runbook is how-to, an
+onboarding guide starts as a tutorial, and a durable product doc is reference
+or explanation.
+
+## Sentence And Global English Rules
+
+Adapted from Simplified Technical English and Global English practice:
+
+- An instruction is about 20 words or fewer; a descriptive sentence, about 25.
+- One instruction per sentence. Put a condition before its action: "If the
+  sync fails, run `tool repair`."
+- Write steps in the imperative and the active voice.
+- Use one word for one thing; do not swap synonyms for variety.
+- Give each pronoun ("it", "this", "they") one clear antecedent. When two
+  nouns could match, repeat the noun.
+- Put a modifier next to the word it modifies. Put "only" directly before the
+  word it limits.
+- Keep "that" after verbs such as "ensure" and "verify", and keep articles,
+  when dropping them makes a phrase read two ways.
+- Avoid idioms, phrasal verbs that have a one-word equivalent, and noun stacks
+  of more than three words.
 
 ## Documentation Type Patterns
 
@@ -136,6 +175,8 @@ For each important claim, know whether it is:
 Before claiming the document is ready, check:
 
 - The audience and doc type are named.
+- Each document has one Diátaxis mode; mixed content is split and linked.
+- Instructions stay near 20 words, and each pronoun and modifier reads one way.
 - Human-facing docs are readable, task-oriented, and not overloaded with model notes.
 - AI-facing guides are separate, concise, source-linked, and named as guides.
 - Major claims link to or name source evidence.
@@ -151,6 +192,7 @@ Before claiming the document is ready, check:
 
 Avoid these documentation failures:
 
+- Mixed modes: one page teaches, lists every option, and argues design history, so no reader finds their part.
 - FAQ pileup: unrelated questions accumulate until readers cannot find the main path.
 - Transcript dump: raw conversation becomes documentation without source checking or structure.
 - Agent notes in the manual: human docs become awkward because model-oriented routing notes are mixed in.

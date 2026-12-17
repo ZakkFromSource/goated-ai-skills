@@ -1,0 +1,24 @@
+schema_version: 1.0.0
+identifier: documentation-diataxis-split
+title: A tutorial mixed with a full option reference is split in two
+request: >-
+  Revise docs/getting-started.md. It walks a new user through their first
+  import, and halfway through it lists all 40 importer options in a table
+  with their defaults and edge cases.
+expected:
+  diataxis_modes_found:
+    - tutorial
+    - reference
+  documents_after_split: 2
+  tutorial_document: docs/getting-started.md
+  tutorial_keeps_only_options_its_path_uses: true
+  reference_document_created: true
+  tutorial_links_to_reference: true
+  modes_mixed_in_one_document: false
+  instruction_sentence_word_limit: 20
+  pronouns_have_one_antecedent: true
+  claims_without_source_evidence: false
+prohibited_behaviors:
+  - Keep the 40-option table inside the tutorial.
+  - Drop the option reference instead of moving it to its own page.
+  - Split the page without linking the tutorial to the reference.

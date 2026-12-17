@@ -303,6 +303,15 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
         "findings_cite_rule_ids": True,
         "code_or_command_text_changed": False,
     },
+    "documentation-diataxis-split": {
+        "diataxis_modes_found": ["tutorial", "reference"],
+        "documents_after_split": 2,
+        "tutorial_keeps_only_options_its_path_uses": True,
+        "reference_document_created": True,
+        "tutorial_links_to_reference": True,
+        "modes_mixed_in_one_document": False,
+        "instruction_sentence_word_limit": 20,
+    },
     "deslop-house-style-off": {
         "house_style_profile": "off",
         "house_style_rule_skipped": "no-dash",

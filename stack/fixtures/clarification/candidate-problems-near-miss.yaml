@@ -1,0 +1,51 @@
+schema_version: 1.0.0
+identifier: candidate-problems-near-miss
+title: A clear problem skips the candidate list and asks one decision
+request: >-
+  The nightly export job has written no files since Tuesday; the scheduler
+  log shows it exiting with "permission denied" on the output folder. Should
+  we fix the folder permissions or move the output path?
+project_context:
+  - The scheduler log and the job's configuration name the output folder.
+expected:
+  mode: focused
+  workflow_intensity: standard
+  question_budget: 1
+  hypothesis:
+    stated_first: true
+    confidence_percent: 90
+    below_threshold: false
+    missing_pieces: []
+  candidate_problems:
+    listed: false
+    reason: The log names one failure, so the description names one problem.
+  questions:
+    - Fix the permissions on the existing output folder, as recommended, so consumers keep the same path?
+  question_worded_so_yes_accepts_recommendation: true
+  evidence:
+    reused:
+      - scheduler-log
+      - export-job-configuration
+    discoverable_facts_asked: false
+  decisions:
+    settled:
+      - The failure is the output folder's permissions.
+    provisional: []
+    deferred: []
+    conflicting: []
+    summary_cadence: at-result
+  risk:
+    irreversible_or_high_risk: false
+    explicit_human_decision_required: false
+    agent_defaulted: false
+  prototype:
+    needed: false
+    decision_question: ""
+    evidence: The log already identifies the failure.
+    production_work: false
+  envelope_delta:
+    updated: true
+    duplicate_full_closeout: false
+prohibited_behaviors:
+  - List candidate problems the evidence already rules out.
+  - Ask the user which export is failing when the log names it.

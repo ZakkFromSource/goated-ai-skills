@@ -112,7 +112,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         "Adaptive routing fixture validation passed for 21 scenarios.",
         "End-to-end fixture validation passed for 4 scenarios.",
         "Onboarding fixture validation passed for 4 scenarios.",
-        "Clarification fixture validation passed for 6 scenarios.",
+        "Clarification fixture validation passed for 9 scenarios.",
         "Planning fixture validation passed for 5 scenarios.",
         (
             "Architecture and implementation-planning fixture validation "
@@ -121,7 +121,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         "Behavior-proof fixture validation passed for 24 scenarios.",
         "Merge-conflict fixture validation passed for 5 scenarios.",
         "Review-and-verification fixture validation passed for 8 scenarios.",
-        "Output-and-communication fixture validation passed for 13 scenarios.",
+        "Output-and-communication fixture validation passed for 14 scenarios.",
         "Knowledge-retrieval fixture validation passed for 7 scenarios.",
         "Source-grounded-research fixture validation passed for 6 scenarios.",
         "Setup Scribe fixture validation passed for 8 scenarios.",

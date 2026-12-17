@@ -63,6 +63,11 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
    - Ask one focused question only when missing context would materially change the prompt's target, scope, risk, or success criteria.
    - When the missing fact is not critical, write the prompt with an explicit assumption and tell the receiving agent what to verify.
    - Trim context that is redundant, private, stale, tool-specific, or likely to confuse a model with similarly named entities.
+   - Before rewriting, ask four questions about the task the prompt describes, and add what the answers show:
+     - What would a top professional in this field add that the request leaves out?
+     - What raw material would they start from: which files, data, examples, or sources?
+     - Which methods would they use?
+     - What outside check would show the result is right, independent of the receiving agent's own claim?
 
 4. Select the prompt structure:
    - Default to the outcome, relevant context, constraints, acceptance criteria, verification, and authorized completion boundary.

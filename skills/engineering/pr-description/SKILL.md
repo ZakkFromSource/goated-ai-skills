@@ -47,6 +47,7 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
 2. Choose the shape:
    - Follow the project's pull request template when one exists, filling its sections from the steps below.
    - Otherwise use Summary, Evidence, and Merge Risk.
+   - Write a briefing a reviewer can read in under a minute. Link logs, long tables, full test output, and generated reports instead of pasting them; quote only the line or two that carries the point.
 
 3. Write the Summary:
    - Lead with one or two sentences on what changes for a user or maintainer and why.
@@ -65,6 +66,7 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
 
 6. Self-check and return:
    - Confirm every claim matches the inspected diff, not the original plan.
+   - Confirm the body still reads in under a minute; move any pasted log or long table behind a link.
    - Remove secrets, private data, and internal identifiers that do not belong in the project's public history.
    - Return the finished description first.
 

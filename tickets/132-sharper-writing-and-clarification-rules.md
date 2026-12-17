@@ -82,6 +82,41 @@ real decision, while a vague reply still is not one. Source:
 
 - The repo checks in `AGENTS.md`, and the new fixtures.
 
+## Hook Support Decision (R7)
+
+Recorded at implementation. No skill's triggers, router gate, place in a
+route, ticket order, or script steps changed, so the core's skill list is
+unchanged. One reference was added: `grill-me/references/opening-and-answers.md`,
+registered as advisory (below).
+
+- **`documentation-writer`: none.** One Diátaxis mode per document, the
+  sentence limits and the Global English rules are judgements made while
+  writing prose. A word count per sentence on doc writes would hold on
+  quoted text, tables and code, and no tool call shows which mode a page
+  serves. The rules live in the existing `manual-patterns-and-qa.md`
+  reference, whose advisory registry entry still fits.
+- **`pr-description` and `commit-message`: none.** "Readable in under a
+  minute" needs judgement: a long body can be necessary, and a short one can
+  still paste a log. The `pull-request` gate has no body check, so adding
+  one is a new rule, and Decision D1 keeps Ticket 131's choice not to widen
+  the `commit` content check closed.
+- **`goated-prompt`: none.** The four questions shape a draft before it is
+  returned; no tool call marks them.
+- **`grill-me`, `grill-with-docs` and `write-a-spec`: none.** The
+  hypothesis line, the candidate problems, the yes-accepts-the-recommendation
+  wording, and treating a vague reply as not yet a yes are conversation
+  shapes no tool call shows. They are covered by fixtures instead:
+  `stack/fixtures/clarification/candidate-problems-ambiguous.yaml`,
+  `candidate-problems-near-miss.yaml` and `vague-reply-not-a-yes.yaml`,
+  which `validate_grill_rules` in `scripts/validation/onboarding.py` checks
+  against per-fixture contracts. To keep `grill-me` under the 1,500-word
+  threshold, its detail moved to `references/opening-and-answers.md`, whose
+  registry entry is advisory for the same reason: the read is a conversation
+  judgement no tool call marks. `documentation-diataxis-split.yaml`
+  under `stack/fixtures/output-communication/` covers the split, with its
+  contract in `scripts/validation/behavior_proof.py`.
+- **Usage log.** Nothing to add: loads are logged from the registry name.
+
 ## Blocked By
 
 - `tickets/131-add-deslop-for-the-writing-skills.md`.

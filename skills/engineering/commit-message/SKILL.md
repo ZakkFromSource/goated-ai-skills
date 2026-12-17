@@ -69,6 +69,7 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
    - If no style is discoverable, default to a concise imperative subject without a prefix.
    - Keep the subject focused on the user-visible or maintainer-meaningful outcome, usually 72 characters or fewer when practical.
    - Add a body only when it helps: multi-part changes, non-obvious rationale, migration notes, verification details, caveats, or reviewer context.
+   - Keep a body to a briefing a reviewer reads in under a minute. Name the check and its result, and point to logs, long tables, or full test output by path or link instead of pasting them.
    - Return message text only by default. Do not add staging, commit, push, or shell-command suggestions unless the user explicitly asks for commands or repository mutation.
 
 6. Sanitize public text:

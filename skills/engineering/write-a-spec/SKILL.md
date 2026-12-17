@@ -71,6 +71,11 @@ draft with a narrower readiness claim.
      unresolved questions.
    - Ask only for decisions that cannot be discovered and materially affect
      scope, acceptance, risk, or action reach.
+   - When the request could name more than one problem, list the two or three
+     candidate problems, each with the sign that tells it apart, and check
+     the signs against the evidence. Write the spec for the likeliest and
+     record the others as non-goals or open questions. Skip the list when one
+     reading is clear.
 
 4. **Write stable intent.**
    - State the problem and affected users or operators.
