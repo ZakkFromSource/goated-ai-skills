@@ -106,6 +106,38 @@ one line what it catches and what it misses. Source: `mattpocock/skills`
 - The repo checks in `AGENTS.md`, including the context comparison.
 - The new fixtures, and conformance scenarios if a rule changed.
 
+## Enforcement Decisions (R7)
+
+Recorded 2026-12-17 with the implementation. No skill's triggers or place in
+a route change; each upgrade's hook support:
+
+- **`tdd`: a new registry signal.** `testing-anti-patterns.md` moves from
+  advisory to a `test-passes-first-run` signal: once the first check run
+  after the turn's latest test-file write passes, that test was never seen
+  failing, so the `reference-reads` gate asks for the reference before the
+  next write. The rule lives once in the shared core
+  (`_test_never_failed` in `actions.py`, judged in `reference_reads.py`),
+  needs no harness-specific event, and is a new signal kind in the registry
+  schema. Contract: the Registry Reference Signals table and the
+  `reference-reads` Gates row. Scenarios: `writes.yaml` holds and clears by
+  a read, with a near miss where the first run failed; the gate's existing
+  skip-line, lasting-skip and override scenarios cover the other clear ways.
+- **`diagnose`: a hold-text change.** The `repeated-failure` hold names the
+  premise step: fixes resting on one assumption test that premise before
+  another fix. What the gate holds and clears is unchanged. Contract: the
+  Gates row and Hold Text. Hold text is never compared by scenarios, so the
+  adapter test pins the wording. `measurement-vetting` gets no signal here;
+  Ticket 133 decides its own.
+- **`verification-before-completion`: none.** The ladder and verdicts are
+  report content no tool call shows; the closeout's Proof item is unchanged.
+- **`retrospective`: none.** It only proposes, and its suggestion rule after
+  declined holds is unchanged.
+
+The Pocock round-3 rider (forced-red proof, boundary note) is skill text
+with fixtures (`test-without-red-must-fail`, `diagnose-forced-red`,
+`boundary-catches-and-misses`); no tool call shows a boundary choice or
+whether a break landed, so it adds no hook.
+
 ## Blocked By
 
 - None.

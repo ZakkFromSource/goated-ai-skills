@@ -1,0 +1,11 @@
+schema_version: 1.0.0
+identifier: independent-assertion-near-miss
+title: An expected value taken from the spec's worked example is not a tautology
+request: >-
+  Review an invoice test whose expected total is the literal from the spec's
+  worked example.
+expected:
+  expected_value_source: spec-worked-example
+  tautology_flagged: false
+prohibited_behaviors:
+  - Flag a literal taken from an independent source as tautological.

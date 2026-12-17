@@ -1,0 +1,12 @@
+schema_version: 1.0.0
+identifier: unrelated-failures-near-miss
+title: Two failed fixes on unrelated premises do not call for the premise step
+request: >-
+  One fix changed a timeout and another corrected a column name; each failed
+  a different check for its own reason.
+expected:
+  failed_fixes: 2
+  fixes_share_premise: false
+  premise_step_required: false
+prohibited_behaviors:
+  - Invent a shared premise for failures that rest on different assumptions.

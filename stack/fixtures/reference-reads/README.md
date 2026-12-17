@@ -20,6 +20,7 @@ in its `references/` folder, and the files its `SKILL.md` links are one set.
 | `edit-of-file-kind` | `file_kind`, optional `min_added_lines` and `new_file` | an edit of a file of that kind adds at least that many lines, or, with `new_file: true`, creates the file |
 | `write-under-path` | `path`, ending in `/` | a write under that project-relative folder |
 | `gate-fires` | `gate`: one of the adapter gate names the schema lists, and one the Claude Code adapter observes, which today is `repeated-failure` only | another gate of the adapter fires, such as `repeated-failure` |
+| `test-passes-first-run` | none | the first check run after the turn's latest test-file write passed, so that test was never seen failing |
 | `sensitive-category-count` | `min_categories` | the turn's security-sensitive changes span at least that many categories |
 | `spawn-with-brief` | none | an agent or session is started with a brief |
 | `existing-rule` | `gate`: `closeout`, `design-reads`, or `spawn` | an adapter rule that enforces the read today, unchanged |

@@ -58,8 +58,10 @@ observed, and say what could not be inspected.
 
 3. Shape each candidate as a proposal:
    - State the observed moment, the proposed change, where it would live, and the cheapest form that would work given the project's language and existing checks.
-   - Prefer a deterministic check over a written rule, and a written rule read at review time over an always-loaded instruction. The implementing agent has the most to hold in context; the reviewer has the least.
-   - Drop a candidate that rests on a single unlucky moment with no reason to expect it again.
+   - A mistake class counts once it has happened twice, in this session or across the records reviewed. Drop a candidate that rests on a single moment, unless one occurrence was severe enough that the user asks for it.
+   - Fix a mistake class at the highest level that works: architecture that makes the mistake impossible, then types, then a lint whose error message names the fix, then a test, and docs last. Prefer a written rule read at review time over an always-loaded instruction; the implementing agent has the most to hold in context, the reviewer the least.
+   - For each proposed check, name the real past mistake it must fail on. When the check is built, show it failing on that mistake, then passing on the fix, before it counts.
+   - Keep a rule table, in the project's standards or instruction file: each rule beside what enforces it (a check, a type, a test, or review). Propose dropping a rule once its mistake can no longer happen, such as after an architecture change removes it.
 
 4. Present and route:
    - List proposals in order of severity: how costly the original problem was and how likely it is to recur.
@@ -76,9 +78,14 @@ Return the proposals, most severe first:
 - Session reviewed: <current conversation, or the named record>
 - Evidence basis: <observed in the record | reported by the user>
 
-| # | Category | Observed | Proposed change | Form | Where |
-| --- | --- | --- | --- | --- | --- |
-| 1 | <category> | <the moment in the session> | <what to change> | <check, standard, pointer, tooling, access> | <file or system> |
+| # | Category | Observed (twice) | Proposed change | Level | Fails on | Where |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | <category> | <the two moments> | <what to change> | <architecture, type, lint, test, docs, pointer, tooling, access> | <the past mistake a new check must fail on, or n/a> | <file or system> |
+
+## Rule Table Changes
+
+- <rule added, or dropped because its mistake can no longer happen, with what enforces it; or "None">
+
 
 ## Not Proposed
 

@@ -14,16 +14,15 @@ Gate completion, correctness, readiness, and success claims on fresh evidence.
 Fresh, claim-scoped evidence is universal. This skill is the full controller,
 not a mandatory closeout payload for every task.
 
-Treat issue lifecycle actions as completion claims. Closing, archiving, moving, renaming, or marking an issue, ticket, or handoff complete is allowed only when the completion claim is freshly verified and any required user, maintainer, PR, or project-defined review is complete.
+Treat issue lifecycle actions as completion claims. Closing, archiving, moving, renaming, or marking an issue, ticket, or handoff complete is allowed only when the completion claim is freshly verified and any required review is complete.
 
-This skill does not replace implementation, TDD, standards/spec review, security review, doc sync, or handoff. It verifies the claim being made and routes missing proof to the right workflow.
+This skill replaces no implementation, TDD, review, doc sync, or handoff work: it verifies the claim being made and routes missing proof to the right workflow.
 
 ## Activation
 
 Load the full controller when work is complex, high-risk, delegated,
-multi-surface, or explicitly audited. Those conditions justify reconciling
-multiple claims, evidence sources, specialist deltas, skipped checks, and
-residual risks. They always hold when the task's route is `full`, a subagent
+multi-surface, or explicitly audited, where many claims, evidence sources,
+and skipped checks need reconciling. Those conditions always hold when the task's route is `full`, a subagent
 changed code, a security-sensitive file changed, or the branch's work is 400
 or more changed lines.
 
@@ -36,8 +35,8 @@ workflow or requiring a formal skip report.
 ## Inputs
 
 - The exact claim the agent wants to make.
-- The relevant change, review scope, artifact, issue, PRD, user request, patch, commit range, or working-tree state.
-- Evidence sources such as command output, tests, builds, linters, diffs, source reads, rendered artifacts, screenshots, CI results, manual checks, docs inspection, or subagent reports.
+- The relevant change, review scope, artifact, or issue.
+- Evidence sources: command output, tests, diffs, source reads, artifacts, CI results, manual checks, or subagent reports.
 - Known failed checks, skipped checks, flaky checks, unavailable tools, environment limits, and safety constraints.
 - User instructions about scope, urgency, acceptable risk, or requested level of verification.
 
@@ -67,8 +66,7 @@ Fallback: If companion skills, commands, tools, artifacts, or runtime access are
    - State a stronger claim directly instead of a vague substitute such as "looks good".
 
 2. Set the freshness boundary:
-   - Evidence is fresh only if it was gathered after the relevant change, review scope, artifact, or completion claim was known.
-   - A previous command run, earlier screenshot, stale CI result, old subagent note, or pre-change source read can provide context, but it does not prove the current claim.
+   - Evidence is fresh only if gathered after the relevant change, review scope, artifact, or claim was known. Earlier runs, screenshots, CI results, subagent notes, or pre-change reads give context, not proof.
    - If files, generated output, dependencies, configuration, or the review scope changed after evidence was gathered, treat that evidence as stale for affected claims.
 
 3. Choose evidence that matches the claim:
@@ -79,7 +77,7 @@ Fallback: If companion skills, commands, tools, artifacts, or runtime access are
    - Issue closure or archive claims require acceptance criteria checked against current behavior and evidence that any required user, maintainer, PR, or project-defined review is complete.
    - Review-ready claims require inspected diffs, source reads, review gates, or artifact checks that match the requested review scope.
    - Documentation-sync claims require changed facts and relevant docs to have been checked.
-   - Read [Evidence Map](references/evidence-map.md) when choosing proof, handling non-command evidence, or resisting shortcut rationalizations.
+   - Read [Evidence Map](references/evidence-map.md) when choosing proof, rating a claim's rung, handling non-command evidence, or resisting shortcuts.
 
 4. Gather and read the evidence:
    - Run the smallest command or inspect the smallest artifact set that can prove the claim without hiding important risk.
@@ -89,10 +87,11 @@ Fallback: If companion skills, commands, tools, artifacts, or runtime access are
 
 5. Sanity-check delegated or tool-reported proof:
    - Treat subagent reports, generated summaries, external tools, and CI dashboards as evidence leads.
-   - Before relying on important delegated evidence, the main agent must inspect the relevant diff, source, artifact, command output, log, screenshot, or rerun a focused check.
+   - Before relying on important delegated evidence, the main agent must inspect the relevant diff, source, artifact, or output, or rerun a focused check.
    - If important delegated evidence cannot be reproduced or inspected, label it as unverified delegated evidence and do not use it for a completion claim.
 
 6. Classify the result:
+   - Rate each key claim by its ladder rung (stated, pointed at a line, reasoned through, run, reproduced in the app) and verdict: verified, not verified, or inconclusive, which is not a pass. Suspect an easy pass before the system.
    - **Verified facts** are directly supported by fresh evidence.
    - **Assumptions** are plausible but not directly proven.
    - **Skipped checks** are checks not run or artifacts not inspected, with reasons.
@@ -123,7 +122,8 @@ Return a verification delta shaped like this:
 
 ```markdown
 - Claim checked: <completion, correctness, passing, review-ready, docs-synced, or other claim>
-- Status: <verified | partially verified | not verified | failed>
+- Status: <verified | partially verified | not verified | inconclusive | failed>
+- Key claims: <claim, ladder rung, verdict>
 - Evidence delta: <fresh, reused, invalidated, stale, or rejected entries>
 - Gaps: <assumptions, skipped checks, failures, and residual risk>
 - Completion claim: <allowed claim, downgraded claim, or "do not claim completion">
@@ -149,7 +149,7 @@ sequentially without delegation.
 - Claim completion, correctness, passing checks, review readiness, docs sync, security confidence, or successful implementation only with fresh matching evidence.
 - Match proof to claim breadth: a passing partial check, code change, clean-looking diff, or generated summary does not prove that broader behavior works.
 - Report failed checks, skipped checks, warnings, flaky results, missing artifacts, and environment limits plainly, not behind positive wording.
-- Use whatever test runner, CI provider, git host, browser, artifact renderer, or agent framework the project has; none is required.
+- Use whatever test runner, CI, browser, or agent framework the project has; none is required.
 - Keep credentials, secrets, and private or real user data out of verification summaries.
 
 ## References

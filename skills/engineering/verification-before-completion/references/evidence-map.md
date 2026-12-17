@@ -17,6 +17,30 @@ Read this reference when choosing evidence for a completion claim, when the work
 | Security-sensitive change is safe | Focused security review evidence for the changed trust path and explicit residual risk | Tests passing, standards review, or absence of obvious suspicious code |
 | Delegated work is complete | Main-agent sanity check of changed paths, source, diffs, artifacts, or key command output | Subagent says "done" or "tests pass" without inspected evidence |
 
+## Evidence Ladder
+
+Report how far each key claim's evidence got:
+
+| Rung | The claim is... |
+| --- | --- |
+| Stated | asserted, with nothing cited |
+| Pointed at a line | tied to a cited source line, config, or doc |
+| Reasoned through | traced through source or logic, without running it |
+| Run | exercised by a check, command, or test that ran |
+| Reproduced in the app | observed in the running product, as a user would meet it |
+
+Verdicts:
+
+- **Verified:** fresh evidence on a rung that can prove the claim.
+- **Not verified:** evidence contradicts it, or its check failed.
+- **Inconclusive:** no evidence gathered can settle it yet. Inconclusive is not
+  a pass: report it as inconclusive and keep it out of the completion claim.
+
+A check that passes too easily is suspected before the system: a first-run
+pass, a test with no assertion on the claim, an empty or skipped suite, or
+output that never mentions the claimed behavior. Confirm the check can fail,
+or downgrade the claim.
+
 ## Non-Command Evidence
 
 Not every useful claim needs a command. Non-command evidence can be valid when it directly matches the claim and is fresh:
@@ -53,6 +77,8 @@ If any answer weakens the proof, narrow the claim or report residual risk.
 | "I am confident." | Report the evidence that supports the claim or downgrade the wording. |
 | "The check is expensive or unsafe." | Skip it explicitly with the reason and residual risk; do not imply it passed. |
 | "No output means success." | Confirm the command exit status or tool convention before claiming success. |
+| "It passed first time." | Suspect the check before the system: confirm it can fail, or rate the claim inconclusive. |
+| "I traced the code, so it works." | That is the reasoned-through rung; say so, and do not report it as run. |
 
 ## Verification Summary Pressure Scenarios
 
@@ -62,3 +88,4 @@ Use these scenarios to check whether the skill is changing agent behavior:
 2. A docs-only change has no test command. The correct summary cites source/diff/docs evidence and clearly lists skipped command checks.
 3. A subagent reports success. The correct summary cites the main-agent diff, artifact, or command sanity check before accepting the report.
 4. A check fails or cannot run. The correct summary says `failed` or `partially verified`, names the failure or skip reason, and avoids completion wording.
+5. A claim was only reasoned through because its check could not run. The correct summary rates it `inconclusive` on the reasoned-through rung and keeps it out of the completion claim.

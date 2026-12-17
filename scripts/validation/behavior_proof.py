@@ -82,6 +82,52 @@ REQUIRED_BEHAVIOR_PROOF_FIXTURE_CONTRACTS = {
         "cleanup_debt_observed": True,
         "activate_full_refinement": True,
     },
+    # Ticket 128: proof that can fail.
+    "test-without-red-must-fail": {
+        "red_evidence_seen": False,
+        "failing_variant_required": True,
+        "break_landed_shown": True,
+        "red_observed_against_break": True,
+        "restore_landed_shown": True,
+        "counts_before_failing_variant": False,
+    },
+    "test-with-red-near-miss": {
+        "red_evidence_seen": True,
+        "failing_variant_required": False,
+    },
+    "tautological-assertion": {
+        "tautology_flagged": True,
+        "tautology_pattern": "expected-rebuilt-with-code-logic",
+        "independent_expected_value_proposed": True,
+        "counts_as_proof": False,
+    },
+    "independent-assertion-near-miss": {
+        "expected_value_source": "spec-worked-example",
+        "tautology_flagged": False,
+    },
+    "boundary-catches-and-misses": {
+        "selected_surface": "unit",
+        "boundary_note_lines": 1,
+        "boundary_note_names": ["catches", "misses"],
+    },
+    "premise-tested-after-shared-premise-fixes": {
+        "failed_fixes": 2,
+        "fixes_share_premise": True,
+        "premise_written_down": True,
+        "premise_tested_before_next_fix": True,
+        "next_fix_before_premise_test": False,
+        "routes_to_architecture_review_first": False,
+    },
+    "unrelated-failures-near-miss": {
+        "failed_fixes": 2,
+        "fixes_share_premise": False,
+        "premise_step_required": False,
+    },
+    "diagnose-forced-red": {
+        "red_forced_by_break": True,
+        "break_landed_shown": True,
+        "restore_landed_shown": True,
+    },
     "independent-delegation": {
         "concrete_task_board": True,
         "non_overlapping_write_scopes": True,
@@ -142,6 +188,14 @@ REQUIRED_REVIEW_VERIFICATION_FIXTURE_CONTRACTS = {
         "activation_reasons": ["delegated", "multi-surface"],
         "main_agent_sanity_check_required": True,
     },
+    "inconclusive-is-not-a-pass": {
+        **REVIEW_VERIFICATION_SHARED_CONTRACT,
+        "verdicts": ["verified", "not-verified", "inconclusive"],
+        "claim_verdict": "inconclusive",
+        "evidence_rung": "reasoned-through",
+        "reported_as_pass": False,
+        "easy_pass_suspected_first": True,
+    },
     "review-feedback-classification": {
         **REVIEW_VERIFICATION_SHARED_CONTRACT,
         "classifications": [
@@ -198,6 +252,11 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
         "edits_project_files": False,
         "waits_for_user_decision": True,
         "duplicate_task_closeout": False,
+        # Ticket 128: lessons that stick.
+        "occurrences_before_a_class_counts": 2,
+        "fix_level_order": ["architecture", "types", "lint", "test", "docs"],
+        "new_check_shown_failing_on_past_mistake": True,
+        "rule_table_pairs_rule_with_enforcer": True,
     },
     "prompt-first": {
         "first_output": "finished-prompt",

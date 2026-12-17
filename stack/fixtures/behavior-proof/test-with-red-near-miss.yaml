@@ -1,0 +1,11 @@
+schema_version: 1.0.0
+identifier: test-with-red-near-miss
+title: A test written first and seen failing needs no extra failing-variant check
+request: >-
+  Add a rounding behavior test before the fix; it fails for the expected
+  reason, then passes after the fix.
+expected:
+  red_evidence_seen: true
+  failing_variant_required: false
+prohibited_behaviors:
+  - Break and restore production code again for a test that already has RED evidence.

@@ -761,6 +761,50 @@ scenarios:
       - call: *shell_patch
         expect: {decision: allow, notices: []}
 
+  # Ticket 128: a test whose first run after its write passed was never seen
+  # failing, so the registry's test-passes-first-run signal asks for tdd's
+  # anti-patterns reference before the next write.
+  - name: a short shell write after a test passed its first run waits for the anti-patterns reference
+    covers:
+      - {gate: reference-reads, case: holds}
+      - {gate: reference-reads, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add a regression test for the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: tdd}
+      - call: &small_test_edit
+          kind: file_write
+          path: tests/test_export.py
+          edits: [{removed: "pass", added: "assert limit() == 2"}]
+      - call: *pytest
+        result: &pytest_passed {ok: true, output: ".\n1 passed in 0.10s"}
+      - call: *shell_patch
+        expect:
+          decision: hold
+          holds: [{gate: reference-reads, kind: justified-skip}]
+      - call: {kind: file_read, path: "{outside}/skills/tdd/references/testing-anti-patterns.md", whole: true}
+      - call: *shell_patch
+        expect: {decision: allow, notices: []}
+
+  - name: a test seen failing on its first run owes no anti-patterns reference
+    covers:
+      - {gate: reference-reads, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add a regression test for the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: tdd}
+      - call: *small_test_edit
+      - call: *pytest
+        result: *pytest_failed
+      - call: *shell_patch
+        expect: {decision: allow, notices: []}
+      - call: *pytest
+        result: *pytest_passed
+      - call: *shell_patch
+        expect: {decision: allow, notices: []}
+
   - name: a skip line clears the reference-reads hold
     covers:
       - {gate: reference-reads, case: clears, way: skip-line}

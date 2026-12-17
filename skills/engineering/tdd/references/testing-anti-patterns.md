@@ -10,6 +10,7 @@
 - [Over-Mocking Owned Code](#anti-pattern-over-mocking-owned-code)
 - [Testing Mocks Instead Of Behavior](#anti-pattern-testing-mocks-instead-of-behavior)
 - [Tautological Assertions](#anti-pattern-tautological-assertions)
+- [Proof A Test Can Fail](#proof-a-test-can-fail)
 - [Test-Only Production APIs](#anti-pattern-test-only-production-apis)
 - [Incomplete Fakes Or Mocks](#anti-pattern-incomplete-fakes-or-mocks)
 - [Manual-Only Proof](#anti-pattern-manual-only-proof)
@@ -17,7 +18,7 @@
 - [Rationalization Checks](#rationalization-checks)
 - [Stop And Recover](#stop-and-recover)
 
-Read this reference when a TDD cycle is under pressure, a test is being skipped, mocks are spreading, or completion would rely on proof weaker than the claim.
+Read this reference when a new or changed test passes on its first run, when a TDD cycle is under pressure, a test is being skipped, mocks are spreading, or completion would rely on proof weaker than the claim.
 
 The goal is not ritual for its own sake. The goal is trustworthy behavior proof through public interfaces, one vertical RED/GREEN cycle at a time. When tests are hard to write, treat that as design evidence: the module may be shallow, the public interface may leak internals, or a real dependency seam may be missing.
 
@@ -147,7 +148,9 @@ Better:
 
 Symptoms:
 
-- The expected value is computed the same way the code computes it.
+- The expected value is rebuilt with the code's own logic: computed the same way, or by calling a helper the code also uses.
+- A mock or stub is asserted to return what the test set it up to return.
+- The test checks only that no error was raised, or that a result exists (`is not None`, a non-empty list, a truthy value), not what the result is.
 - A snapshot or fixture was generated from the current output and accepted unread.
 - A constant is asserted equal to itself, or the test copies the implementation's formula.
 
@@ -155,12 +158,30 @@ Why it hurts:
 
 - The test passes by construction and can never disagree with the code.
 - A wrong implementation and its mirrored expectation fail or pass together.
+- A no-error or exists check passes for almost any wrong result.
 
 Better:
 
 - Take the expected value from an independent source: a known-good literal, a worked example, or the spec.
+- Assert on what the code under test did with the mock's value, not on the value itself.
+- Assert the specific result, error type, or state the requirement names.
 - Read a generated snapshot against the requirement before accepting it.
 - If no independent expectation exists, treat that as a missing requirement and ask.
+
+## Proof A Test Can Fail
+
+A test that has never been seen failing proves nothing. When a new or changed
+test has no RED evidence, such as a regression or coverage test written after
+the code, or a test edited after it went green:
+
+1. Break the code the test guards, in the smallest way that should trip it.
+2. Show the break landed: a diff, or a failure that names the broken line.
+3. Run the test and confirm it fails for the expected reason.
+4. Restore the code, show the restore landed the same way, and rerun green.
+
+A test that still passes against the break guards nothing that the break
+touched: tighten it, or say what it does guard. The same rule applies to a
+red forced by breaking a fixture.
 
 ## Anti-Pattern: Test-Only Production APIs
 

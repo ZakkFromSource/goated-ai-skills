@@ -1202,7 +1202,7 @@ of the call's prompt, which is normally already there.
   registry unreadable too. A signal naming a
   pattern or file kind the adapter does not list asks for nothing. A shell
   write meets only the signals that need no added text (`write-under-path`,
-  `gate-fires`, `sensitive-category-count`): the edit kinds read the code a
+  `gate-fires`, `test-passes-first-run`, `sensitive-category-count`): the edit kinds read the code a
   write adds, which only a write tool's input shows. A file is created only
   by a write tool's `Write`, or `Edit` with no old text, to a path not on
   disk, so a test file a shell command made earlier in the turn, such as

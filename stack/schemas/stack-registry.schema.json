@@ -243,6 +243,7 @@
             "edit-of-file-kind",
             "write-under-path",
             "gate-fires",
+            "test-passes-first-run",
             "sensitive-category-count",
             "spawn-with-brief",
             "existing-rule"
@@ -395,6 +396,22 @@
               "enum": [
                 "kind",
                 "min_categories"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "test-passes-first-run"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "kind"
               ]
             }
           }

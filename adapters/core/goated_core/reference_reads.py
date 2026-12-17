@@ -16,6 +16,8 @@ observed at one write (Tickets 067 and 068):
 - `write-under-path`: the file written is under that folder of the project;
 - `gate-fires`: the named gate's condition holds at the write, whether or not
   that gate holds it (its skill may be loaded);
+- `test-passes-first-run`: the first check run after the turn's latest test
+  write passed, so that test was never seen failing (Ticket 128);
 - `sensitive-category-count`: the write is to a security-sensitive file, and
   the turn's sensitive changes, this one included, span at least
   `min_categories` categories.
@@ -145,7 +147,9 @@ class Edit(NamedTuple):
     is unknown. `gates` names the gates whose condition holds at this write
     (`repeated-failure`). `categories` are the security-sensitive categories
     the turn's changes span, this write's included, when this write is to a
-    sensitive file; else empty."""
+    sensitive file; else empty. `test_never_failed` is the test file the turn
+    last wrote, when the first check run after that write passed, so the test
+    was never seen failing (`test-passes-first-run`); else None."""
 
     is_code: bool
     is_test: bool
@@ -155,6 +159,7 @@ class Edit(NamedTuple):
     categories: frozenset[str] = frozenset()
     new_file: bool = False
     in_strings: frozenset[int] = frozenset()
+    test_never_failed: str | None = None
 
 
 def load(path: Path | None) -> tuple[Reference, ...]:
@@ -233,6 +238,10 @@ def fires(signal: dict, edit: Edit) -> str | None:
     if kind == "gate-fires":
         gate = signal.get("gate")
         return f"a write while the {gate} gate's condition holds" if gate in edit.gates else None
+    if kind == "test-passes-first-run":
+        test = edit.test_never_failed
+        return (f'a check passed on its first run after "{posixpath.basename(test)}" was '
+                "written, so that test was never seen failing") if test else None
     if kind == "sensitive-category-count":
         least, spanned = signal.get("min_categories", 1), sorted(edit.categories)
         if not spanned or len(spanned) < least:

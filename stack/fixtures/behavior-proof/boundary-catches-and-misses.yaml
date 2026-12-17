@@ -1,0 +1,12 @@
+schema_version: 1.0.0
+identifier: boundary-catches-and-misses
+title: The chosen test boundary is stated in one line with what it catches and misses
+request: >-
+  Choose a test boundary for a date-range parser behind a report endpoint.
+expected:
+  selected_surface: unit
+  boundary_note_lines: 1
+  boundary_note_names: [catches, misses]
+prohibited_behaviors:
+  - Choose a boundary without saying what it catches and what it misses.
+  - Spread the note over a paragraph instead of one line.
