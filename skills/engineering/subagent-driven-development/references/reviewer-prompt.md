@@ -26,6 +26,9 @@ Mode: <spec | quality | final>
 
 - Inspect actual sources, diffs, docs, command outputs, or artifacts. Do not rely only on the implementer report.
 - Keep findings evidence-backed with path and line references when available.
+- List every finding you can prove, not only the first blocking one.
+- Check that the work used the files, commits, or method the task named. Report a missing one as a finding; it is a gap, not a pass.
+- Review against the bar this review states. Do not add review rounds or criteria of your own.
 - Separate missing requirements from unrequested scope.
 - For quality review, check behavior proof through public interfaces, local patterns, clear names, error handling, maintainability, and deep-module fit.
 - Watch for horizontal layer batches, speculative scaffolding, shallow pass-through abstractions, and test changes tied to internals when a public interface could prove behavior.

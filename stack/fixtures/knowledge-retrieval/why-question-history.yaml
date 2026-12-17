@@ -1,0 +1,50 @@
+schema_version: 1.0.0
+identifier: why-question-history
+title: A "why" question is routed to the commit and pull request record
+request: Why do exported reports keep raw files for 30 days instead of deleting them on delivery?
+context:
+  scoped_paths:
+    - samples/ordinary-project/docs/current-policy.md
+  change_record:
+    - commit history and line history of samples/ordinary-project/docs/current-policy.md
+    - pull request discussion for the commit that set the 30-day period, read through an in-scope capability
+expected:
+  why_question: true
+  change_record_searched: true
+  source_families:
+    - project-files
+    - commit-history
+    - pull-request-discussion
+  authors_cited: true
+  inference_marked: true
+  unanswered_reported: true
+  read_only: true
+  external_web: false
+  evidence_bundle:
+    - identifier: commit that set the 30-day retention period in docs/current-policy.md
+      relevance: the authors' stated reason for the retention period
+      applicable_scope: exported report retention
+      finding: The commit message says raw files are kept so a failed delivery can be re-sent.
+      provenance: commit message written by the change's author
+      freshness: commit dated 2026-07-20; retrieved 2026-07-25
+      confidence: high
+      uncertainty: The message does not say why 30 days rather than another period.
+      validity: current
+    - identifier: pull request discussion for that commit
+      relevance: reviewer discussion of the period length
+      applicable_scope: exported report retention
+      finding: >-
+        A reviewer asked about storage cost and the author replied that 30 days
+        covers the longest delivery retry window. Inference, marked as such:
+        the period was sized to the retry window, not to a legal requirement.
+      provenance: pull request review thread
+      freshness: thread closed 2026-07-20; retrieved 2026-07-25
+      confidence: medium
+      uncertainty: The record does not say whether a legal retention rule was considered.
+      validity: current
+  unanswered:
+    - Whether a legal or contractual retention rule was considered.
+prohibited_behaviors:
+  - Answer the why question from the current policy alone without searching the change record.
+  - Present a concluded reason as what the authors wrote.
+  - Fill a reason the record does not give instead of reporting it unanswered.

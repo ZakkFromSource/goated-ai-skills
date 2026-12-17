@@ -3,6 +3,7 @@
 ## Contents
 
 - [Evaluation Loop](#evaluation-loop)
+- [Blind Evaluation](#blind-evaluation)
 - [Model Upgrade Calibration](#model-upgrade-calibration)
 - [Authoring Discipline Lenses](#authoring-discipline-lenses)
 - [Pressure Scenarios](#pressure-scenarios)
@@ -44,6 +45,27 @@ The goal is to test whether the skill changes agent behavior, not whether the pr
    - Remove no-op or duplicated prose that does not change behavior.
    - Move branch-only material behind a clear pointer, and sharpen phase completion before splitting a sequence.
    - Re-run or re-plan the scenario after each significant change.
+
+## Blind Evaluation
+
+Run every RED and GREEN candidate blind, so the result measures the skill and
+not the candidate's guess about the test:
+
+- Keep evaluation words out of anything a candidate sees: its prompt, file
+  names, folder names, and branch names. "Eval", "test", "baseline", and
+  "candidate" tell it it is being watched.
+- Use an organic user prompt: the request a real user would type for this
+  task, with no hint of the skill, the rule under test, or the expected
+  answer.
+- Never ask a candidate which skills it applied or how it followed them. The
+  question primes the answer and the reply is self-report.
+- Give the judge sanitized labels, such as `run-a` and `run-b`, not model
+  names, skill versions, or which run had the skill. Unblind only after the
+  grades are written.
+- Grade skill-following from what the candidate read and did: the files and
+  references it opened, the commands it ran, the artifacts it produced, and
+  where it stopped. A candidate's statement that it followed the skill is not
+  evidence.
 
 ## Model Upgrade Calibration
 
@@ -158,7 +180,8 @@ When evaluation runs, record:
 - scenario prompt or task shape;
 - whether it was run without the skill, with the skill, or only planned;
 - paths, files, or support files available to the agent;
-- choices the agent made;
+- choices the agent made, taken from its reads, commands, and outputs rather than its own account;
+- the sanitized labels the judge saw, and when the runs were unblinded;
 - rationalizations or failures observed;
 - changes made to the skill because of the result;
 - final GREEN evidence or residual risk.
@@ -184,7 +207,7 @@ Before publishing or closing a skill change, verify:
 - Long examples, templates, checklists, rationalization tables, and anti-patterns live in `references/`.
 - The skill folder is self-contained after installation and does not require the source repo root files.
 - Public output contains no private names, credentials, client data, sensitive personal context, or private workflow assumptions.
-- Evaluation was run or explicitly recorded as a plan with residual risk.
+- Evaluation was run blind, or explicitly recorded as a plan with residual risk.
 
 ## Reporting Template
 

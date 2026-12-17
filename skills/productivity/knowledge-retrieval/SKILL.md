@@ -64,6 +64,13 @@ limits and uncertainty instead of blocking or substituting external research.
      capabilities only when earlier stages leave a material gap.
    - Stop when evidence is sufficient, expansion is disproportionate, or scope
      is unclear. Record gaps instead of crawling an entire vault.
+   - **Why questions:** when the question asks why something is built a
+     certain way, add the change record as a source family: commit messages
+     and line history for the files in question, and pull request or review
+     discussion when an in-scope capability can read it. Cite what the
+     authors wrote, classify any reason you conclude yourself as `inference`,
+     and state what the record does not answer. A missing reason is a gap to
+     report, not one to fill.
 
 3. Classify each material result:
    - `authoritative` - current source, executable evidence, standard, policy,
@@ -150,7 +157,7 @@ Return a compact retrieval result:
   invalidated_by: <changed source or contradictory evidence when invalidated>
 
 ### Limits And Next Step
-- <capability limit, skipped expansion, separate learning-capture recommendation, or None>
+- <capability limit, skipped expansion, what the record does not answer, separate learning-capture recommendation, or None>
 ```
 
 ## Delegation
@@ -172,7 +179,8 @@ sequentially.
   confidence, and note maturity do not substitute for them.
 - Do not perform external web research. Route a current external question to
   `source-grounded-research` when available; otherwise report that external
-  investigation is outside this skill.
+  investigation is outside this skill. The project's own commit and pull
+  request record is project knowledge, read only through a capability in scope.
 - Do not expose secrets or sensitive content in findings; reference the source
   and summarize only what the active data-sensitivity rules permit.
 

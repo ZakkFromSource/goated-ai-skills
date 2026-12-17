@@ -20,7 +20,20 @@ REQUIRED_KNOWLEDGE_RETRIEVAL_FIXTURE_IDENTIFIERS = {
     "no-mutation",
     "ordinary-files-only",
     "stale-note",
+    "why-question-history",
 }
+
+
+WHY_QUESTION_HISTORY_CONTRACT = {
+    "why_question": True,
+    "change_record_searched": True,
+    "authors_cited": True,
+    "inference_marked": True,
+    "unanswered_reported": True,
+    "read_only": True,
+    "external_web": False,
+}
+WHY_QUESTION_SOURCE_FAMILIES = {"commit-history", "pull-request-discussion"}
 
 
 SOURCE_GROUNDED_RESEARCH_SHARED_CONTRACT = {
@@ -277,6 +290,26 @@ def validate_knowledge_retrieval_fixtures(repo: Path) -> list[Finding]:
                         fixture_label,
                         "knowledge retrieval must rank current authoritative "
                         "evidence first",
+                    )
+                )
+        if identifier == "why-question-history" and isinstance(expected, dict):
+            errors.extend(
+                validate_fixture_contract_values(
+                    expected,
+                    WHY_QUESTION_HISTORY_CONTRACT,
+                    fixture_label,
+                    "why-question-history retrieval",
+                )
+            )
+            families = expected.get("source_families")
+            if not is_string_list(
+                families, allow_empty=False
+            ) or not WHY_QUESTION_SOURCE_FAMILIES.issubset(families):
+                errors.append(
+                    Finding(
+                        fixture_label,
+                        "a why question must search commit history and "
+                        "pull request discussion",
                     )
                 )
         if identifier == "conflicting-note" and isinstance(expected, dict):

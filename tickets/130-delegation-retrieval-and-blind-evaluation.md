@@ -34,6 +34,27 @@ Record the R7 enforcement decision for each, including whether
 `subagent-driven-development` rules. The spec's shared-policy line on
 candor is in Ticket 138, which edits `stack/AGENTS.md` anyway.
 
+## Enforcement Decision (R7)
+
+Recorded 2026-12-17. No upgrade changes when a skill loads, its triggers, its
+route, or its script steps, so the hook system gains nothing.
+
+- `subagent-driven-development`: none. Whether a race's rule came before its
+  spawns, and whether a result used its named method, are judged by reading
+  the plan and the result; the event model shows neither. The new rules sit
+  inside the implementer and reviewer prompts' existing sections, so the
+  `spawn` content check (headings `Task`, `Ownership`, `Required Report
+  Format`; `Review Mode`, `Review Inputs`, `Required Report Format`; the
+  `Status` line) and `review-intake`'s reviewer-template recognition match
+  as before. The two references keep their `existing-rule` signal on the
+  `spawn` gate.
+- `knowledge-retrieval`: none. A "why" question is prompt text, and history
+  reads are plain reads, which pass every gate. No reference file was added,
+  so the registry entry is unchanged.
+- `framework-agnostic-skill-creator`: none. Whether an evaluation ran blind
+  is a judgment about prompts the hooks never see; `skill-evaluation.md`
+  keeps its advisory registry entry.
+
 ## Recommended First Reads
 
 - The parent spec: R6's rows for these three skills, and R7.

@@ -82,6 +82,15 @@ REQUIRED_BEHAVIOR_PROOF_FIXTURE_CONTRACTS = {
         "cleanup_debt_observed": True,
         "activate_full_refinement": True,
     },
+    "delegated-gap": {
+        "selection_rule_declared_before_spawn": True,
+        "named_method_checked_before_status": True,
+        "respawn_count": 1,
+        "gap_recorded": True,
+        "gap_counts_as_pass": False,
+        "worker_lists_every_proven_issue": True,
+        "worker_adds_own_review_rounds": False,
+    },
     "independent-delegation": {
         "concrete_task_board": True,
         "non_overlapping_write_scopes": True,
