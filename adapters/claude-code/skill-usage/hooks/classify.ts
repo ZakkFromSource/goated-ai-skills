@@ -29,6 +29,7 @@ import type {
   WritingTurns,
 } from '../types'
 import { bump, holdSettlement, ROUTE_LINE, stamp, storedReason } from './holds'
+import { addFriction, addRecent, frictionOf, splitLoads } from './share'
 
 export const ROUTER = 'using-goated-ai-skills'
 export { ROUTE_LINE }
@@ -616,7 +617,7 @@ export function summarize(events: readonly UsageEvent[], isFinal = false): Sessi
   const refs: Refs = {}
   let refsUnloaded = 0
   const refMoments: RefMoments = {}
-  const measures: Required<Omit<Measures, 'holds' | 'closeoutItems' | 'skipReasons' | 'refAsks'>> = {
+  const measures: Required<Omit<Measures, 'holds' | 'repeats' | 'closeoutItems' | 'skipReasons' | 'refAsks'>> = {
     routes: {},
     routeSkills: {},
     sideSessions: {},
@@ -759,11 +760,11 @@ export function summarize(events: readonly UsageEvent[], isFinal = false): Sessi
         break
     }
   }
-  const { nudges, holds: held, closeoutItems, skipReasons, refAsks } = holds.finish(isFinal)
+  const { nudges, holds: held, repeats, closeoutItems, skipReasons, refAsks } = holds.finish(isFinal)
   tallyWritingTurn()
   settleReadMoments()
 
-  return { loads, nudges, lastUsed, refs, refsUnloaded, refMoments, ...measures, holds: held, closeoutItems, skipReasons, refAsks, timeline, router: 'off', version: DATA_VERSION }
+  return { loads, nudges, lastUsed, refs, refsUnloaded, refMoments, ...measures, holds: held, repeats, closeoutItems, skipReasons, refAsks, timeline, router: 'off', version: DATA_VERSION }
 }
 
 /**
@@ -787,6 +788,8 @@ function addMeasures(into: Measures, from: Measures) {
   if (from.sideSessions) addCounts((into.sideSessions ??= {}), from.sideSessions)
   addFlat((into.writingTurns ??= { ...NO_WRITING_TURNS }), from.writingTurns)
   addFlat((into.holds ??= {}), from.holds)
+  // Absent stays absent, so a total of summaries that kept no repeats shows no repeats figure.
+  if (from.repeats !== undefined) into.repeats = (into.repeats ?? 0) + from.repeats
   addFlat((into.overrides ??= {}), from.overrides)
   addFlat((into.subagents ??= { ...NO_SUBAGENTS }), from.subagents)
   if (from.closeoutItems) addCounts((into.closeoutItems ??= {}), from.closeoutItems)
@@ -821,13 +824,14 @@ const noTotal = (): AllTime => ({ sessions: 0, loads: {}, nudges: {}, router: {}
 
 /**
  * Adds one session's summary to the running all-time totals, and to its project's when it carries a project key. The
- * holds of a summary stored by an earlier version go under `earlier`, not into the current counts.
+ * holds of a summary stored by an earlier version go under `earlier`, not into the current counts. With `t`, when the
+ * session was stored, it joins the latest sessions the All time strip shows.
  */
-export function addSession(total: AllTime | null, s: SessionSummary): AllTime {
-  const out = addInto(total ? copy(total) : noTotal(), s)
+export function addSession(total: AllTime | null, s: SessionSummary, t?: number): AllTime {
+  const out = addInto(total ? copy(total) : noTotal(), s, t)
   if (s.project) {
     const byProject = (out.byProject ??= {})
-    byProject[s.project] = addInto(byProject[s.project] ?? noTotal(), s)
+    byProject[s.project] = addInto(byProject[s.project] ?? noTotal(), s, t)
   }
   return out
 }
@@ -837,16 +841,18 @@ export function forProject(all: AllTime, key: string | null): AllTime {
   return key === null ? all : (all.byProject?.[key] ?? noTotal())
 }
 
-/** Adds one session's summary into `out`, in place, and returns it. */
-function addInto(out: AllTime, summary: SessionSummary): AllTime {
+/** Adds one session's summary into `out`, in place, and returns it; with `t`, to the latest sessions too. */
+function addInto(out: AllTime, summary: SessionSummary, t?: number): AllTime {
   out.sessions += 1
   addCounts(out.loads, summary.loads)
   out.router[summary.router] = (out.router[summary.router] ?? 0) + 1
   addLastUsed(out.lastUsed, summary.lastUsed)
   addReads(out, summary)
+  if (t !== undefined) out.recent = addRecent(out.recent, [{ t, ...splitLoads(summary.loads) }])
   if (!isEarlierVersion(summary)) {
     addCounts(out.nudges, summary.nudges)
     addMeasures(out, summary)
+    out.friction = addFriction(out.friction, frictionOf(summary))
     return out
   }
   // Everything keyed by a gate, or tied to one, stays apart: its gate names may be retired ones.
@@ -885,6 +891,10 @@ export function addTotals(into: AllTime | null, from: AllTime | null): AllTime |
   addReads(out, from)
   addMeasures(out, from)
   addEarlier(out, from.earlier)
+  const friction = addFriction(out.friction, from.friction)
+  if (friction) out.friction = friction
+  const recent = addRecent(out.recent, from.recent)
+  if (recent) out.recent = recent
   for (const [key, project] of Object.entries(from.byProject ?? {})) {
     const byProject = (out.byProject ??= {})
     byProject[key] = addTotals(byProject[key] ?? null, project) ?? noTotal()
@@ -907,7 +917,7 @@ export function allTimeOf(
 ): { total: AllTime | null; older: AllTime | null; folded: string[] } {
   // The running session is never folded, even an old one resumed: it is stored again at its next turn.
   const newest = stored.filter(([key]) => key !== exclude).sort(([, a], [, b]) => b.t - a.t)
-  const sum = (list: typeof newest) => list.reduce<AllTime | null>((acc, [, v]) => addSession(acc, closeOpen(v.summary)), null)
+  const sum = (list: typeof newest) => list.reduce<AllTime | null>((acc, [, v]) => addSession(acc, closeOpen(v.summary), v.t), null)
   const past = newest.slice(cap)
   const nextOlder = addTotals(older, sum(past))
   return { total: addTotals(nextOlder, sum(newest.slice(0, cap))), older: nextOlder, folded: past.map(([key]) => key) }
@@ -918,8 +928,9 @@ export function allTimeOf(
  * resume (`earlier`) and what was observed since. The router status is the
  * earlier one's, which only a summary stored by an earlier version sets. The
  * version is the older stretch's, none if either has none, since the merged
- * counts are only as current as their oldest part; the project is the later
- * one's, which this version read.
+ * counts are only as current as their oldest part, and so are repeats: none
+ * when the earlier stretch kept none. The project is the later one's, which
+ * this version read.
  */
 export function mergeSummaries(earlier: SessionSummary | null, later: SessionSummary): SessionSummary {
   if (!earlier) return later
@@ -932,6 +943,8 @@ export function mergeSummaries(earlier: SessionSummary | null, later: SessionSum
   addLastUsed(out.lastUsed, later.lastUsed)
   addReads(out, later)
   addMeasures(out, later)
+  // Repeats are only as complete as the oldest stretch: one stored before they were counted leaves the session none.
+  if (earlier.repeats === undefined) delete out.repeats
   return out
 }
 

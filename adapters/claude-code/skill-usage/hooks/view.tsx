@@ -10,15 +10,17 @@
 // nudge not followed. Text colours are theme keys, so the rows read on a light
 // theme too.
 
-import type { AllTime, Available, Counts, DeclaredReferences, EarlierHolds, Measures, Origin, Outcome, RefMoment, RefMoments, Refs, RouteForm, SessionSummary, SideSessionKind, SkipReasons, TimelineEntry, WritingTurns } from '../types'
+import type { AllTime, Available, Counts, DeclaredReferences, EarlierHolds, Friction, Measures, Origin, Outcome, RecentSession, RefMoment, RefMoments, Refs, RouteForm, SessionSummary, SideSessionKind, SkipReasons, TimelineEntry, WritingTurns } from '../types'
 import { forProject, NO_SUBAGENTS, NO_WRITING_TURNS, ORIGINS, OUTCOMES, total } from './classify'
-import { BECAUSE, COLOR, followCounts, hookName, OUTCOME_TONE, plural, rateTone, REF_MOMENT, RESULT, ROUTE_FORM, skillName, STATION, UNANSWERED, UNANSWERED_SHORT, unansweredCount, UNTIMED } from './meaning'
+import { BECAUSE, COLOR, followCounts, hookName, OUTCOME_TONE, plural, rateTone, REF_MOMENT, RESULT, ROUTE_FORM, skillName, STATION, UNANSWERED, UNANSWERED_SHORT, UNTIMED } from './meaning'
 import type { Tone, View } from './meaning'
-import { badgeWords, picture, PREVIEW_MS, previewTimeline } from './picture'
+import { badgeWords, hooksText, picture, PREVIEW_MS, previewTimeline, stripPicture } from './picture'
 import { referenceCounts, referenceWords } from './registry'
+import { frictionOf, sharePercent, splitLoads, splitOf, usualShare } from './share'
+import type { Split } from './share'
 import type { Badges } from './picture'
 
-export { DECLINED_COLOR, followCounts, READ_COLOR } from './meaning'
+export { DECLINED_COLOR, followCounts, LOAD_COLOR, READ_COLOR } from './meaning'
 export type { View } from './meaning'
 
 /**
@@ -299,11 +301,14 @@ function sideSessionToolWords(measures: Measures): string {
     .join(' · ')
 }
 
+/** The parts of the summary line the Session tab keeps; All time shows them all. */
+const SESSION_PARTS: readonly string[] = ['Routes', 'Writing turns']
+
 /**
- * Route lines, routed skills, side sessions, adapter holds, overrides and subagents in one line of
- * words, each part only when it has a count; undefined when none has.
+ * Route lines, routed skills, side sessions, writing turns, adapter holds, overrides and subagents in one line of
+ * words, each part only when it has a count, and with `only`, only the parts it names; undefined when none is left.
  */
-function measuresText(m: Measures): string | undefined {
+function measuresText(m: Measures, only?: readonly string[]): string | undefined {
   const sub = m.subagents ?? NO_SUBAGENTS
   const subParts = [
     ...(sub.spawns ? [`${sub.spawns} started`] : []),
@@ -319,34 +324,54 @@ function measuresText(m: Measures): string | undefined {
     ['Adapter holds', holdWords(m)],
     ['Overrides', overrides ? String(overrides) : ''],
     ['Subagents', subParts.join(', ')],
-  ].flatMap(([name, text]) => (text ? [`${name}: ${text}`] : []))
+  ].flatMap(([name = '', text]) => (text && (!only || only.includes(name)) ? [`${name}: ${text}`] : []))
   return parts.length > 0 ? parts.join(' · ') : undefined
 }
 
 // ---------- tabs ------------------------------------------------------------------
 
-/** The live tab: the picture with what just happened playing on it, where things stand, and the newest rows. */
-/** `preview`: when `/skill-usage preview` started, while it runs; the picture plays its script instead of the session. */
-export function sessionTab(v: View, s: SessionSummary, timeline: TimelineEntry[], rows: number, now: number, preview?: number | null) {
+/** The core's words for the alt text: the unprompted share, or a dash with none counted, and the usual share when given. */
+function centreWords(share: Split, usual?: number | null): string {
+  const now = sharePercent(share)
+  const usualWords = usual === undefined ? '' : `, usual ${usual === null ? 'not known yet' : `${usual}%`}`
+  return `Unprompted share of skill loads: ${now === null ? 'none counted yet' : `${now}%`} (${share.free} free, ${share.forced} after a hold)${usualWords}.`
+}
+
+/** The Hooks label's figures for the alt text, when there are any. */
+function hooksAlt(outcomes: Counts<Outcome>, friction: Friction | undefined): string {
+  const text = hooksText(outcomes, friction)
+  return text ? ` Hooks: ${text}.` : ''
+}
+
+/**
+ * The live tab: the picture with what just happened playing on it, a summary line, the skill ledger, the newest rows,
+ * then the per-hook and references tables. `stored`: the stored sessions' totals, for the usual share.
+ * `preview`: when `/skill-usage preview` started, while it runs; the picture plays its script instead of the session.
+ */
+export function sessionTab(v: View, s: SessionSummary, timeline: TimelineEntry[], rows: number, now: number, stored: AllTime | null, preview?: number | null) {
   const { Box } = v.ui
   const outcomes = sumOutcomes(s.nudges)
   const loads = byOrigin(s.loads)
-  const loadCount = Object.values(loads).reduce((a, b) => a + b, 0)
+  const share = splitLoads(s.loads)
+  const usual = usualShare(stored, s.project)
+  const friction = frictionOf(s)
   const feed = timeline.slice(-rows).reverse()
   const spawns = s.subagents?.spawns ?? 0
-  const badges: Badges = { notFollowed: unansweredCount(outcomes), waiting: outcomes.pending ?? 0, readsUnloaded: s.refsUnloaded ?? 0, started: spawns }
+  const badges: Badges = { waiting: outcomes.pending ?? 0, readsUnloaded: s.refsUnloaded ?? 0, started: spawns }
+  const summary = measuresText(s, SESSION_PARTS)
   return (
     <Box flexDirection="column">
       {picture(
         v,
-        { loads, outcomes, title: 'SKILLS', subtitle: `${Object.keys(s.loads).length} loaded`, refs: readCount(s.refs), spawns, badges },
-        `Skill loads this session by who caused them: ${ORIGINS.map(o => `${STATION[o]} ${loads[o]}`).join(', ')}. Reference files read: ${readCount(s.refs)}.` +
+        { loads, share, usual, outcomes, friction, title: 'SKILLS', subtitle: `${Object.keys(s.loads).length} loaded`, refs: readCount(s.refs), spawns, badges },
+        `${centreWords(share, usual)} Skill loads this session by who caused them: ${ORIGINS.map(o => `${STATION[o]} ${loads[o]}`).join(', ')}. Reference files read: ${readCount(s.refs)}.` +
+          hooksAlt(outcomes, friction) +
           (badgeWords(badges) ? ` Badges: ${badgeWords(badges)}.` : ''),
         { now, timeline: preview != null && now < preview + PREVIEW_MS ? previewTimeline(preview) : timeline },
       )}
-      {words(v, standing(loadCount, outcomes), 'plain', true)}
+      {summary && line(v, summary, 'plain')}
       {s.router !== 'off' && line(v, ...ROUTER_LINE[s.router])}
-      {measuresText(s) && line(v, measuresText(s) ?? '', 'plain')}
+      {skillLedger(v, s.loads, rows, ' this session')}
       {title(v, 'Activity', 'newest first')}
       {feed.length === 0
         ? line(v, 'Nothing yet. Skills and hook nudges show here as they happen.', 'dim')
@@ -377,29 +402,71 @@ export function sessionTab(v: View, s: SessionSummary, timeline: TimelineEntry[]
   )
 }
 
+/** The column a count's bar sits in, as wide as its heading. */
+const BAR = 8
+
+/** A table's name column: wide enough for its longest name, within limits. */
+const nameColumn = (names: readonly string[]) => Math.min(26, Math.max(12, ...names.map(name => name.length)) + 1)
+
+/** One skill's ledger row: its free and forced loads, and the loads you caused, which are in neither. */
+type LedgerRow = { skill: string; free: number; forced: number; yours: number }
+
+/** Each loaded skill's ledger row, most free and forced loads first, then most of yours, equal ones A to Z. */
+function ledgerRows(loads: Record<string, Counts<Origin>>): LedgerRow[] {
+  return Object.entries(loads)
+    .map(([skill, c]) => ({ skill, ...splitOf(c), yours: (c['user-slash'] ?? 0) + (c['user-named'] ?? 0) }))
+    .sort((a, b) => b.free + b.forced - (a.free + a.forced) || b.yours - a.yours || a.skill.localeCompare(b.skill))
+}
+
 /**
- * Each hook with what became of its nudges, as a bar split by outcome, each
- * skill with its loads and what most often caused them, and each supporting
- * file with its reads: for all time, or for one session (`suffix` names which
+ * The skill ledger, the same on both tabs (`suffix` names which in its title): each skill's loads as a bar split into
+ * free (the agent, a route line or a subagent loaded it) and forced (it loaded after a hold), to scale beside the most
+ * loaded, with free of free and forced beside it. Loads you caused are in neither part; a row says how many there were.
+ */
+function skillLedger(v: View, loads: Record<string, Counts<Origin>>, rows: number, suffix: string) {
+  const skills = ledgerRows(loads).slice(0, rows)
+  const most = Math.max(1, ...skills.map(s => s.free + s.forced))
+  const nameWidth = nameColumn(skills.map(s => s.skill))
+  return [
+    title(v, `Skills${suffix}`, 'loads free (blue) or after a hold (amber); loads you caused are in neither'),
+    ...(skills.length === 0
+      ? [line(v, 'No skill has loaded yet.', 'dim')]
+      : [
+          row(v, [cell('skill', { width: nameWidth, canShrink: true }), cell('loads', { width: BAR }), cell('', { grow: true }), cell('free', { width: 5, isRight: true })], 'dim'),
+          ...skills.map(s =>
+            row(
+              v,
+              [
+                cell(s.skill, { width: nameWidth, canShrink: true }),
+                { node: meter(v, [{ n: s.free, tone: 'load' }, { n: s.forced, tone: 'waiting' }], BAR, most), width: BAR },
+                cell(s.yours ? `+${s.yours} by you` : '', { grow: true, tone: 'dim' }),
+                cell(`${s.free}/${s.free + s.forced}`, { width: 5, isRight: true }),
+              ],
+              'plain',
+            ),
+          ),
+        ]),
+  ]
+}
+
+/**
+ * Each hook with what became of its nudges, as a bar split by outcome, and each
+ * supporting file with its reads: for all time, or for one session (`suffix` names which
  * in the titles). A count is a bar to scale beside the table's largest, never a
  * ring, which would read as progress towards a limit the count does not have.
  */
 function usageTables(
   v: View,
-  counts: { nudges: Record<string, Counts<Outcome>>; closeoutItems?: Record<string, Counts<Outcome>>; loads: Record<string, Counts<Origin>>; refs?: Refs; refsUnloaded?: number; refMoments?: RefMoments },
+  counts: { nudges: Record<string, Counts<Outcome>>; closeoutItems?: Record<string, Counts<Outcome>>; refs?: Refs; refsUnloaded?: number; refMoments?: RefMoments },
   rows: number,
   suffix: string,
 ) {
   const { Box } = v.ui
   const hooks = Object.entries(counts.nudges).sort(([, x], [, y]) => total(y) - total(x))
   const items = Object.entries(counts.closeoutItems ?? {}).sort(byMostThenName)
-  const skills = Object.entries(counts.loads).sort(([, x], [, y]) => total(y) - total(x))
-  const most = Math.max(1, ...skills.map(([, c]) => total(c)))
   const refs = refRows(counts)
   const mostRead = Math.max(1, ...refs.map(r => r.n))
-  const nameWidth = Math.min(26, Math.max(12, ...hooks.map(([h]) => hookName(h).length), ...skills.slice(0, rows).map(([s]) => s.length)) + 1)
-  // The column a count's bar sits in, as wide as its heading.
-  const BAR = 8
+  const nameWidth = nameColumn([...hooks.map(([h]) => hookName(h)), ...items.map(([label]) => label)])
   /** One hold or closeout item with what became of it: a bar split by outcome, the counts in words, and the rate. */
   const outcomeRow = (name: string, c: Counts<Outcome>) => {
     const f = followCounts(c)
@@ -432,26 +499,6 @@ function usageTables(
         row(v, [cell('item', { width: nameWidth, canShrink: true }), cell('outcome', { width: BAR }), cell('', { grow: true }), cell('rate', { width: 4, isRight: true })], 'dim'),
         ...items.map(([label, c]) => outcomeRow(label, c)),
       ]}
-      {title(v, `Skills${suffix}`, 'what most often makes each one load')}
-      {skills.length === 0
-        ? line(v, 'No skill has loaded yet.', 'dim')
-        : [
-            row(v, [cell('skill', { width: nameWidth, canShrink: true }), cell('loads', { width: BAR }), cell('mostly', { grow: true }), cell('', { width: 4 })], 'dim'),
-            ...skills.slice(0, rows).map(([skill, c]) => {
-              const top = ORIGINS.reduce((best, o) => ((c[o] ?? 0) > (c[best] ?? 0) ? o : best), ORIGINS[0] as Origin)
-              const n = total(c)
-              return row(
-                v,
-                [
-                  cell(skill, { width: nameWidth, canShrink: true }),
-                  { node: meter(v, [{ n, tone: 'good' }], BAR, most), width: BAR },
-                  cell(BECAUSE[top], { grow: true, tone: 'dim' }),
-                  cell(String(n), { width: 4, isRight: true }),
-                ],
-                'plain',
-              )
-            }),
-          ]}
       {title(
         v,
         `References${suffix}`,
@@ -568,8 +615,27 @@ function projectChooser(view: View, all: AllTime, filter: ProjectFilter) {
 const DECLARED_TITLE = 'Declared references'
 const DECLARED_NOTE = "each reference the GOATED registry declares, by skill: an enforced one by its holds, an advisory one by its reads in its skill's loads"
 
+/** A share from 0 to 100 as one of eight block heights, for the strip in words; a dot for a session with none. */
+const BLOCKS = '▁▂▃▄▅▆▇█'
+const block = (share: number | null) => (share === null ? '·' : (BLOCKS[Math.min(BLOCKS.length - 1, Math.floor((share / 100) * BLOCKS.length))] ?? '█'))
+
 /**
- * Totals across sessions: the still picture, each hook's follow rate as a bar, and what makes each skill load; with
+ * The strip that opens All time: the unprompted share of each of the latest sessions, oldest first, against `usual`,
+ * the share of every session shown. Drawn as a picture where the surface has one, and always in words beside its title.
+ */
+function trendStrip(v: View, recent: readonly RecentSession[], usual: number | null) {
+  const shares = recent.map(session => sharePercent(session))
+  const usualWords = usual === null ? 'no usual share yet' : `line at the usual ${usual}%`
+  const alt = `Unprompted share of the last ${plural(recent.length, 'session')}, oldest first: ${shares.map(s => (s === null ? 'none counted' : `${s}%`)).join(', ')}; ${usualWords}.`
+  return [
+    title(v, 'Unprompted share', `last ${plural(recent.length, 'session')}, oldest first · ${usualWords}`),
+    recent.length === 0 ? line(v, 'No session stored yet.', 'dim') : stripPicture(v, recent, usual, alt) ?? line(v, shares.map(block).join(''), 'load'),
+  ]
+}
+
+/**
+ * Totals across sessions: the strip of the latest sessions' unprompted share, the still picture, each hook's follow
+ * rate as a bar, and the skill ledger; with
  * `filter`, for the project it shows, and a chooser of projects once any session carries a project key; with
  * `declared`, the installed registry's references, each declared reference's counts by skill.
  */
@@ -579,22 +645,26 @@ export function allTimeTab(v: View, everything: AllTime, rows: number, filter?: 
   const outcomes = sumOutcomes(all.nudges)
   const loads = byOrigin(all.loads)
   const loadCount = Object.values(loads).reduce((a, b) => a + b, 0)
+  const share = splitLoads(all.loads)
   const ruled = (all.router.first ?? 0) + (all.router.late ?? 0) + (all.router.never ?? 0)
   const first = all.router.first ?? 0
   const references = declared ? referenceCounts(all, declared) : []
   return (
     <Box flexDirection="column">
+      {trendStrip(v, all.recent ?? [], sharePercent(share))}
       {picture(
         v,
-        // The long view: totals only, no per-case badges.
-        { loads, outcomes, title: 'ALL TIME', subtitle: plural(all.sessions, 'session'), refs: readCount(all.refs), spawns: all.subagents?.spawns ?? 0 },
-        `Skill loads across ${plural(all.sessions, 'session')} by who caused them: ${ORIGINS.map(o => `${STATION[o]} ${loads[o]}`).join(', ')}. Reference files read: ${readCount(all.refs)}.`,
+        // The long view: totals only, no per-case badges, and no usual, since its share is the usual.
+        { loads, share, outcomes, ...(all.friction ? { friction: all.friction } : {}), title: 'ALL TIME', subtitle: plural(all.sessions, 'session'), refs: readCount(all.refs), spawns: all.subagents?.spawns ?? 0 },
+        `${centreWords(share)} Skill loads across ${plural(all.sessions, 'session')} by who caused them: ${ORIGINS.map(o => `${STATION[o]} ${loads[o]}`).join(', ')}. Reference files read: ${readCount(all.refs)}.` +
+          hooksAlt(outcomes, all.friction),
       )}
       {words(v, [{ text: `${plural(all.sessions, 'session')} · ` }, ...standing(loadCount, outcomes)], 'plain', true)}
       {ruled > 0 && line(v, `GOATED router rule: router loaded first in ${first} of ${plural(ruled, 'session')}`, rateTone(first, ruled))}
       {everything.logSkipped ? line(v, logSkippedText(everything.logSkipped), 'dim') : null}
       {measuresText(all) && line(v, measuresText(all) ?? '', 'plain')}
       {filter && everything.byProject && projectChooser(v, everything, filter)}
+      {skillLedger(v, all.loads, rows, '')}
       {usageTables(v, all, rows, '')}
       {declared && [
         title(v, DECLARED_TITLE, DECLARED_NOTE),
@@ -702,15 +772,37 @@ function outcomeWords(c: Counts<Outcome>): string {
   return `${f.acted} of ${f.settled} handled (${percent(f.acted, f.settled)})${parts.length ? ` · ${parts.join(' · ')}` : ''}`
 }
 
-/**
- * `/skill-usage report`: the All time and Unused tabs as markdown, in the pane's own words. `declared`: the installed
- * registry's references, null when none could be read, which leaves their section out.
- */
 /** The line that says how many lines of the GOATED core's usage log were passed over, in the pane and the report. */
 const logSkippedText = (n: number) => `GOATED usage log: ${plural(n, 'line')} skipped as no entry, so not counted.`
 
-export function reportText(all: AllTime, avail: Available | null, declared: DeclaredReferences | null = null): string {
-  const out = [`# Skill usage: ${plural(all.sessions, 'session')}`, ...(all.logSkipped ? ['', logSkippedText(all.logSkipped)] : []), '', '## Hooks', '']
+/** A share's line in the report: the percentage, or a dash with none counted, and its free and forced loads. */
+function shareWords(share: Split): string {
+  const now = sharePercent(share)
+  return `${now === null ? '—' : `${now}%`} (${share.free} free, ${share.forced} after a hold)`
+}
+
+/**
+ * The report's headline sections: the unprompted share and friction, for the running session when `current` gives it,
+ * with the usual share from `current.stored`, then for all time.
+ */
+function headlineLines(all: AllTime, current?: { session: SessionSummary; stored: AllTime | null }): string[] {
+  const usual = current ? usualShare(current.stored, current.session.project) : null
+  const out = ['', '## Unprompted share', '']
+  if (current) out.push(`- This session: ${shareWords(splitLoads(current.session.loads))} · usual ${usual === null ? '—' : `${usual}%`}`)
+  out.push(`- All time: ${shareWords(splitLoads(all.loads))}`)
+  out.push('', '## Friction', '')
+  if (current) out.push(`- This session: ${hooksText(sumOutcomes(current.session.nudges), frictionOf(current.session)) || 'no hold settled'}`)
+  out.push(`- All time: ${hooksText(sumOutcomes(all.nudges), all.friction) || 'no hold settled'}`)
+  return out
+}
+
+/**
+ * `/skill-usage report`: the headline measures, then the All time and Unused tabs as markdown, in the pane's own words.
+ * `declared`: the installed registry's references, null when none could be read, which leaves their section out.
+ * `current`: the running session and the stored sessions' totals, for its share, usual and friction.
+ */
+export function reportText(all: AllTime, avail: Available | null, declared: DeclaredReferences | null = null, current?: { session: SessionSummary; stored: AllTime | null }): string {
+  const out = [`# Skill usage: ${plural(all.sessions, 'session')}`, ...(all.logSkipped ? ['', logSkippedText(all.logSkipped)] : []), ...headlineLines(all, current), '', '## Hooks', '']
   for (const [hook, c] of Object.entries(all.nudges).sort(([, x], [, y]) => total(y) - total(x))) out.push(`- ${hookName(hook)}: ${outcomeWords(c)}`)
   out.push('', '## Closeout items', '')
   const items = Object.entries(all.closeoutItems ?? {}).sort(byMostThenName)

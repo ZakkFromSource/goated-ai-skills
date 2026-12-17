@@ -5,7 +5,7 @@
 import type { ElementTable, RenderSurface } from 'claude-code'
 
 import type { Counts, Origin, Outcome, RefMoment, RouteForm } from '../types'
-import { ROUTE_LINE } from './classify'
+import { ROUTE_LINE } from './holds'
 
 /** Where a drawing goes: the surface's elements and its name. */
 export type View = { ui: ElementTable<RenderSurface>; surface: RenderSurface }
@@ -95,20 +95,24 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' :
 /**
  * How a piece of the pane reads: plain, dim, one of the three meanings, a
  * decline (`declined`, a paler green: handled, by saying why the skill does not
- * apply), or a reference read (`read`), in the picture's pink.
+ * apply), a reference read (`read`), in the picture's pink, or a skill load
+ * the stack made unprompted (`load`), in the picture's blue, which means no
+ * good or bad.
  */
 export type Meaning = 'good' | 'waiting' | 'bad'
-export type Tone = 'plain' | 'dim' | Meaning | 'declined' | 'read'
+export type Tone = 'plain' | 'dim' | Meaning | 'declined' | 'read' | 'load'
 /** A paler green than success, readable on a light or a dark theme; no theme key is one. */
 export const DECLINED_COLOR = '#8fcfa8'
 /** Reference reads' pink, between the picture's dark and light pinks, readable on either theme. */
 export const READ_COLOR = '#e0679b'
+/** Skill loads' blue, between the picture's dark and light blues, readable on either theme. */
+export const LOAD_COLOR = '#4b93e4'
 /**
  * Theme keys, so the meanings follow the person's theme: green, amber, red. No
- * theme key is pink or pale green, so reference reads and declines take fixed
- * colours between the picture's dark and light ones, readable on either.
+ * theme key is pink, blue or pale green, so reference reads, loads and declines
+ * take fixed colours between the picture's dark and light ones, readable on either.
  */
-export const COLOR: Record<Tone, string | undefined> = { plain: undefined, dim: undefined, good: 'success', waiting: 'warning', bad: 'error', declined: DECLINED_COLOR, read: READ_COLOR }
+export const COLOR: Record<Tone, string | undefined> = { plain: undefined, dim: undefined, good: 'success', waiting: 'warning', bad: 'error', declined: DECLINED_COLOR, read: READ_COLOR, load: LOAD_COLOR }
 export const OUTCOME_TONE: Record<Outcome, Meaning | 'declined'> = {
   followed: 'good',
   'read files': 'good',

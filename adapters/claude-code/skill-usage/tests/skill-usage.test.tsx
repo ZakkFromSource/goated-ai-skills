@@ -4,7 +4,7 @@ import type { TestBody } from 'claude-code/testing'
 import type { TimelineEntry, UsageEvent } from '../types'
 import type { HistoryMessage } from '../hooks/classify'
 import { addSession, allTimeOf, closeOpen, historyEvents, hookNudges, mergeSummaries, skillFiles, skillsInPath, skillsNamed, markerEvents, summarize, toolUseEvents } from '../hooks/classify'
-import { DECLINED_COLOR, followCounts, PANE_COLUMNS, READ_COLOR, reportText, statusText } from '../hooks/view'
+import { DECLINED_COLOR, followCounts, LOAD_COLOR, PANE_COLUMNS, READ_COLOR, reportText, statusText } from '../hooks/view'
 import { badgeWords, PREVIEW_MS, playQueue, previewTimeline } from '../hooks/picture'
 import { ADAPTER_TEXTS } from './adapter-texts'
 
@@ -265,7 +265,8 @@ test("a session's events stored before the retired hooks' reading was removed ar
   })
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   // The pane drew, with no load and no hold to report.
-  expect((await ui.find({ type: 'Text', text: /skill load/ }))?.text).toBe('0 skill loads · no hook nudges yet')
+  expect(await ui.find({ type: 'Text', text: 'No skill has loaded yet.' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'No GOATED hook has nudged yet.' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /any specialist|→|hooks:/ })).toBeUndefined()
   await ui.unmount()
 })
@@ -300,8 +301,8 @@ test('the pane shows the session and switches tabs, on every surface', async ($,
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     stored.tab = 'session'
     const ui = await $.ui.mount({ ...PANE, surface })
-    // The line under the picture says where things stand, in words, on every surface.
-    expect((await ui.find({ type: 'Text', text: /skill load/ }))?.text).toBe('1 skill load · hooks: 1 followed')
+    // The skill ledger says, in words on every surface, that the one load came after a hold: none of one free.
+    expect(await ui.find({ type: 'Text', text: '0/1' })).toBeDefined()
     // No router rule line: this session had none.
     expect(await ui.find({ type: 'Text', text: /router rule/ })).toBeUndefined()
     // One row per event, newest first, in columns; a nudge is one sentence with its result.
@@ -503,7 +504,7 @@ test('during a preview the picture plays the script, while the counts and the ac
     const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
     const frame = String((await frameOf(ui))?.source)
     const hookRows = await ui.findAll({ type: 'Text', text: /^Hook$/ })
-    const counts = (await ui.find({ type: 'Text', text: /skill load/ }))?.text
+    const counts = (await ui.find({ type: 'Text', text: /skill has loaded/ }))?.text
     await ui.unmount()
     return { frame, hookRows: hookRows.length, counts }
   }
@@ -513,7 +514,9 @@ test('during a preview the picture plays the script, while the counts and the ac
   expect(during.frame).toContain('#e8654f')
   // Nothing scripted reaches the numbers or the feed.
   expect(during.hookRows).toBe(0)
-  expect(during.counts).toMatch(/^0 skill loads/)
+  expect(during.counts).toBe('No skill has loaded yet.')
+  // Nor the core: the script's loads ease the ring, but the share it settles on is the session's, none counted.
+  expect(during.frame).toContain('— unprompted')
   // Once the preview is over the picture is the session's own again.
   now = 100_000 + PREVIEW_MS + 1
   const after = await look()
@@ -776,7 +779,8 @@ function pictureRig(...[$, on, stored, now]: [...Parameters<TestBody>, Record<st
   on('state.set', () => ({ value: { isSet: true, version: 2 } }))
   return async () => {
     const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-    const svgs = await ui.findAll({ type: 'Svg' })
+    // The map's two layers, not All time's strip above them.
+    const svgs = (await ui.findAll({ type: 'Svg' })).filter(x => String(x.props.source).includes('viewBox="0 0 420 372"'))
     const [still = '', frame = ''] = svgs.map(x => String(x.props.source))
     await ui.unmount()
     return { still, frame, alt: String(svgs[0]?.props.alt) }
@@ -961,9 +965,9 @@ test('the All time picture shows node counts and the core ring but no badge, wit
     // Four stored plus this session's one, as the node's count.
     expect(node).toMatch(/>5<\/text>/)
     expect(src).toMatch(/>2<\/text>/)
-    // The core ring: one handled of three settled.
-    expect(src).toContain('33% handled')
-    // No badge: not followed, waiting, read before loading, or started.
+    // The Hooks label: one handled of three settled, and the two not answered in red.
+    expect(src).toMatch(/<g class="hooks-label"><text [^>]*>33%<\/text>.*<tspan fill="#e8654f">2 unanswered<\/tspan>/)
+    // No badge: waiting, read before loading, or started.
     expect(src).not.toMatch(/fill="#e8654f"\/><text/)
     expect(src).not.toContain('×')
     expect(node).not.toMatch(/<circle[^>]*\/><text[^>]*>3<\/text>/)
@@ -992,9 +996,9 @@ test("the Session picture's alt text names each badge it shows, and leaves out a
 })
 
 test('badge words name every badge count above zero, singular or plural', async () => {
-  expect(badgeWords({ notFollowed: 9, waiting: 1, readsUnloaded: 4, started: 6 })).toBe('9 holds not followed, 1 hold waiting, 4 reference reads before loading, 6 subagents started')
-  expect(badgeWords({ notFollowed: 1, waiting: 0, readsUnloaded: 0, started: 1 })).toBe('1 hold not followed, 1 subagent started')
-  expect(badgeWords({ notFollowed: 0, waiting: 0, readsUnloaded: 0, started: 0 })).toBe('')
+  expect(badgeWords({ waiting: 1, readsUnloaded: 4, started: 6 })).toBe('1 hold waiting, 4 reference reads before loading, 6 subagents started')
+  expect(badgeWords({ waiting: 0, readsUnloaded: 0, started: 1 })).toBe('1 subagent started')
+  expect(badgeWords({ waiting: 0, readsUnloaded: 0, started: 0 })).toBe('')
 })
 
 test("the References table's subtitle counts reads made before their skill loaded, on both tabs, and says nothing of none", async ($, on) => {
@@ -1037,7 +1041,7 @@ test('a table heading\'s note wraps onto more lines in a narrow pane instead of 
   }
   pictureRig($, on, stored, () => 10_000)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  const notes = await ui.findAll({ type: 'Text', text: /^(how often each hold|what most often|each skill's supporting files)/ })
+  const notes = await ui.findAll({ type: 'Text', text: /^(how often each hold|loads free|each skill's supporting files)/ })
   expect(notes.length).toBe(3)
   for (const note of notes) expect(note.props.wrap).toBe('wrap')
   await ui.unmount()
@@ -1168,10 +1172,11 @@ test('the tables chart each count by what it is: a hook by its split of outcomes
     const fills = (await ui.findAll({ type: 'Box' })).flatMap(b => (b.props.backgroundColor ? [[b.props.backgroundColor, b.props.width]] : []))
     await ui.unmount()
     expect(fills).toEqual([
+      // The skill ledger comes first and scales to the most loaded: software-design-principles' two loads after a hold
+      // fill its bar in amber, and tdd's one free load fills half of it in the loads' blue (Ticket 127).
+      ['warning', '100%'], [LOAD_COLOR, '50%'],
       // The design hold's four settled holds, split left to right: two followed, one declined, one not.
       ['success', '50%'], [DECLINED_COLOR, '25%'], ['error', '25%'],
-      // Skills scale to the most loaded: software-design-principles fills its bar, tdd half of it.
-      ['success', '100%'], ['success', '50%'],
       // Files scale to the most read, in the reads' pink.
       [READ_COLOR, '100%'], [READ_COLOR, '50%'],
     ])
@@ -1192,7 +1197,10 @@ test('rates count declines with what was acted on, so they say "handled", not "f
   })
   on('state.set', () => ({ value: { isSet: true, version: 2 } }))
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect((await frameOf(ui))?.source).toContain('100% handled')
+  // The handled share sits on the Hooks label, and the alt text says it is handled.
+  const frame = (await ui.findAll({ type: 'Svg' })).find(e => e.props.isInteractive === true)
+  expect(String(frame?.props.source)).toMatch(/<g class="hooks-label"><text [^>]*>100%<\/text>/)
+  expect(String(frame?.props.alt)).toContain('Hooks: 100% handled.')
   expect(await ui.find({ type: 'Text', text: /how often each hold was handled/ })).toBeDefined()
   await ui.unmount()
   expect(reportText(addSession(null, summarize(events, true)), null)).toContain('- design hold: 1 of 1 handled (100%) · declined 1')
@@ -1556,7 +1564,9 @@ test('a declined row reads in pale green and reveals its reason on hover', async
     expect((await ui.find({ type: 'Text', text: /→/ }))?.text).toBe('closeout hold → software-design-principles declined')
     // The row's tone is the decline's, so its sentence takes the pale green; the hook's name inside stays plain.
     expect((await ui.find({ type: 'Text', text: /→/ }))?.props.color).toBe(DECLINED_COLOR)
-    expect((await ui.find({ type: 'Text', text: /hooks:/ }))?.text).toBe('0 skill loads · hooks: 0 followed · 1 declined')
+    // The Hooks table's row counts the decline apart, in its pale green.
+    const declinedRun = (await ui.findAll({ type: 'Text', text: /1 declined/ })).find(t => t.text === ' · 1 declined')
+    expect(declinedRun?.props.color).toBe(DECLINED_COLOR)
     expect(await ui.find({ type: 'Text', text: /^↷$/ })).toBeDefined()
     // A pointer surface keeps the reason hidden until the row is hovered (the kit does not report the hover prop
     // itself); the terminal has no pointer, so it shows the reason on its own line under the row.

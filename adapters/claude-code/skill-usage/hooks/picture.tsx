@@ -5,9 +5,11 @@
 
 import type { ElementTable } from 'claude-code'
 
-import type { Counts, Origin, Outcome, TimelineEntry } from '../types'
-import { followCounts, isHandled, rateTone, STATION } from './meaning'
-import type { Meaning, View } from './meaning'
+import type { Counts, Friction, Origin, Outcome, RecentSession, TimelineEntry } from '../types'
+import { followCounts, isHandled, STATION, unansweredCount } from './meaning'
+import type { View } from './meaning'
+import { perTurn, sharePercent, splitOf } from './share'
+import type { Split } from './share'
 
 // ---------- picture ---------------------------------------------------------------
 
@@ -20,7 +22,6 @@ const LIGHT: typeof DARK = { ground: '#f5f2ea', raised: '#ffffff', line: '#cfc9b
 const LIGHT_RULES = `<style>@media (prefers-color-scheme: light){${(Object.keys(DARK) as (keyof typeof DARK)[])
   .map(k => `[fill="${DARK[k]}"]{fill:${LIGHT[k]}}[stroke="${DARK[k]}"]{stroke:${LIGHT[k]}}`)
   .join('')}}</style>`
-const PICTURE_TONE: Record<Meaning, string> = { good: DARK.green, waiting: DARK.amber, bad: DARK.red }
 
 const W = 420, H = 372, CX = 210, CY = 180, RX = 150, RY = 132, NODE = 21, CORE = 40
 const FONT = 'font-family="SF Mono, ui-monospace, Menlo, Consolas, monospace"'
@@ -295,24 +296,60 @@ function agentBorder({ p, r }: MapNode, o: { land: number; settle?: number; now:
 
 /**
  * Everything the picture says: loads per station, the core's words, the hooks'
- * tallies, reference reads, and `spawns`, subagents started, which light
- * Subagents even when none loaded a skill. `badges`: the per-case counts drawn
- * on nodes' corners; a picture of the long view (All time) leaves them out.
+ * tallies and friction, reference reads, and `spawns`, subagents started, which light
+ * Subagents even when none loaded a skill. `share`: the loads the ring is made
+ * from, free and forced. `usual`: the usual unprompted share, drawn as the ring's
+ * tick and named under the core; null when there is none yet, and absent on a
+ * picture that shows no usual (All time, whose share is the usual). `badges`: the
+ * per-case counts drawn on nodes' corners; a picture of the long view (All time)
+ * leaves them out.
  */
-export type MapData = { loads: Record<Origin, number>; title: string; subtitle: string; outcomes: Counts<Outcome>; refs: number; spawns: number; badges?: Badges }
+export type MapData = {
+  loads: Record<Origin, number>
+  title: string
+  subtitle: string
+  share: Split
+  usual?: number | null
+  outcomes: Counts<Outcome>
+  friction?: Friction
+  refs: number
+  spawns: number
+  badges?: Badges
+}
 
-/** Counts a node's corner badge shows: holds not followed and still waiting (Hooks), reads before loading (References), subagents started (Subagents). */
-export type Badges = { notFollowed: number; waiting: number; readsUnloaded: number; started: number }
+/** Counts a node's corner badge shows: holds still waiting (Hooks), reads before loading (References), subagents started (Subagents). */
+export type Badges = { waiting: number; readsUnloaded: number; started: number }
 
 /** The badges a session's picture shows, in words for its alt text: each count above zero. */
 export function badgeWords(b: Badges): string {
   const parts = [
-    [b.notFollowed, 'hold', 'not followed'],
     [b.waiting, 'hold', 'waiting'],
     [b.readsUnloaded, 'reference read', 'before loading'],
     [b.started, 'subagent', 'started'],
   ] as const
   return parts.flatMap(([n, noun, what]) => (n > 0 ? [`${n} ${noun}${n === 1 ? '' : 's'} ${what}`] : [])).join(', ')
+}
+
+/**
+ * The Hooks station's label: the handled share of settled holds, settled holds per writing turn, repeats per writing
+ * turn (`+0.4 repeats`), each only when it can be worked out, and how many holds went unanswered. Empty words with no
+ * settled hold.
+ */
+export function hooksWords(outcomes: Counts<Outcome>, friction: Friction | undefined): { handled: string; perTurn: string; repeats: string; unanswered: number } {
+  const f = followCounts(outcomes)
+  const rates = perTurn(friction)
+  return {
+    handled: f.settled > 0 ? `${Math.round((f.acted / f.settled) * 100)}%` : '',
+    perTurn: rates.holds !== null ? `${rates.holds.toFixed(1)}/turn` : '',
+    repeats: rates.repeats !== null ? `+${rates.repeats.toFixed(1)} repeats` : '',
+    unanswered: unansweredCount(outcomes),
+  }
+}
+
+/** The Hooks label in one line of words, as the alt text and the report say it: `98% · 1.0/turn · +0.4 repeats · 2 unanswered`. */
+export function hooksText(outcomes: Counts<Outcome>, friction: Friction | undefined): string {
+  const h = hooksWords(outcomes, friction)
+  return [h.handled && `${h.handled} handled`, h.perTurn, h.repeats, h.unanswered > 0 ? `${h.unanswered} unanswered` : ''].filter(Boolean).join(' · ')
 }
 
 /**
@@ -410,10 +447,12 @@ export const PREVIEW_MS = 13 * PREVIEW_STEP_MS + LEAD_MS + 2 * LEG_MS + Math.max
 
 /**
  * Where skill loads came from. A spoke wears thicker the more loads came from
- * its station; the ring around the core fills with the share of settled hook
- * nudges that were followed, in the rate's colour. With `badges`, nodes' corners
- * count single cases: on Hooks, a red badge for nudges not followed and an
- * amber-edged one, breathing, for those still waiting; on References, a pink
+ * its station; the ring around the core fills with the unprompted share, in the
+ * load colour with no good or bad tone, with a tick at the usual share, and an
+ * empty track when no free or forced load is counted. Under Hooks' count, its
+ * label gives the handled share and friction, and in red the holds unanswered.
+ * With `badges`, nodes' corners count single cases: on Hooks, an amber-edged
+ * one, breathing, for holds still waiting; on References, a pink
  * one edged amber for reads made before their skill loaded; on Subagents, a
  * blue one for subagents started.
  *
@@ -423,12 +462,12 @@ export const PREVIEW_MS = 13 * PREVIEW_STEP_MS + LEAD_MS + 2 * LEG_MS + Math.max
  * fades; its own border ring stays for what still holds there.
  * - A skill load sends a blue dot from the station that caused it to SKILLS,
  *   which ripples, and the skill's text flies on to the agent that loaded it
- *   (Agent, or Subagents), ringing it blue.
+ *   (Agent, or Subagents), ringing it blue; the core's ring eases to its new share.
  * - A nudge sends an amber dot from Hooks to the agent it spoke to, leaving a
  *   dotted amber trail while it waits, and the agent's border breathes amber
  *   (`agentBorder`). When it settles, the agent sends the result back to Hooks
  *   as a green or red dot, the trail taking that colour behind it, and Hooks'
- *   ring takes it; the core's ring eases to its new share.
+ *   ring takes it.
  * - A reference read sends a small pink request from its reader to References,
  *   and the page flies back (edged amber when its skill had not loaded),
  *   leaving a dotted pink way, its file's name beside References as it leaves;
@@ -438,7 +477,6 @@ export const PREVIEW_MS = 13 * PREVIEW_STEP_MS + LEAD_MS + 2 * LEG_MS + Math.max
  */
 function drawMap(d: MapData, moments?: Moments): string {
   const c = DARK
-  const f = followCounts(d.outcomes)
   const badge = d.badges
   const core: Point = { x: CX, y: CY }
   const hooks = nodeOf('hook-nudged')
@@ -467,6 +505,19 @@ function drawMap(d: MapData, moments?: Moments): string {
       (isLit ? `<text x="${n1(p.x)}" y="${n1(p.y + r + (isSmall ? 26 : 29))}" text-anchor="middle" ${FONT} font-size="10.5" font-weight="700" ${RIM} fill="${c.bone}">${n}</text>` : '')
     )
   }
+  /**
+   * Hooks' label under its count, in two lines so it stays inside the picture: the handled share and settled holds
+   * per writing turn, then repeats per writing turn and, in red, the holds unanswered. Nothing with no settled hold.
+   */
+  const hooksLabel = ({ p, r }: MapNode) => {
+    const h = hooksWords(d.outcomes, d.friction)
+    const first = [h.handled, h.perTurn].filter(Boolean).join(' · ')
+    const unanswered = h.unanswered > 0 ? `<tspan fill="${c.red}">${h.unanswered} unanswered</tspan>` : ''
+    const second = [h.repeats, unanswered].filter(Boolean).join(' · ')
+    const text = (words: string, dy: number) => `<text x="${n1(p.x)}" y="${n1(p.y + r + dy)}" text-anchor="middle" ${FONT} font-size="9" ${RIM} fill="${c.mist}">${words}</text>`
+    if (!first && !second) return ''
+    return `<g class="hooks-label">${first ? text(first, 42) : ''}${second ? text(second, 54) : ''}</g>`
+  }
   let nodes = ''
   for (const spot of [...RING, 'subagent' as const]) {
     const node = nodeOf(spot)
@@ -485,7 +536,7 @@ function drawMap(d: MapData, moments?: Moments): string {
     }
     if (spot !== 'references') {
       body += spoke(node, d.loads[spot])
-      nodes += station(node, ICON[spot], STATION[spot], d.loads[spot])
+      nodes += station(node, ICON[spot], STATION[spot], d.loads[spot]) + (spot === 'hook-nudged' ? hooksLabel(node) : '')
       continue
     }
     // References counts reads, and reads made before their skill loaded on a pink badge edged in amber, as their
@@ -508,16 +559,10 @@ function drawMap(d: MapData, moments?: Moments): string {
     const b = edge(SUBAGENTS.p, agent.p, SUBAGENTS.r)
     body += `<line class="started-by" x1="${n1(a.x)}" y1="${n1(a.y)}" x2="${n1(b.x)}" y2="${n1(b.y)}" stroke="${c.line}" stroke-width="1.2" stroke-linecap="round"/>`
   }
-  // Badges on Hooks: red for not followed, amber breathing for still waiting.
+  // Hooks' badge, amber and breathing, for holds still waiting; those not followed are counted in its label instead.
   const corner = NODE * 0.74
   let badges = ''
-  const ignored = badge?.notFollowed ?? 0
   const waiting = badge?.waiting ?? 0
-  if (ignored > 0) {
-    badges +=
-      `<circle cx="${n1(hooksAt.x - corner)}" cy="${n1(hooksAt.y - corner)}" r="7.5" fill="${c.red}"/>` +
-      `<text x="${n1(hooksAt.x - corner)}" y="${n1(hooksAt.y - corner + 3.1)}" text-anchor="middle" ${FONT} font-size="9" font-weight="700" fill="${c.ground}">${ignored > 99 ? '99+' : ignored}</text>`
-  }
   if (waiting > 0) {
     badges +=
       // Phased to the clock, so a rebuilt picture's badge breathes on in step instead of restarting.
@@ -544,9 +589,6 @@ function drawMap(d: MapData, moments?: Moments): string {
     return agentAt(e?.kind === 'nudge' && e.isSubagent === true)
   }
   let flights = ''
-  let easingActed = 0
-  let easingSettled = 0
-  let easeStart: number | undefined
   plays.forEach((p, i) => {
     const begin = p.start - now
     if (p.kind === 'ref') {
@@ -567,12 +609,16 @@ function drawMap(d: MapData, moments?: Moments): string {
       flights += pulse(between(agentOf(p.row), hooks), resultColor(p), begin)
     }
   })
-  // A settling still easing (or still queued) has not reached the ring yet; the still copy counts it too, to match.
+  // A load whose dot is still on its way to SKILLS, or whose easing has not finished, has not reached the ring yet; the
+  // still copy counts it too, to match.
+  const easing = { free: 0, forced: 0 }
+  let easeStart: number | undefined
   for (const p of queue) {
-    if (p.kind !== 'settle' || now >= p.start + EASE_MS) continue
-    easingActed += p.acted
-    easingSettled += p.settled
-    easeStart = Math.max(easeStart ?? -Infinity, p.start)
+    if (p.kind !== 'load' || now >= p.start + LEG_MS + EASE_MS) continue
+    const part = splitOf({ [p.origin]: 1 })
+    easing.free += part.free
+    easing.forced += part.forced
+    easeStart = Math.max(easeStart ?? -Infinity, p.start + LEG_MS)
   }
   let trails = ''
   let borders = ''
@@ -617,32 +663,73 @@ function drawMap(d: MapData, moments?: Moments): string {
   }
   body += trails + nodes + borders + badges + flights
 
-  // The core, its ring of nudges followed in the rate's colour, and the share above its name.
-  const share = f.settled === 0 ? 0 : Math.round((f.acted / f.settled) * 100)
-  const tone = rateTone(f.acted, f.settled)
-  const ring = `cx="${CX}" cy="${CY}" r="${CORE + 5}" fill="none" stroke-width="2.4"`
+  // The core: its ring of the unprompted share in the load colour, with no good or bad tone and no target, a tick at the
+  // usual share, and, top to bottom, the share, the title, the subtitle and the usual share.
+  const share = sharePercent(d.share)
+  const ringR = CORE + 5
+  const ring = `cx="${CX}" cy="${CY}" r="${ringR}" fill="none" stroke-width="2.4"`
   let fill = ''
-  if (f.settled > 0) {
-    // Until its settling plays, the ring shows the share before it, then eases to the share now.
-    const before = f.settled - easingSettled
-    // A preview's settlings are not in the counts, so the share before them is clamped to what the counts allow.
-    const from = before <= 0 ? share : Math.min(100, Math.max(0, Math.round(((f.acted - easingActed) / before) * 100)))
-    const isEasing = easeStart !== undefined && from !== share
+  if (share !== null) {
+    // Until a load's dot reaches SKILLS, the ring shows the share before it, then eases to the share now.
+    // A preview's loads are not in the counts, so the share before them is clamped to what the counts allow.
+    const before = sharePercent({ free: Math.max(0, d.share.free - easing.free), forced: Math.max(0, d.share.forced - easing.forced) }) ?? share
+    const isEasing = easeStart !== undefined && before !== share
     // Held still, the ring shows the share before until its easing is halfway, then the share now.
-    if (moments?.isStill && isEasing && now >= (easeStart ?? now) + EASE_MS / 2) easingActed = easingSettled = 0
-    const ease = isEasing && !moments?.isStill ? `<animate attributeName="stroke-dasharray" values="${from} 100;${share} 100" begin="${at((easeStart ?? now) - now)}" dur="${at(EASE_MS)}" fill="freeze"/>` : ''
-    fill = `<circle ${ring} stroke="${tone === 'dim' ? c.ash : PICTURE_TONE[tone]}" pathLength="100" stroke-dasharray="${isEasing && easingSettled > 0 ? from : share} 100" stroke-linecap="round" transform="rotate(-90 ${CX} ${CY})">${ease}</circle>`
+    const isBefore = isEasing && !(moments?.isStill && now >= (easeStart ?? now) + EASE_MS / 2)
+    const ease = isEasing && !moments?.isStill ? `<animate attributeName="stroke-dasharray" values="${before} 100;${share} 100" begin="${at((easeStart ?? now) - now)}" dur="${at(EASE_MS)}" fill="freeze"/>` : ''
+    fill = `<circle class="share-ring" ${ring} stroke="${c.load}" pathLength="100" stroke-dasharray="${isBefore ? before : share} 100" stroke-linecap="round" transform="rotate(-90 ${CX} ${CY})">${ease}</circle>`
   }
+  let tick = ''
+  if (typeof d.usual === 'number') {
+    // Clockwise from the top, as the ring fills.
+    const angle = (d.usual / 100) * 2 * Math.PI
+    const inner = { x: CX + (ringR - 4) * Math.sin(angle), y: CY - (ringR - 4) * Math.cos(angle) }
+    const outer = { x: CX + (ringR + 4) * Math.sin(angle), y: CY - (ringR + 4) * Math.cos(angle) }
+    tick = `<line class="usual-tick" data-share="${d.usual}" x1="${n1(inner.x)}" y1="${n1(inner.y)}" x2="${n1(outer.x)}" y2="${n1(outer.y)}" stroke="${c.bone}" stroke-width="1.6" stroke-linecap="round"/>`
+  }
+  const usualLine = d.usual === undefined ? '' : `<text x="${CX}" y="${CY + 27}" text-anchor="middle" ${FONT} font-size="7.5" fill="${c.mist}">usual ${d.usual === null ? '—' : `${d.usual}%`}</text>`
   body +=
     `<circle cx="${CX}" cy="${CY}" r="${CORE + 8}" fill="${c.accent}" opacity=".08"/>` +
     `<circle cx="${CX}" cy="${CY}" r="${CORE}" fill="${c.raised}" stroke="${c.line}" stroke-width="1.3"/>` +
     `<circle ${ring} stroke="${c.line}" opacity=".7"/>` +
     fill +
-    `<text x="${CX}" y="${CY - 19}" text-anchor="middle" ${FONT} font-size="8" fill="${c.mist}">${f.settled > 0 ? `${share}% handled` : '–'}</text>` +
+    tick +
+    `<text x="${CX}" y="${CY - 17}" text-anchor="middle" ${FONT} font-size="8" fill="${c.mist}">${share === null ? '—' : `${share}%`} unprompted</text>` +
     `<text x="${CX}" y="${CY + 2}" text-anchor="middle" ${FONT} font-size="13" letter-spacing="2" fill="${c.bone}">${escapeXml(d.title)}</text>` +
-    `<text x="${CX}" y="${CY + 17}" text-anchor="middle" ${FONT} font-size="9" fill="${c.mist}">${escapeXml(d.subtitle)}</text>`
+    `<text x="${CX}" y="${CY + 15}" text-anchor="middle" ${FONT} font-size="9" fill="${c.mist}">${escapeXml(d.subtitle)}</text>` +
+    usualLine
   // Twice the viewBox, so the picture fills whatever room the pane gives it.
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 2}" height="${H * 2}">${LIGHT_RULES}${body}</svg>`
+}
+
+const STRIP_W = 420, STRIP_H = 64, STRIP_TOP = 8, STRIP_BOTTOM = 56
+
+/**
+ * The All time strip: each of the latest sessions' unprompted share as a bar in the load colour, oldest on the left,
+ * a session with no free or forced load as a dot on the baseline, and a dashed line across at the usual share. A
+ * plain image with no animation; null on a surface with no pictures, where the tab says it in words.
+ */
+export function stripPicture(v: View, recent: readonly RecentSession[], usual: number | null, alt: string) {
+  if (v.surface === 'terminal' || !('Svg' in v.ui)) return null
+  const { Svg } = v.ui as ElementTable<'desktop'>
+  const c = DARK
+  const slot = STRIP_W / Math.max(recent.length, 1)
+  const y = (share: number) => STRIP_BOTTOM - ((STRIP_BOTTOM - STRIP_TOP) * share) / 100
+  let body = `<rect width="${STRIP_W}" height="${STRIP_H}" rx="8" fill="${c.ground}"/>`
+  body += `<line x1="0" y1="${STRIP_BOTTOM}" x2="${STRIP_W}" y2="${STRIP_BOTTOM}" stroke="${c.line}" stroke-width="1"/>`
+  recent.forEach((session, i) => {
+    const share = sharePercent(session)
+    const x = i * slot + slot / 2
+    body +=
+      share === null
+        ? `<circle class="strip-empty" cx="${n1(x)}" cy="${STRIP_BOTTOM}" r="1.6" fill="${c.dim}"/>`
+        : `<rect class="strip-bar" data-share="${share}" x="${n1(x - slot * 0.3)}" y="${n1(y(share))}" width="${n1(slot * 0.6)}" height="${n1(STRIP_BOTTOM - y(share))}" rx="1.5" fill="${c.load}"/>`
+  })
+  if (usual !== null) {
+    body += `<line class="strip-usual" data-share="${usual}" x1="0" y1="${n1(y(usual))}" x2="${STRIP_W}" y2="${n1(y(usual))}" stroke="${c.bone}" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>`
+  }
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${STRIP_W} ${STRIP_H}" width="${STRIP_W * 2}" height="${STRIP_H * 2}">${LIGHT_RULES}${body}</svg>`
+  return <Svg source={source} alt={alt} width={FRAME_WIDTH} height={Math.round((FRAME_WIDTH * STRIP_H) / STRIP_W)} />
 }
 
 /**

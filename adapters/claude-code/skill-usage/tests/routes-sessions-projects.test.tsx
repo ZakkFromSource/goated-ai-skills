@@ -35,6 +35,17 @@ async function paneText(...[$, on, stored]: [...Parameters<TestBody>, Record<str
   return text
 }
 
+/** The Session and All time tabs' text over the same state. */
+async function bothTabs(...[$, on, stored]: [...Parameters<TestBody>, Record<string, unknown>]): Promise<{ session: string; all: string }> {
+  const state = { ...stored, tab: 'session' }
+  const session = await paneText($, on, state)
+  state.tab = 'all'
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const all = (await ui.findAll({ type: 'Text' })).map(node => node.text).join('\n')
+  await ui.unmount()
+  return { session, all }
+}
+
 /** A stored summary of one session that loaded `skill`, in `project` when given. */
 const sessionIn = (skill: string, project?: string): SessionSummary => {
   const { timeline: _, ...summary } = summarize([prompt(), { kind: 'load', t: 2, skill, via: 'tool', isSubagent: false }])
@@ -61,8 +72,11 @@ test('routed skills add up across sessions, and the report and pane show them', 
   expect(reportText(all, null)).toContain('- Routed skills: doc-sync 2 (standard 2) · tdd 2 (standard 2)')
   // Near miss: with no route line, the report says none.
   expect(reportText(addSession(null, summarize([prompt()])), null)).toContain('- Routed skills: none')
-  const text = await paneText($, on, { tab: 'session', events: { shape: `events-${DATA_VERSION}`, value: [prompt(), ...markerEvents('goated-route: full | requires: tdd', 2)] } })
-  expect(text).toContain('Routed skills: tdd 1')
+  // Routed skills show on All time; the Session tab's summary line keeps only Routes and Writing turns (Ticket 127).
+  const tabs = await bothTabs($, on, { events: { shape: `events-${DATA_VERSION}`, value: [prompt(), ...markerEvents('goated-route: full | requires: tdd', 2)] } })
+  expect(tabs.all).toContain('Routed skills: tdd 1')
+  expect(tabs.session).toContain('Routes: 1 routed')
+  expect(tabs.session).not.toContain('Routed skills')
 })
 
 // ---------- side sessions ---------------------------------------------------------
@@ -100,8 +114,10 @@ test('a subagent calling the session tools adds no side session; the report and 
   const events = [prompt(), ...call('a', START, { initiation: 'offer' }), ...call('b', HAND_OFF, {})]
   expect(reportText(addSession(null, summarize(events)), null)).toContain('- Side sessions: hand_off_to_session 1 started · start_session 1 card')
   expect(reportText(addSession(null, summarize([prompt()])), null)).toContain('- Side sessions: none')
-  const text = await paneText($, on, { tab: 'session', events: { shape: `events-${DATA_VERSION}`, value: events } })
-  expect(text).toContain('Side sessions: 1 card, 1 started')
+  // Side sessions show on All time, not on the Session tab's summary line (Ticket 127).
+  const tabs = await bothTabs($, on, { events: { shape: `events-${DATA_VERSION}`, value: events } })
+  expect(tabs.all).toContain('Side sessions: 1 card, 1 started')
+  expect(tabs.session).not.toContain('Side sessions')
 })
 
 // ---------- projects --------------------------------------------------------------

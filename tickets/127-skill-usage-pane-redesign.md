@@ -107,35 +107,46 @@ the centre may take a measure for a wider audience; that is not this ticket.
 
 ## Acceptance Criteria
 
-- [ ] A session with 6 agent, 2 route-line, 0 subagent and 5 hold-caused
+- [x] A session with 6 agent, 2 route-line, 0 subagent and 5 hold-caused
       loads, plus 2 loads the user asked for, shows "62% unprompted"; the
       user's 2 loads do not change the share. "N loaded" still counts
       distinct skills, the user's included.
-- [ ] A session whose only loads came from the user shows the empty ring and
+- [x] A session whose only loads came from the user shows the empty ring and
       "— unprompted", with the usual share.
-- [ ] The usual share uses only this project's stored sessions once it has
+- [x] The usual share uses only this project's stored sessions once it has
       5 or more, and every project's before that.
-- [ ] The ring has no good or bad tone at any share, and its tick sits at
+- [x] The ring has no good or bad tone at any share, and its tick sits at
       the usual share.
-- [ ] A gate held three times in one turn and then answered counts as one
+- [x] A gate held three times in one turn and then answered counts as one
       settled hold and two repeats on the Hooks label.
-- [ ] The Hooks label shows the handled share and, only when above zero,
+- [x] The Hooks label shows the handled share and, only when above zero,
       the unanswered count; the red Hooks badge is gone, and the other three
       badges still show.
-- [ ] The Session tab shows, in order: map, a summary line with only Routes
+- [x] The Session tab shows, in order: map, a summary line with only Routes
       and Writing turns, skill ledger, activity feed, per-hook table,
       references.
-- [ ] A skill loaded twice by the agent and once after a hold shows a ledger
+- [x] A skill loaded twice by the agent and once after a hold shows a ledger
       bar of 2 free and 1 forced, "2/3".
-- [ ] All time opens with the 20-session strip, and shows the summary-line
+- [x] All time opens with the 20-session strip, and shows the summary-line
       parts the Session tab dropped.
-- [ ] All time's per-skill table is a ledger: a skill loaded freely 5 times
+- [x] All time's per-skill table is a ledger: a skill loaded freely 5 times
       and after a hold 3 times across stored sessions shows a bar of 5 free
       and 3 forced, "5/8", in the same form as the Session tab's row.
-- [ ] Summaries stored by earlier versions still read, with no repeats
+- [x] Summaries stored by earlier versions still read, with no repeats
       figure where they kept no count.
-- [ ] The README describes the new centre, Hooks label, ledger, badges and
+- [x] The README describes the new centre, Hooks label, ledger, badges and
       strip.
+
+## Hook-Support Decision
+
+None. This ticket changes only how the skill-usage mod draws and words what
+it already counts. It adds, renames or retires no skill, changes no
+trigger, router gate, route, ticket order or script step, and changes no
+gate, hold text, closeout item or what the adapter or core logs. The shared
+core under `adapters/core/` and the registry are untouched, so no gate,
+notice, closeout item, registry reference signal or usage-log entry is
+needed. The one new stored count, `repeats` in a session summary, is the
+mod's own and optional, read from the holds it already hears.
 
 ## Expected Proof
 

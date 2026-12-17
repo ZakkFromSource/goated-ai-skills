@@ -137,9 +137,10 @@ export type HoldSettlement = {
    * Settles what is still open, `unanswered` once the session is over (`isFinal`), else `pending`, and returns what
    * became of the holds by gate (`nudges`), how many held, by kind (`holds`), what became of each closeout item, by its
    * label (`closeoutItems`), the reason of each skip line that declined a hold, by skill and gate (`skipReasons`), and
-   * what became of each skill reference a hold asked to read (`refAsks`). Call it once, after the last event.
+   * what became of each skill reference a hold asked to read (`refAsks`), and how many holds repeated a gate that had
+   * already held in their turn, joining its row (`repeats`). Call it once, after the last event.
    */
-  finish(isFinal: boolean): { nudges: Record<string, Counts<Outcome>>; holds: Counts<HoldKind>; closeoutItems: Record<string, Counts<Outcome>>; skipReasons: SkipReasons; refAsks: RefAsks }
+  finish(isFinal: boolean): { nudges: Record<string, Counts<Outcome>>; holds: Counts<HoldKind>; repeats: number; closeoutItems: Record<string, Counts<Outcome>>; skipReasons: SkipReasons; refAsks: RefAsks }
 }
 
 /**
@@ -164,6 +165,7 @@ function refsOf(refs: readonly string[], ask: readonly string[]): string[] {
 export function holdSettlement(): HoldSettlement {
   const nudges: Record<string, Counts<Outcome>> = {}
   const holds: Counts<HoldKind> = {}
+  let repeats = 0
   const closeoutItems: Record<string, Counts<Outcome>> = {}
   const skipReasons: SkipReasons = {}
   const refAsks: RefAsks = {}
@@ -370,6 +372,7 @@ export function holdSettlement(): HoldSettlement {
     const known = (ask: readonly string[]) => held.asks.find(n => sameAsk(n, ask))
     if (!e.isStop && !asks.every(known)) return false
     held.row.repeats = (held.row.repeats ?? 1) + 1
+    repeats += 1
     const asked = asks.map(ask => {
       const n = known(ask)
       if (!n) return addAsk(held, e, [...ask])
@@ -533,7 +536,7 @@ export function holdSettlement(): HoldSettlement {
     wasAsked: skill => turnNudged.has(skill),
     finish: isFinal => {
       settle(() => true, isFinal ? 'unanswered' : 'pending')
-      return { nudges, holds, closeoutItems, skipReasons, refAsks }
+      return { nudges, holds, repeats, closeoutItems, skipReasons, refAsks }
     },
   }
 }

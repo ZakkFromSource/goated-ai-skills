@@ -239,12 +239,15 @@ trimmed (about 200 bytes an entry).
 
 ## The Pane
 
-- **Session**: a picture of where skill loads came from, then lines on how
-  the holds went, and route lines, routed skills, side sessions, writing
-  turns, adapter holds, overrides, and subagents. Below them is an activity
-  log, newest first, with per-hold and per-skill tables.
-- **All time**: the same totals across every stored session, reread after
-  each turn, so sessions running beside this one count as they go. Once a
+- **Session**: a picture of where skill loads came from, led by the
+  unprompted share, then, in order: a summary line of route lines and
+  writing turns, the skill ledger, an activity log, newest first, the
+  per-hold table, and the references table.
+- **All time**: opens with a strip of the unprompted share for the last 20
+  sessions, then the same picture and tables across every stored session,
+  reread after each turn, so sessions running beside this one count as they
+  go. Its summary line adds what the Session tab leaves out: routed skills,
+  side sessions, adapter holds, overrides, and subagents. Once a
   session carries a project key, a **Projects** list shows each key with its
   sessions, marks this session's as this project, and has a button per
   project that shows its totals alone; this session counts only under its
@@ -285,13 +288,34 @@ count beneath: **Your /cmd** (you typed a slash command), **You asked** (your
 message named the skill), **Router** (a route line required it), **Agent** (the
 main agent chose it), **Subagents** (a subagent chose it), and **Hooks** (it
 loaded after a hook held a call). **References** instead counts reads of
-skills' supporting files. The ring around the core fills with the share of
-settled holds that were handled.
+skills' supporting files.
+
+The core answers "is the stack working on its own?". Its ring fills with
+the **unprompted share**: loads the agent, a route line or a subagent
+caused (free), of those plus loads that came only after a hold (forced).
+Loads you caused, by a `/command` or by naming the skill, count in neither
+part, though they still show on their stations. The ring is drawn in the
+load colour, with no good or bad tone and no target, and a tick marks the
+**usual** share: this project's across its stored sessions, or every
+project's while this project has fewer than 5. The centre reads, top to
+bottom, "N% unprompted", the title, how many distinct skills loaded, and
+"usual N%". With no free or forced load yet, the ring is an empty track and
+the centre reads "— unprompted"; the usual still shows.
+
+Under the Hooks station's count, its label gives the share of settled holds
+**handled** and **friction**: settled holds per writing turn, one per gate
+per turn as the tables count them, and repeats per writing turn, a gate
+holding again in a turn where it already held, as in "98% · 1.0/turn ·
++0.4 repeats". A red "N unanswered" follows when any hold went unanswered.
+A summary stored before repeats were counted shows no repeats figure, and
+sessions read from the GOATED usage log, which records no writing turns,
+add nothing to friction. The picture's text description, which screen
+readers read, says the centre's share and usual and the Hooks label's
+figures in words.
 
 On the Session picture only, a badge on a node's corner counts single cases
 this session:
 
-- Hooks, red: holds not followed.
 - Hooks, amber edge, breathing: holds still waiting.
 - References, pink edged amber: reads made before their skill loaded.
 - Subagents, blue: subagents started.
@@ -300,15 +324,27 @@ All time draws no badges; its lines and tables carry those totals, and the
 References table's heading counts reads made before their skill loaded. Under
 each file, the References table counts its reads by moment in their turn.
 
+The **skill ledger**, the same on both tabs, gives each skill's loads as a
+bar split into free, in blue, and forced, in amber, to scale beside the
+most loaded skill, with "free/total" beside it, such as "2/3". Loads you
+caused are in neither part; the row notes them as "+N by you".
+
+The All time **strip** draws each of the last 20 sessions' unprompted share
+as a bar, oldest first, a session with no free or forced load as a dot, and
+a dashed line across at the share of every session shown. The terminal
+shows it as a line of block characters.
+
 In the tables, each hook's bar is split by what became of its holds:
 followed in green, declined with a reason in pale green, not followed in red.
 Its rate is the share **handled**, followed or declined, of the holds that
-settled, so a justified skip never lowers it. Each skill's and reference
-file's bar is its count to scale beside the table's largest; a count has no
-limit, so none is drawn as a ring that fills.
+settled, so a justified skip never lowers it. Each reference file's bar is
+its count to scale beside the table's largest; a count has no limit, so none
+is drawn as a ring that fills.
 
-`/skill-usage` opens the pane, `/skill-usage report` prints the All time and
-Unused tabs as markdown, and `/skill-usage preview` plays every animation once.
+`/skill-usage` opens the pane, `/skill-usage report` prints the unprompted
+share with its usual and friction, for this session and all time, then the
+All time and Unused tabs as markdown, and `/skill-usage preview` plays every
+animation once.
 
 ## Requirements
 

@@ -114,7 +114,10 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'skill-usage' }, async ($, e) => {
     const arg = e.args.trim()
-    if (arg === 'report') return { text: reportText(addSession(await read($, allTime), await liveSummary($)), await read($, available), await read($, declared)) }
+    if (arg === 'report') {
+      const [stored, session] = [await read($, allTime), await liveSummary($)]
+      return { text: reportText(addSession(stored, session, await $.clock.now()), await read($, available), await read($, declared), { session, stored }) }
+    }
     await $.ui.open({ id: PANE, title: 'Skill usage' })
     if (arg === 'preview') {
       // The picture shows the Session tab's map, so the preview switches to it.
@@ -141,8 +144,8 @@ export const register: Register = (on, options) => {
     const tabs: [Tab, string][] = [['session', 'Session'], ['all', 'All time'], ['unused', 'Unused']]
     const now = await $.clock.now()
     const body =
-      current === 'session' ? sessionTab(v, live, session.timeline, rows, now, await read($, preview))
-      : current === 'all' ? allTimeTab(v, addSession(await read($, allTime), live), rows, { shown: await read($, allProject), ...(own ? { own } : {}), choose: key => update($, allProject, () => key) }, await read($, declared))
+      current === 'session' ? sessionTab(v, live, session.timeline, rows, now, await read($, allTime), await read($, preview))
+      : current === 'all' ? allTimeTab(v, addSession(await read($, allTime), live, now), rows, { shown: await read($, allProject), ...(own ? { own } : {}), choose: key => update($, allProject, () => key) }, await read($, declared))
       : unusedTab(v, addSession(await read($, allTime), live), await read($, available))
 
     return (

@@ -391,9 +391,9 @@ test('the Session tab logs route lines, adapter holds, overrides, spawns and sta
     expect((await ui.find({ type: 'Text', text: /^you typed "skip doc-sync"$/ }))?.text).toBeDefined()
     expect((await ui.find({ type: 'Text', text: /^Explore started: Scan the repo$/ }))?.text).toBeDefined()
     expect((await ui.find({ type: 'Text', text: /^a subagent received its start message$/ }))?.text).toBeDefined()
-    expect(
-      (await ui.find({ type: 'Text', text: /^Routes: 1 routed · Routed skills: tdd 1 · Writing turns: 1 routed · Adapter holds: 1 strict · Overrides: 1 · Subagents: 1 started, 1 start message$/ }))?.text,
-    ).toBeDefined()
+    // The summary line keeps only Routes and Writing turns; the rest moved to All time (Ticket 127).
+    expect((await ui.find({ type: 'Text', text: /^Routes: 1 routed · Writing turns: 1 routed$/ }))?.text).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Routed skills|Adapter holds|Overrides|Subagents:/ })).toBeUndefined()
     await ui.unmount()
   }
 })
