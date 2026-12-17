@@ -168,7 +168,9 @@ Planned, with a static decision exercise; no live blind RED/GREEN run
   input the breaking judgment may override.
 - **Static GREEN evidence:** the six behavior fixtures under
   `stack/fixtures/release-versioning/`, the routing fixture, the script
-  golden cases (16, with a forced red), and the Changelog conformance
+  golden cases (18, with a forced red; two cover Semantic Versioning's
+  pre-release order, so `1.0.0` finalizes after `1.0.0-rc.1`), and the
+  Changelog conformance
   scenarios (with a forced red).
 - **Residual risk:** behavior under pressure is unmeasured until the live
   runs above.

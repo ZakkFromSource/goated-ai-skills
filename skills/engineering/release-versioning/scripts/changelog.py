@@ -29,7 +29,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
+VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # `## [1.2.0] - 2026-01-01`, `## 1.2.0`, `## [Unreleased]` or `## Unreleased`.
 RELEASE_HEADING_RE = re.compile(r"^##\s+\[?([^\]\s]+)\]?(?:\s|$)")
@@ -112,6 +112,21 @@ def version_key(version: str) -> tuple[int, int, int]:
     return int(m.group(1)), int(m.group(2)), int(m.group(3))
 
 
+def precedence(version: str) -> tuple:
+    """A sort key that orders versions as Semantic Versioning does: a
+    pre-release (`1.0.0-rc.1`) comes before its release (`1.0.0`), its dot
+    parts compare numerically when numeric (`rc.2` before `rc.10`) and as
+    text otherwise, numbers before text, and fewer parts first. Build
+    metadata (`+build.5`) does not count."""
+
+    pre_release = VERSION_RE.match(version).group(4)
+    if pre_release is None:
+        return (*version_key(version), 1, ())
+    parts = tuple((0, int(part), "") if part.isdigit() else (1, 0, part)
+                  for part in pre_release.split("."))
+    return (*version_key(version), 0, parts)
+
+
 def propose(changelog: Changelog) -> tuple[list[str], int]:
     """The proposal's report lines and exit code."""
 
@@ -172,7 +187,7 @@ def finalize(changelog: Changelog, version: str, date: str, write: bool) -> tupl
     name = changelog.path.as_posix()
     if version in changelog.releases:
         return [f"{name} already has a section for {version}; nothing changed."], 1
-    if changelog.latest and version_key(version) <= version_key(changelog.latest):
+    if changelog.latest and precedence(version) <= precedence(changelog.latest):
         return [f"{version} is not above the latest release, {changelog.latest}; "
                 "nothing changed."], 1
     if changelog.unreleased is None:

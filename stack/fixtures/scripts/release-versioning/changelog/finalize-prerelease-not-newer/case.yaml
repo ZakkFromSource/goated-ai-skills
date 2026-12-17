@@ -1,0 +1,2 @@
+args: [finalize, --version, 1.0.0-rc.1, --date, "2026-12-01", --write]
+exit: 1

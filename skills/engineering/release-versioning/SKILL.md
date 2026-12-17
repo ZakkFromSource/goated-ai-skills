@@ -42,6 +42,9 @@ Soft:
 - `doc-sync` when the release's docs may have drifted from its behavior
 - `verification-before-completion` before calling the release checked
 
+Scripts: `scripts/changelog.py` and `scripts/check_versions.py` need only
+Python 3.11 or later and its standard library.
+
 Fallback: Without companion skills or the scripts, apply the rules below by
 hand, say which script step ran as its fallback, and state what was not
 checked.
@@ -105,7 +108,7 @@ time the project adopts them, and follow the recorded version afterwards:
 
 4. **Choose the version.** *Script step:* from the project root, run this
    skill's `python <skill>/scripts/changelog.py propose` (`--changelog
-   <file>` for another name). The scripts need only Python 3.11 or later. It reports the latest release,
+   <file>` for another name). The script reports the latest release,
    the entries by section, and the bump they imply. Then judge it: read each
    entry against the breaking definition, and choose major when any entry
    breaks users even if it is not marked. *Fallback:* read the `Unreleased`

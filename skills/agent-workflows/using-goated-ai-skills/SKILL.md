@@ -14,7 +14,8 @@ only affected route parts at controlled checkpoints.
 
 Rerun routing for a stale envelope or material route signal. A finished skill
 alone is not a reason to reload it. For an obvious tiny request, apply the
-lightweight path silently apart from the one-line `goated-route: direct`.
+lightweight path with narrow proof, silently apart from the one-line
+`goated-route: direct`.
 
 ## Inputs
 
