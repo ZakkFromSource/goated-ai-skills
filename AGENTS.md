@@ -33,7 +33,11 @@ Layer 0: Skill Pack Distribution
 
 - Users clone, download, copy, or adapt skill folders from this repo into Codex, Claude Code, Hermes, OpenCode, or another agent framework.
 - V2 recommends a docs-first integrated install using `stack/AGENTS.md` and
-  `stack/goated-stack.yaml`; runtime automation remains out of scope.
+  `stack/goated-stack.yaml`. Runtime automation is limited to the opt-in
+  layers the ADRs allow: framework enforcement adapters (ADR 0003), the
+  local software factory and installed-copy sync (ADR 0005), and the scripts
+  skills ship for their script steps (ADR 0006). None is required to use a
+  skill.
 - Individually installed skill folders must retain a compact standalone
   fallback and must not depend on source-repo root files.
 
@@ -141,6 +145,12 @@ Public docs may mention private forks or private deployments generically, but th
   update that skill's `references` entry in `stack/goated-stack.yaml` in the
   same change, with a signal or an advisory reason, as `skills/README.md`
   describes.
+- When adding, renaming, removing, or changing a script under a skill's
+  `scripts/`, update that skill's `kind` and `scripts` entries in
+  `stack/goated-stack.yaml` and the script's golden cases under
+  `stack/fixtures/scripts/` in the same change, following Script Steps in
+  `skills/README.md`. Change an expected output only with
+  `uv run python scripts/update_golden.py`.
 - When changing an enforced rule (a gate, what it holds or clears, a
   closeout item, the hold format, or an override), update
   `stack/enforcement-contract.md` and a conformance scenario under

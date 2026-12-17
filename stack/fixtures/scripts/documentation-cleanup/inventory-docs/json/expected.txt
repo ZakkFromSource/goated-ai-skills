@@ -1,0 +1,36 @@
+[
+  {
+    "path": "docs/guide.md",
+    "role_hints": [
+      "unknown"
+    ],
+    "line_count": 5,
+    "heading_count": 2,
+    "headings": [
+      "# Guide",
+      "## Setup"
+    ],
+    "link_count": 0,
+    "last_updated": [],
+    "risk_hints": [
+      "no-last-updated-marker",
+      "open-placeholder"
+    ]
+  },
+  {
+    "path": "README.md",
+    "role_hints": [
+      "human guide"
+    ],
+    "line_count": 5,
+    "heading_count": 1,
+    "headings": [
+      "# Sample Project"
+    ],
+    "link_count": 1,
+    "last_updated": [
+      "2026-01-02"
+    ],
+    "risk_hints": []
+  }
+]

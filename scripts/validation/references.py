@@ -16,7 +16,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from .shared import Finding, load_mapping, read_text, relative
+from .shared import Finding, load_mapping, read_text, relative, support_files
 
 REGISTRY_LABEL = "stack/goated-stack.yaml"
 FIXTURE_PATH = Path("stack") / "fixtures" / "reference-reads" / "entries.yaml"
@@ -31,25 +31,6 @@ _REFERENCE_LINK_RE = re.compile(
     r"(?:\]\(|^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*)<?(?:\./)?references/([^)>#\s]+)",
     re.MULTILINE,
 )
-
-# Files an operating system or editor drops into a folder. They are never
-# references, and the schema cannot declare them, so they are not reported.
-_IGNORED_FILE_NAMES = {"Thumbs.db", "desktop.ini"}
-
-
-def _files_on_disk(references_dir: Path) -> set[str]:
-    if not references_dir.is_dir():
-        return set()
-    return {
-        path.relative_to(references_dir).as_posix()
-        for path in references_dir.rglob("*")
-        if path.is_file()
-        and path.name not in _IGNORED_FILE_NAMES
-        and not any(
-            part.startswith(".")
-            for part in path.relative_to(references_dir).parts
-        )
-    }
 
 
 def validate_skill_references(
@@ -102,7 +83,7 @@ def validate_skill_references(
                     )
                 )
 
-        on_disk = _files_on_disk(skill_dir / "references")
+        on_disk = support_files(skill_dir / "references")
         linked = set(_REFERENCE_LINK_RE.findall(read_text(skill_path)))
         # Each file gets one finding for its first mismatch: a missing declared
         # file is not also unlinked, and an undeclared file on disk is not also

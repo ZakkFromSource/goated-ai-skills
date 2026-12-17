@@ -1,4 +1,4 @@
-schema_version: 1.0.0
+schema_version: 1.1.0
 stack_version: 2.0.0
 
 contracts:
@@ -32,6 +32,7 @@ skills:
   - name: agent-instructions-integrator
     path: skills/agent-workflows/agent-instructions-integrator/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: integration
     domains: [software, documentation, other]
@@ -42,6 +43,7 @@ skills:
   - name: context-matrix-map
     path: skills/agent-workflows/context-matrix-map/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: onboarding
     domains: [software, research, documentation, content, other]
@@ -52,6 +54,7 @@ skills:
   - name: framework-agnostic-skill-creator
     path: skills/agent-workflows/framework-agnostic-skill-creator/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: skill-authoring
     domains: [software, documentation, other]
@@ -73,6 +76,7 @@ skills:
   - name: handoff
     path: skills/agent-workflows/handoff/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: continuity
     domains: [software, research, documentation, content, other]
@@ -88,6 +92,7 @@ skills:
   - name: retrospective
     path: skills/agent-workflows/retrospective/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: environment-improvement
     domains: [software, research, documentation, content, other]
@@ -98,6 +103,7 @@ skills:
   - name: project-context-calibration
     path: skills/agent-workflows/project-context-calibration/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: onboarding
     domains: [software, research, documentation, content, other]
@@ -108,6 +114,7 @@ skills:
   - name: project-standards-calibration
     path: skills/agent-workflows/project-standards-calibration/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: onboarding
     domains: [software, research, documentation, content, other]
@@ -118,6 +125,7 @@ skills:
   - name: session-start-progressive-disclosure
     path: skills/agent-workflows/session-start-progressive-disclosure/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: orientation
     domains: [software, research, documentation, content, other]
@@ -128,6 +136,7 @@ skills:
   - name: using-goated-ai-skills
     path: skills/agent-workflows/using-goated-ai-skills/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: router
     domains: [software, research, documentation, content, other]
@@ -138,6 +147,7 @@ skills:
   - name: wayfinder
     path: skills/agent-workflows/wayfinder/SKILL.md
     category: agent-workflows
+    kind: judgment
     aliases: []
     workflow_role: uncertainty-navigation
     domains: [software, research, documentation, content, other]
@@ -153,6 +163,7 @@ skills:
   - name: architecture-design-map
     path: skills/engineering/architecture-design-map/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: architecture-mapping
     domains: [software, documentation]
@@ -166,6 +177,7 @@ skills:
   - name: code-refinement
     path: skills/engineering/code-refinement/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: refinement
     domains: [software]
@@ -179,6 +191,7 @@ skills:
   - name: code-security-review
     path: skills/engineering/code-security-review/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: security-review
     domains: [software]
@@ -194,6 +207,7 @@ skills:
   - name: commit-message
     path: skills/engineering/commit-message/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: closeout
     domains: [software, documentation, content, other]
@@ -207,6 +221,7 @@ skills:
   - name: pr-description
     path: skills/engineering/pr-description/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: review-request
     domains: [software, documentation, content, other]
@@ -220,6 +235,7 @@ skills:
   - name: diagnose
     path: skills/engineering/diagnose/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: diagnosis
     domains: [software, other]
@@ -243,6 +259,7 @@ skills:
   - name: doc-sync
     path: skills/engineering/doc-sync/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: documentation-sync
     domains: [software, research, documentation, content, other]
@@ -258,6 +275,7 @@ skills:
   - name: documentation-cleanup
     path: skills/engineering/documentation-cleanup/SKILL.md
     category: engineering
+    kind: hybrid
     aliases: []
     workflow_role: documentation-maintenance
     domains: [documentation]
@@ -271,10 +289,16 @@ skills:
         advisory: An audit is reading, and reads are not a signal.
       - file: cleanup-report-template.md
         advisory: The report is reply text or goes to a path the project chooses.
+    scripts:
+      - path: scripts/inventory_docs.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/documentation-cleanup/inventory-docs
 
   - name: documentation-writer
     path: skills/engineering/documentation-writer/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: documentation-authoring
     domains: [software, research, documentation, content, other]
@@ -288,6 +312,7 @@ skills:
   - name: grill-with-docs
     path: skills/engineering/grill-with-docs/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: clarification
     domains: [software, research, documentation, content, other]
@@ -307,6 +332,7 @@ skills:
   - name: review-codebase-architecture
     path: skills/engineering/review-codebase-architecture/SKILL.md
     category: engineering
+    kind: judgment
     aliases: [improve-codebase-architecture]
     workflow_role: architecture-review
     domains: [software]
@@ -320,6 +346,7 @@ skills:
   - name: design-codebase-architecture
     path: skills/engineering/design-codebase-architecture/SKILL.md
     category: engineering
+    kind: judgment
     aliases: [plan-codebase-architecture]
     workflow_role: architecture-design
     domains: [software]
@@ -333,6 +360,7 @@ skills:
   - name: software-design-principles
     path: skills/engineering/software-design-principles/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: design-guidance
     domains: [software]
@@ -378,6 +406,7 @@ skills:
   - name: spec-to-tickets
     path: skills/engineering/spec-to-tickets/SKILL.md
     category: engineering
+    kind: judgment
     aliases: [prd-to-issues]
     workflow_role: ticketing
     domains: [software, research, documentation, content, other]
@@ -393,6 +422,7 @@ skills:
   - name: prototype
     path: skills/engineering/prototype/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: prototyping
     domains: [software, research, documentation, content, other]
@@ -408,6 +438,7 @@ skills:
   - name: receiving-code-review
     path: skills/engineering/receiving-code-review/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: review-response
     domains: [software]
@@ -418,6 +449,7 @@ skills:
   - name: resolving-merge-conflicts
     path: skills/engineering/resolving-merge-conflicts/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: conflict-resolution
     domains: [software]
@@ -431,6 +463,7 @@ skills:
   - name: source-grounded-research
     path: skills/engineering/source-grounded-research/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: external-research
     domains: [software, research, documentation, content, other]
@@ -444,6 +477,7 @@ skills:
   - name: standards-and-spec-review
     path: skills/engineering/standards-and-spec-review/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: conformance-review
     domains: [software, research, documentation, content, other]
@@ -454,6 +488,7 @@ skills:
   - name: subagent-driven-development
     path: skills/engineering/subagent-driven-development/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: delegated-implementation
     domains: [software, documentation, other]
@@ -473,6 +508,7 @@ skills:
   - name: tdd
     path: skills/engineering/tdd/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: behavior-proof
     domains: [software]
@@ -501,6 +537,7 @@ skills:
   - name: verification-before-completion
     path: skills/engineering/verification-before-completion/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: verification
     domains: [software, research, documentation, content, other]
@@ -514,6 +551,7 @@ skills:
   - name: write-a-spec
     path: skills/engineering/write-a-spec/SKILL.md
     category: engineering
+    kind: judgment
     aliases: [write-a-prd]
     workflow_role: specification
     domains: [software, research, documentation, content, other]
@@ -529,6 +567,7 @@ skills:
   - name: writing-plans
     path: skills/engineering/writing-plans/SKILL.md
     category: engineering
+    kind: judgment
     aliases: []
     workflow_role: implementation-planning
     domains: [software, research, documentation, content, other]
@@ -542,6 +581,7 @@ skills:
   - name: caveman
     path: skills/productivity/caveman/SKILL.md
     category: productivity
+    kind: judgment
     aliases: []
     workflow_role: response-style
     domains: [software, research, documentation, content, other]
@@ -552,6 +592,7 @@ skills:
   - name: goated-prompt
     path: skills/productivity/goated-prompt/SKILL.md
     category: productivity
+    kind: judgment
     aliases: []
     workflow_role: prompt-crafting
     domains: [software, research, documentation, content, other]
@@ -571,6 +612,7 @@ skills:
   - name: grill-me
     path: skills/productivity/grill-me/SKILL.md
     category: productivity
+    kind: judgment
     aliases: []
     workflow_role: clarification
     domains: [research, documentation, content, other]
@@ -584,6 +626,7 @@ skills:
   - name: knowledge-retrieval
     path: skills/productivity/knowledge-retrieval/SKILL.md
     category: productivity
+    kind: judgment
     aliases: []
     workflow_role: knowledge-retrieval
     domains: [software, research, documentation, content, other]
@@ -597,6 +640,7 @@ skills:
   - name: learning-capture
     path: skills/productivity/learning-capture/SKILL.md
     category: productivity
+    kind: judgment
     aliases: []
     workflow_role: knowledge-capture
     domains: [software, research, documentation, content, other]
@@ -614,6 +658,7 @@ skills:
   - name: setup-scribe
     path: skills/productivity/setup-scribe/SKILL.md
     category: productivity
+    kind: judgment
     aliases: []
     workflow_role: project-reproducibility
     domains: [software, documentation, other]
