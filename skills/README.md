@@ -144,7 +144,8 @@ under its `scripts/` folder in its `scripts` list, each with its `path`
 Golden cases live outside skill folders, under
 `stack/fixtures/scripts/<skill>/<script>/`, one folder per case: `case.yaml`
 (`args`, an optional `exit`, and `dry_run: true` on a dry-run case), an
-optional `input/` folder the script runs in, `expected.txt` for its exact
+optional `input/` folder the script runs in (Git keeps no empty folder, so
+any folder a case needs holds a placeholder file), `expected.txt` for its exact
 output, and an optional `expected-tree/` for the files after a writing run.
 `scripts/validation/golden.py` owns the format. The unit tests run every
 case; an expected output changes only through

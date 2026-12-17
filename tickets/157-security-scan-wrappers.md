@@ -16,7 +16,10 @@ script that runs whichever secret scanner and dependency auditor the project
 already has, and reports their findings in one format. It names any tool
 that is missing and never installs one. It writes nothing. Judging findings
 stays with the skill. The workflow names the script step and its fallback.
-Add the `Unreleased` changelog line.
+Add the `Unreleased` changelog line. The golden harness
+(`scripts/validation/golden.py`) runs only Python scripts; a script in
+another form extends it, with a harness test, in the same change (a Ticket
+150 follow-up).
 
 This ticket runs outside tools, so it loads `code-security-review` itself
 for its own change (R8).

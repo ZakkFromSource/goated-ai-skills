@@ -84,6 +84,13 @@ the new registry unchanged. No gate, notice, closeout item, or reference
 signal is added, so `stack/enforcement-contract.md` and the conformance
 scenarios are unchanged.
 
+Merge note: `adapters/claude-code/skill-usage/tests/registry-fixture.ts` is
+generated from the registry. After resolving a merge in
+`stack/goated-stack.yaml`, regenerate it with
+`uv run python tests/test_skill_usage_mod.py --write` instead of merging it
+by hand. Every skill entry needs a `kind`, including any a parallel ticket
+adds.
+
 ## Blocked By
 
 - None. Runs in Wave 23 beside Tickets 128, 129, 130 and 138; it shares

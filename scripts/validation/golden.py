@@ -9,7 +9,8 @@ one case:
   that a writing script's default run changes nothing.
 - `input/` (optional): the files the script runs among. The script runs
   with a copy of this folder as its working directory, so a case passes
-  relative paths such as `.`.
+  relative paths such as `.`. Git keeps no empty folder, so a folder the
+  case needs holds a placeholder file, or a fresh clone runs without it.
 - `expected.txt`: the script's standard output, byte for byte, so a script
   that writes CRLF line endings or an absolute path fails on every platform.
 - `expected-tree/` (optional): the working directory after a writing run.
