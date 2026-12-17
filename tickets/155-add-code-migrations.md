@@ -37,6 +37,11 @@ with the tool pinned as a maintainer dev dependency, reviewed with
 `code-security-review`; if it cannot run in CI, the registry entry records
 that. Add the `Unreleased` changelog line.
 
+The golden harness (`scripts/validation/golden.py`) runs only Python
+scripts, and fails any other script loudly. A recipe in another form, such as
+a syntax-tree tool's rule file, extends the harness with how to run that form,
+with a harness test, in the same change (a Ticket 150 follow-up).
+
 Load `code-security-review` for this change: the apply step runs outside
 tools and writes code (R8). Record the enforcement decision: advisory (R7).
 

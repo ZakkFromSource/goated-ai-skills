@@ -26,6 +26,10 @@ rest on evidence.
   sessions that loaded the skill.
 - Add the `Unreleased` changelog line, noting that the log version changed
   and how a reader of an older log migrates.
+- When the core's registry reader learns to read each skill's `scripts`,
+  give it a public way to do so, and point the compatibility test in
+  `tests/test_skill_scripts.py` at it instead of the reader's private
+  `_parse_yaml` (a Ticket 150 follow-up).
 
 Record the enforcement decision: logging only, no gate or closeout change
 (R7).

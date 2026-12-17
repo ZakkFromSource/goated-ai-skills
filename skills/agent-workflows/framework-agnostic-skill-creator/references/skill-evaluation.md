@@ -114,6 +114,8 @@ Use these as evaluation questions, not as required GOATED vocabulary:
 | Positive steering | Does a prohibition make the unwanted behavior more salient without naming the replacement? | State the positive target behavior first; retain a prohibition only when it is a necessary guardrail and pair it with the replacement action. |
 | Leading concept | Can a familiar compact concept replace repeated explanation without hiding a project-specific rule? | Use it when it improves retrieval or execution; explain unfamiliar meaning locally and do not require the label across GOATED. |
 | Environment as source | Does this sentence restate something one command, config file, or directory listing would show? | Point to the lookup instead of copying it; keep only what the environment cannot show, such as the unwritten convention or the reason behind a choice. |
+| Mechanics in prose | Does a step spell out mechanics the agent re-derives on every run and should get the same answer each time, such as counting, sorting, parsing a fixed format, or applying a fixed transform? | Make it a script step with a written fallback, and keep judgment, such as choosing, weighing, or deciding, in prose. |
+| Unneeded script | Does a script do work that needs judgment, run once, or save less reasoning than its maintenance, fallback, and golden cases cost? | Remove it and keep the step as prose; a script earns its place by giving the same output on every project. |
 
 Apply the lenses sentence by sentence and branch by branch. They are useful
 only when they change an authoring decision; do not add a vocabulary report to
@@ -203,7 +205,8 @@ Before publishing or closing a skill change, verify:
 - `## Dependencies` classifies hard dependencies, soft dependencies, and fallback behavior.
 - Compatibility notes are specific to real constraints and do not turn one framework into a universal rule.
 - Support files are directly linked from `SKILL.md` with clear read or run conditions.
-- Scripts are included only when maintained deterministic behavior is better than generated prose.
+- Scripts are included only when maintained deterministic behavior is better than generated prose, and no mechanical step the agent re-derives each run is left as prose.
+- Each script step names its written fallback, and each script follows the script-step rules of the skill library it ships in, such as exit codes, stable output, and a dry run by default for a writing script.
 - Long examples, templates, checklists, rationalization tables, and anti-patterns live in `references/`.
 - The skill folder is self-contained after installation and does not require the source repo root files.
 - Public output contains no private names, credentials, client data, sensitive personal context, or private workflow assumptions.

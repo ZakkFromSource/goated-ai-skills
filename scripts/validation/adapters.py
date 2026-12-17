@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from .shared import Finding, read_text, relative
+from .shared import Finding, imported_modules, read_text, relative
 
 REGISTRY_PATH = Path("stack") / "goated-stack.yaml"
 # The shared enforcement core every adapter may import (ADR 0004).
@@ -138,40 +138,15 @@ def _non_stdlib_imports(path: Path, repo: Path, shared: set[str]) -> list[Findin
         return [Finding(relative(path, repo), f"adapter file does not parse: {exc.msg}")]
 
     local = _local_module_names(path) | shared
-    findings: list[Finding] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names = [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            names = [node.module]
-        elif (name := _imported_by_name(node)) is not None:
-            names = [name]
-        else:
-            continue
-        for name in names:
-            top = name.split(".", 1)[0]
-            if top not in sys.stdlib_module_names and top not in local:
-                findings.append(
-                    Finding(
-                        relative(path, repo),
-                        f"adapters use only the standard library; {top!r} is not",
-                        line=node.lineno,
-                    )
-                )
-    return findings
-
-
-def _imported_by_name(node: ast.AST) -> str | None:
-    """The module a run-time import call names with a literal, such as
-    `importlib.import_module("x")` or `__import__("x")`, else None."""
-
-    if not (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant)
-            and isinstance(node.args[0].value, str)):
-        return None
-    func = node.func
-    calls = ((isinstance(func, ast.Name) and func.id in ("__import__", "import_module"))
-             or (isinstance(func, ast.Attribute) and func.attr == "import_module"))
-    return node.args[0].value if calls else None
+    return [
+        Finding(
+            relative(path, repo),
+            f"adapters use only the standard library; {top!r} is not",
+            line=line,
+        )
+        for top, line in imported_modules(tree)
+        if top not in sys.stdlib_module_names and top not in local
+    ]
 
 
 def _local_module_names(path: Path) -> set[str]:

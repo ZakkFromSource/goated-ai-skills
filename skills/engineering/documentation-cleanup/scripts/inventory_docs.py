@@ -3,6 +3,10 @@
 The script scans likely project documentation files and prints a compact
 inventory. It never writes files, follows no symlinks, and ignores common
 dependency/build/private folders by default.
+
+Its output is stable across machines: paths are relative to the repo, sorted,
+and printed in UTF-8 with LF line endings. Exit codes: 0 for an inventory,
+2 for misuse, such as a repo path that is not a folder.
 """
 
 from __future__ import annotations
@@ -11,6 +15,7 @@ import argparse
 import json
 import os
 import re
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -215,8 +220,9 @@ def inspect_doc(path: Path, repo: Path) -> DocInventoryItem:
     )
 
 
-def emit_markdown(items: list[DocInventoryItem], repo: Path) -> None:
-    print(f"# Documentation Inventory\n\nRepo: `{repo}`\n")
+def emit_markdown(items: list[DocInventoryItem], repo_argument: str) -> None:
+    # The repo as the caller named it: an absolute path would differ per machine.
+    print(f"# Documentation Inventory\n\nRepo: `{repo_argument}`\n")
     print("| Path | Roles | Lines | Headings | Links | Last updated | Risk hints |")
     print("| --- | --- | ---: | ---: | ---: | --- | --- |")
     for item in items:
@@ -235,15 +241,18 @@ def emit_markdown(items: list[DocInventoryItem], repo: Path) -> None:
 
 def main() -> int:
     args = parse_args()
+    # The same bytes on every platform: UTF-8 headings, LF line endings.
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     repo = Path(args.repo).expanduser().resolve()
     if not repo.exists() or not repo.is_dir():
-        raise SystemExit(f"Repo path does not exist or is not a directory: {repo}")
+        print(f"Repo path does not exist or is not a directory: {args.repo}", file=sys.stderr)
+        return 2
 
     items = [inspect_doc(path, repo) for path in iter_doc_paths(repo)]
     if args.json:
         print(json.dumps([asdict(item) for item in items], indent=2))
     else:
-        emit_markdown(items, repo)
+        emit_markdown(items, args.repo)
     return 0
 
 

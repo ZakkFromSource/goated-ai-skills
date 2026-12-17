@@ -57,8 +57,8 @@ avoid destructive cleanup claims.
    - Treat missing `docs/agents/` or root `CONTEXT.md` as an optional finding, not an automatic defect.
 
 3. Inventory before judging:
-   - Run `python scripts/inventory_docs.py --repo <path>` when Python is available and a deterministic inventory helps.
-   - If the script is unavailable, use manual file discovery such as `rg --files` and targeted reads.
+   - Script step: run `python scripts/inventory_docs.py --repo <path>` (add `--json` for JSON) when Python is available. It is read-only and lists each likely doc with role and risk hints; exit code 2 means the path was not a folder.
+   - Fallback: if the script cannot run, use manual file discovery such as `rg --files` and targeted reads, and say in the result that the fallback was used and why.
    - Include `docs/`, `docs/agents/`, root README/context files, agent instruction adapters, progress/status docs, and issue/workbench docs only when project conventions put them in scope.
    - Skip generated output, dependency folders, binary assets, ignored scratch files, raw transcripts, private notes, and large archives unless the user explicitly includes them.
 

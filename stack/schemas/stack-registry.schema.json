@@ -14,7 +14,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "stack_version": {
       "type": "string",
@@ -115,6 +115,7 @@
         "name",
         "path",
         "category",
+        "kind",
         "aliases",
         "workflow_role",
         "domains",
@@ -135,6 +136,14 @@
             "agent-workflows",
             "engineering",
             "productivity"
+          ]
+        },
+        "kind": {
+          "description": "deterministic: all script steps; hybrid: a script core with judgment steps around it; judgment: no script steps (ADR 0006).",
+          "enum": [
+            "deterministic",
+            "hybrid",
+            "judgment"
           ]
         },
         "aliases": {
@@ -193,6 +202,83 @@
           "items": {
             "$ref": "#/$defs/referenceEntry"
           }
+        },
+        "scripts": {
+          "description": "Every file under the skill's scripts/ folder, each with its tier, whether it writes, and its golden fixtures.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scriptEntry"
+          }
+        }
+      }
+    },
+    "scriptEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "tier",
+        "writes",
+        "golden"
+      ],
+      "properties": {
+        "path": {
+          "description": "Path relative to the skill folder.",
+          "type": "string",
+          "pattern": "^scripts/[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
+        },
+        "tier": {
+          "description": "goated: a GOATED-owned helper on Python's standard library; toolchain: a recipe driving the target project's own tool or a language-agnostic syntax-tree tool.",
+          "enum": [
+            "goated",
+            "toolchain"
+          ]
+        },
+        "writes": {
+          "description": "Whether the script can change files. A writing script runs as a dry run by default and needs a golden case marked dry_run.",
+          "type": "boolean"
+        },
+        "golden": {
+          "description": "Repo path of the folder holding the script's golden cases, outside every skill folder.",
+          "type": "string",
+          "pattern": "^stack/fixtures/scripts/[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "tool": {
+          "description": "For a toolchain script: the command its cases need on PATH.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "ci": {
+          "description": "For a toolchain script: false when its tool cannot run in CI, so its cases run only where the tool is present. Defaults to true.",
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "properties": {
+          "tier": {
+            "const": "toolchain"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "tool"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "tool"
+              ]
+            },
+            {
+              "required": [
+                "ci"
+              ]
+            }
+          ]
         }
       }
     },

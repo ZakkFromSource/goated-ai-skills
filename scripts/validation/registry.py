@@ -8,6 +8,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from .references import validate_skill_references
+from .skill_scripts import validate_skill_scripts
 from .shared import Finding, load_mapping, read_text, relative
 from .skill_packages import find_skill_files, split_frontmatter
 
@@ -217,6 +218,7 @@ def validate_registry(repo: Path) -> list[Finding]:
             repo, skill_entries, registry.get("reference_patterns", [])
         )
     )
+    errors.extend(validate_skill_scripts(repo, skill_entries))
 
     implemented_skills, _ = find_skill_files(repo)
     implemented_paths = {

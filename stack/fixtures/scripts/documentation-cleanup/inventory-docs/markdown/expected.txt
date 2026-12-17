@@ -1,0 +1,11 @@
+# Documentation Inventory
+
+Repo: `.`
+
+| Path | Roles | Lines | Headings | Links | Last updated | Risk hints |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| AGENTS.md | ai-facing guide | 3 | 1 | 0 | - | no-last-updated-marker |
+| docs/adr/0001-use-markdown.md | adr or decision | 3 | 1 | 0 | - | no-last-updated-marker |
+| docs/agents/context-matrix.md | ai-facing guide, routing artifact | 3 | 1 | 0 | - | - |
+| docs/guide.md | unknown | 11 | 3 | 1 | - | absolute-local-path, secret-word, no-last-updated-marker, open-placeholder |
+| README.md | human guide | 9 | 2 | 2 | 2026-01-02 | root-current-state-claim |

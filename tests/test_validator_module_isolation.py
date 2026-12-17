@@ -14,9 +14,10 @@ CONCERN_CASES = {
     "skill_packages": ("validate_skill_packages", {"shared"}),
     "registry": (
         "validate_registry",
-        {"shared", "skill_packages", "references"},
+        {"shared", "skill_packages", "references", "skill_scripts", "golden"},
     ),
     "references": ("validate_reference_fixtures", {"shared"}),
+    "golden": ("run_golden", set()),
     "routing": ("validate_route_fixtures", {"shared"}),
     "onboarding": ("validate_onboarding_fixtures", {"shared"}),
     "planning": ("validate_planning_fixtures", {"shared"}),

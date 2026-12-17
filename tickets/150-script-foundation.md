@@ -73,6 +73,24 @@ Record the enforcement decision: advisory, with no gate change (R7).
 
 - The repo checks, the new validator fixtures, and the golden harness run.
 
+## Enforcement Decision
+
+Advisory, with no gate change (spec R7, ADR 0006). The skill text says when
+to run each script step, and Ticket 154's usage-log `script` entry will show
+whether it ran. Hook support under `AGENTS.md`: none in this ticket. No
+skill's triggers, router gate, or route change; `kind` and `scripts` are
+registry fields the core's reader skips, and a test shows the reader reads
+the new registry unchanged. No gate, notice, closeout item, or reference
+signal is added, so `stack/enforcement-contract.md` and the conformance
+scenarios are unchanged.
+
+Merge note: `adapters/claude-code/skill-usage/tests/registry-fixture.ts` is
+generated from the registry. After resolving a merge in
+`stack/goated-stack.yaml`, regenerate it with
+`uv run python tests/test_skill_usage_mod.py --write` instead of merging it
+by hand. Every skill entry needs a `kind`, including any a parallel ticket
+adds.
+
 ## Blocked By
 
 - None. Runs in Wave 23 beside Tickets 128, 129, 130 and 138; it shares

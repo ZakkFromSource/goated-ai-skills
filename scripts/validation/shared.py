@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import os
 import re
 from dataclasses import dataclass
@@ -109,6 +110,62 @@ def iter_files(repo: Path) -> list[Path]:
                 continue
             paths.append(path)
     return sorted(paths, key=lambda item: item.relative_to(repo).as_posix().lower())
+
+
+# Files an operating system, editor or interpreter drops into a skill's
+# support folder. They are never support files, so no registry entry lists
+# them and no check reports them.
+_IGNORED_SUPPORT_NAMES = {"Thumbs.db", "desktop.ini", "__pycache__"}
+
+
+def support_files(folder: Path) -> set[str]:
+    """The files under a skill's support folder, such as `references/` or
+    `scripts/`, as paths relative to it; empty when it does not exist.
+    Hidden files and folders, and interpreter caches, are left out."""
+
+    if not folder.is_dir():
+        return set()
+    return {
+        path.relative_to(folder).as_posix()
+        for path in folder.rglob("*")
+        if path.is_file()
+        and not any(
+            part.startswith(".") or part in _IGNORED_SUPPORT_NAMES
+            for part in path.relative_to(folder).parts
+        )
+    }
+
+
+def imported_modules(tree: ast.AST) -> list[tuple[str, int]]:
+    """The top-level name and line of each module a parsed Python file
+    imports by an absolute `import` or `from` statement, or by a run-time
+    call naming it as a literal, such as `importlib.import_module("x")`."""
+
+    found: list[tuple[str, int]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names = [node.module]
+        elif (name := _imported_by_name(node)) is not None:
+            names = [name]
+        else:
+            continue
+        found.extend((name.split(".", 1)[0], node.lineno) for name in names)
+    return found
+
+
+def _imported_by_name(node: ast.AST) -> str | None:
+    """The module a run-time import call names with a literal, such as
+    `importlib.import_module("x")` or `__import__("x")`, else None."""
+
+    if not (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)):
+        return None
+    func = node.func
+    calls = ((isinstance(func, ast.Name) and func.id in ("__import__", "import_module"))
+             or (isinstance(func, ast.Attribute) and func.attr == "import_module"))
+    return node.args[0].value if calls else None
 
 
 def iter_public_text_files(repo: Path) -> list[Path]:

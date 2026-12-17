@@ -110,6 +110,51 @@ unknown, an advisory entry has no reason, `SKILL.md` links a reference the
 registry lacks, or the registry declares one `SKILL.md` never links. Installed
 skills never read the registry.
 
+### Script Steps
+
+A script step is a skill step where a tool does the work and the agent runs
+it and reads the result; a judgment step needs the agent's reasoning
+([ADR 0006](../docs/adr/0006-deterministic-hybrid-and-judgment-skills.md)).
+Each skill's registry entry has a `kind`: `deterministic` (all script
+steps), `hybrid` (a script core with judgment steps around it), or
+`judgment` (no script steps). A skill with script steps lists every file
+under its `scripts/` folder in its `scripts` list, each with its `path`
+(relative to the skill folder), its `tier`, whether it `writes`, and its
+`golden` folder. When writing a script step:
+
+- Mark it in the `SKILL.md` workflow with its written fallback, the steps to
+  follow when the script cannot run. The result says when the fallback was
+  used and why.
+- Give the script a help text, plain-text or JSON output, and exit codes: 0
+  for success, 1 for a finding, 2 for misuse.
+- Keep its output stable on every machine: sorted where order carries no
+  meaning, relative paths, no timestamps or machine-specific values, UTF-8
+  with LF line endings.
+- Make a writing script a dry run by default. It writes only with an
+  explicit flag, only inside the project, under the project's covering
+  consent, and is safe to rerun on its own output. Existing approval rules
+  for destructive or external actions still apply.
+- Keep a `goated`-tier script, a GOATED-owned helper, to Python's standard
+  library and modules beside it, on the Python version this repo's tooling
+  requires. A `toolchain`-tier script drives the target project's own tool or
+  a language-agnostic syntax-tree tool, names that tool in its entry
+  (`tool`), and sets `ci: false` when the tool cannot run in CI. Tool names in
+  skill text are examples, never requirements.
+
+Golden cases live outside skill folders, under
+`stack/fixtures/scripts/<skill>/<script>/`, one folder per case: `case.yaml`
+(`args`, an optional `exit`, and `dry_run: true` on a dry-run case), an
+optional `input/` folder the script runs in (Git keeps no empty folder, so
+any folder a case needs holds a placeholder file), `expected.txt` for its exact
+output, and an optional `expected-tree/` for the files after a writing run.
+`scripts/validation/golden.py` owns the format. The unit tests run every
+case; an expected output changes only through
+`uv run python scripts/update_golden.py <skill>`, and reviews read the golden
+diff. The validator fails a listed script that is missing, a file under
+`scripts/` that is not listed, a script with no golden cases, a kind that
+does not match the list, a `goated`-tier script importing outside the
+standard library, and a writing script with no dry-run case.
+
 ## Discipline Contract
 
 Discipline-heavy skills should include concrete stop rules, proof gates, rationalization counters or tables, red flags, or anti-pattern references when generic reminders would be easy to rationalize away.
