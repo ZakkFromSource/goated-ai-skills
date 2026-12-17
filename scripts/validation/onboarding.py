@@ -21,6 +21,9 @@ REQUIRED_CLARIFICATION_FIXTURE_IDENTIFIERS = {
     "large-architecture-deep-dive",
     "prototype-needed",
     "prototype-not-needed",
+    "candidate-problems-ambiguous",
+    "candidate-problems-near-miss",
+    "vague-reply-not-a-yes",
 }
 ONBOARDING_PROFILES = {"lightweight", "standard", "full"}
 ONBOARDING_ARTIFACT_ACTIONS = {"create", "refresh", "preserve"}

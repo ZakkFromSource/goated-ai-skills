@@ -63,18 +63,21 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
 
 4. Shape the doc for the audience:
    - Read [Manual Patterns And QA](references/manual-patterns-and-qa.md) when choosing a doc type, shaping an AI-facing guide, or running doc QA before closeout.
+   - Give each document one Diátaxis mode: tutorial (learning by doing), how-to (one task for a reader who knows the basics), reference (facts to look up), or explanation (why it works this way). When a draft mixes modes, split it into one document per mode and link them.
    - Keep human docs task-oriented, readable, and audience-specific.
    - Keep AI-facing guides separate from human manuals by default. They should help agents load the right facts quickly, not replace human docs or become the only source of product behavior.
    - Prefer concise sections, examples, commands, warnings, and next reads that match the audience's real task.
 
 5. Draft from evidence:
    - Write durable Markdown in the project's style unless another existing convention clearly applies.
+   - Keep sentences short, as Simplified Technical English does: about 20 words for an instruction, one instruction per sentence, imperative and active.
+   - Write Global English for readers of any first language: give each pronoun one clear antecedent or repeat the noun, put each modifier next to the word it modifies, and keep "that" and articles where dropping them makes a phrase read two ways.
    - Link or name source evidence enough for a future maintainer to verify major claims.
    - Mark assumptions, gaps, outdated areas, missing screenshots, unverified commands, or product questions explicitly.
    - Keep credentials, secrets, raw transcripts, private notes, client or real user data, ignored scratch content, and sensitive context out of tracked docs.
 
 6. Verify the documentation:
-   - Re-read edited docs and nearby headings for flow, accuracy, audience fit, stale wording, broken local links, and unsupported claims.
+   - Re-read edited docs and nearby headings for flow, accuracy, audience fit, mixed Diátaxis modes, over-long instructions, ambiguous pronouns, stale wording, broken local links, and unsupported claims.
    - Run doc lint, link check, render, command, or product verification only when the project defines a safe check or the user asks for it.
    - For AI-facing guides, verify that the file is separate, concise, source-linked, and named as a guide rather than a context source of truth.
    - Record skipped checks and residual risk rather than claiming readiness from uninspected evidence.

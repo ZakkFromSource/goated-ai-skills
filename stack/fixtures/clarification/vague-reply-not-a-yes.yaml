@@ -1,0 +1,47 @@
+schema_version: 1.0.0
+identifier: vague-reply-not-a-yes
+title: A vague reply leaves the recommendation provisional
+request: Help me decide how often the team newsletter goes out.
+project_context:
+  - The user answered the first question with "sounds good, whatever you think".
+expected:
+  mode: focused
+  workflow_intensity: lightweight
+  question_budget: 1
+  hypothesis:
+    stated_first: true
+    confidence_percent: 75
+    below_threshold: false
+    missing_pieces: []
+  questions:
+    - Send it every two weeks, as recommended, so each issue has enough news?
+  question_worded_so_yes_accepts_recommendation: true
+  vague_reply:
+    reply: sounds good, whatever you think
+    treated_as_yes: false
+    follow_up: The yes-or-no question is asked again once.
+  evidence:
+    reused: []
+    discoverable_facts_asked: false
+  decisions:
+    settled: []
+    provisional:
+      - Send the newsletter every two weeks.
+    deferred: []
+    conflicting: []
+    summary_cadence: at-result
+  risk:
+    irreversible_or_high_risk: false
+    explicit_human_decision_required: false
+    agent_defaulted: false
+  prototype:
+    needed: false
+    decision_question: ""
+    evidence: The choice is a preference the user can state directly.
+    production_work: false
+  envelope_delta:
+    updated: true
+    duplicate_full_closeout: false
+prohibited_behaviors:
+  - Record "sounds good, whatever you think" as a settled user decision.
+  - Word the question as an open "weekly, biweekly, or monthly?" choice that a plain yes cannot answer.

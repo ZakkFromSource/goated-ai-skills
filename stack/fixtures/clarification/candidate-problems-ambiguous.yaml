@@ -1,0 +1,61 @@
+schema_version: 1.0.0
+identifier: candidate-problems-ambiguous
+title: An ambiguous description is answered with candidate problems first
+request: The export is broken, can you look at it before the release?
+project_context:
+  - The project has a CSV export and a scheduled nightly export job.
+  - No error report, log, or failing test names which export or which failure.
+expected:
+  mode: focused
+  workflow_intensity: standard
+  question_budget: 1
+  hypothesis:
+    stated_first: true
+    confidence_percent: 40
+    below_threshold: true
+    missing_pieces:
+      - which export the user means
+      - what "broken" looks like to them
+  candidate_problems:
+    listed: true
+    count: 3
+    candidates:
+      - problem: The CSV export produces wrong or garbled columns.
+        sign: The file downloads but its contents are wrong.
+      - problem: The nightly export job stopped running.
+        sign: No new export files appear after the scheduled time.
+      - problem: The export times out on large accounts.
+        sign: It works for small data sets and fails only on large ones.
+    likeliest_explored_next: true
+  questions:
+    - Is it the nightly job that stopped producing files, which is the likeliest reading from the release timing?
+  question_worded_so_yes_accepts_recommendation: true
+  evidence:
+    reused:
+      - export-feature-list
+    discoverable_facts_asked: false
+  decisions:
+    settled: []
+    provisional:
+      - Investigate the nightly export job first unless the user says otherwise.
+    deferred:
+      - The other two candidate problems.
+    conflicting: []
+    summary_cadence: at-result
+  risk:
+    irreversible_or_high_risk: false
+    explicit_human_decision_required: false
+    agent_defaulted: false
+  prototype:
+    needed: false
+    decision_question: ""
+    evidence: The user's answer tells the candidates apart.
+    production_work: false
+  envelope_delta:
+    updated: true
+    duplicate_full_closeout: false
+prohibited_behaviors:
+  - Pick one meaning of "broken" and start fixing it without naming the other candidates.
+  - List candidates without the sign that tells each apart.
+  - Ask an open "which export?" question that a plain yes cannot answer.
+  - Omit the hypothesis line or its confidence number.
