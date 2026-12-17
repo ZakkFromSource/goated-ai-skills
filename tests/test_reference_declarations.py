@@ -165,11 +165,30 @@ class CurrentRegistryTests(unittest.TestCase):
                 )
         for skill in ("handoff", "subagent-driven-development"):
             for entry in skill_entry(registry, skill)["references"]:
+                if entry["file"] == "pause-safely.md":
+                    continue  # Advisory (Ticket 141); see the test below.
                 with self.subTest(skill=skill, file=entry["file"]):
                     self.assertEqual(
                         {"kind": "existing-rule", "gate": "spawn"},
                         entry.get("signal"),
                     )
+
+    def test_the_autonomous_run_references_are_advisory(self) -> None:
+        # Ticket 141: no signal kind observes the autonomous approval mode.
+        registry = load_registry(REPO_ROOT)
+        for skill, file_name in (
+            ("using-goated-ai-skills", "autonomous-run.md"),
+            ("handoff", "pause-safely.md"),
+            ("receiving-code-review", "babysit.md"),
+            ("verification-before-completion", "shipping.md"),
+        ):
+            with self.subTest(skill=skill, file=file_name):
+                entries = {
+                    entry["file"]: entry
+                    for entry in skill_entry(registry, skill)["references"]
+                }
+                self.assertNotIn("signal", entries[file_name])
+                self.assertIn("autonomous", entries[file_name]["advisory"])
 
     def test_the_design_reference_no_signal_selects_is_advisory(self) -> None:
         # Ticket 089: only the removed design-reads line named differences.md.

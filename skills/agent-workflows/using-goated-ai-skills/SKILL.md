@@ -114,6 +114,10 @@ Fallback: Without the shared policy or registry, use the rules in this file.
      pushes its own unprotected branches after a secret and privacy check, and
      opens pull requests; other external actions need a project grant.
      Harness approval rules still apply.
+   - Only in `autonomous` mode, read [Autonomous Run](references/autonomous-run.md)
+     for unattended work; it points to the pause, babysit, and shipping
+     references that `handoff`, `receiving-code-review`, and
+     `verification-before-completion` own.
    - Reuse consent while its scope and reach cover the work; a material change
      to either needs a fresh decision first.
    - Skills add no approval gates to covered actions. A necessary pause cites
