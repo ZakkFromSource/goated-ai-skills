@@ -78,7 +78,7 @@ Use this profile with `docs/agents/context-matrix.md` to apply GOATED AI Skills 
 | Manifest/config discovery with `rg --files -g ...` | Check whether build, test, lint, format, or CI entrypoints exist. | review-enforced | Root `pyproject.toml`, `uv.lock`, `.github/workflows/validate.yml`, and `tests/` support local and CI validation; no formatter or linter config is present. |
 | `uv run python -m unittest discover -s tests -v` | Exercise registry, canonical-reference, focused-fixture, end-to-end fixture, and V1/V2 context-comparison behavior. | tooling-enforced | Added by Ticket 001 and extended through Tickets 012, 014, 018, and 019. |
 | `uv run python scripts/validate_skills.py` | Validate implemented skills, links, canonical references, registry and aliases, signals, focused and end-to-end fixture contracts, public-boundary checks, word budgets, and report-only drift. | tooling-enforced | Extended by Tickets 001-012, 014, 018, and 019; uses `pyyaml` and `jsonschema` through `uv`. |
-| `uv run python scripts/compare_v1_v2_context.py` | Compare four representative V2 route-specific instruction sets with the preserved `v1-baseline` tag and report shared-policy cost separately. | tooling-enforced | Ticket 012 release-conformance proof. |
+| `uv run python scripts/compare_v1_v2_context.py` | Compare four representative V2 route-specific instruction sets with the preserved `v1-baseline` tag, leaving the router out of both sides; report shared-policy cost separately and hold the router to its 1,600-word cap (ADR 0008). | tooling-enforced | Ticket 012 release-conformance proof. |
 | Manual markdown review | Validate docs-only changes while no automated docs tooling exists. | review-enforced | Current practical default. |
 
 ## Enforcement Levels

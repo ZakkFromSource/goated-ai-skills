@@ -51,6 +51,9 @@ Method:
   1,190-word shared policy is reported separately so its cost is visible.
 - A route is materially smaller when route-specific text is at least 10% below
   its V1 equivalent.
+- Since 2026-12-17, the router is measured apart: see
+  [Router Measured Apart](#router-measured-apart-2026-12-17) below. The table
+  here keeps the method used at acceptance.
 
 | Scenario | V1 route words | V2 route words | Reduction | V2 + shared policy |
 | --- | ---: | ---: | ---: | ---: |
@@ -162,3 +165,25 @@ The post-refinement suite contains 87 passing tests. The validator still
 accepts all 34 skills and 78 fixtures, the shared policy remains within its
 800-1,200-word target, and all representative V2 routes retain at least a 10%
 route-specific reduction from V1.
+
+## Router Measured Apart (2026-12-17)
+
+By 2026-12-17 the product-idea route's margin had fallen to 10.0%, one word
+above the target. The router, which loads on every route, had grown from
+1,266 to 1,425 words. Three fixtures counted it on the V2 side only; the
+V1 router (1,541 words) was counted on the onboarding route alone.
+
+Under [ADR 0008](adr/0008-router-measured-apart-with-a-word-cap.md),
+`scripts/compare_v1_v2_context.py` leaves the router out of both sides of
+every route and holds the router file to an enforced 1,600-word cap. The 10%
+route target and the four routes are unchanged. Results on 2026-12-17:
+
+| Scenario | V1 route words | V2 route words | Reduction | V2 + router + shared policy |
+| --- | ---: | ---: | ---: | ---: |
+| Bug report to root-cause fix | 12,691 | 5,209 | 59.0% | 8,036 |
+| Existing codebase to proportional onboarding | 5,846 | 4,755 | 18.7% | 7,582 |
+| Feature brief to verified change | 15,611 | 7,339 | 53.0% | 10,166 |
+| Product idea to vertical slice | 6,845 | 4,734 | 30.8% | 7,561 |
+
+Router: 1,425 of 1,600 words. Shared policy: 1,402 words, reported
+separately as before.
