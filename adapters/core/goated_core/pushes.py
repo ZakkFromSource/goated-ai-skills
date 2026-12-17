@@ -32,19 +32,26 @@ FALLBACK_REMOTE = "origin"
 HEADS = "refs/heads/"
 REMOTES = "refs/remotes/"
 REFS_FORMAT = "%(refname)%00%(HEAD)%00%(symref)%00%(push:remotename)%00%(push:remoteref)"
+# The settings that change what a push with no refspec sends, and each
+# remote's URL, so a push to a URL is judged as that remote.
+CONFIG_PATTERN = r"^(push\.default|remote\..*\.(push|mirror|url))$"
+MATCHING = ":"  # git's "matching" refspec: every branch both sides have.
+TRUE_WORDS = frozenset({"true", "yes", "on", "1", ""})
 
 Git = Callable[[list[str]], "str | None"]
 
 
 class Refs(NamedTuple):
-    """What the checkout's local refs say: every ref name, the checked-out
-    branch (None when detached), each remote-tracking `HEAD`'s target, and
-    where each local branch pushes, as (remote, branch)."""
+    """What the checkout says: every ref name, the checked-out branch (None
+    when detached), each remote-tracking `HEAD`'s target, where each local
+    branch pushes, as (remote, branch), and the push settings
+    (`CONFIG_PATTERN`) from every config scope, each key's values in order."""
 
     names: frozenset[str]
     current: str | None
     heads: dict[str, str]
     push_to: dict[str, tuple[str, str]]
+    config: dict[str, list[str]]
 
     def tracks(self, remote: str, branch: str) -> bool:
         return f"{REMOTES}{remote}/{branch}" in self.names
@@ -56,7 +63,10 @@ class Refs(NamedTuple):
 
 
 def read_refs(git: Git) -> Refs | None:
-    """The checkout's refs, by one `git for-each-ref`; None when git cannot say."""
+    """The checkout's refs and push settings, by `git for-each-ref` and one
+    `git config --get-regexp`; None when git cannot read the refs. Settings
+    git cannot list count as none, since git also exits non-zero when no
+    setting matches."""
 
     output = git(["for-each-ref", f"--format={REFS_FORMAT}", "refs/heads", "refs/remotes"])
     if output is None:
@@ -75,7 +85,32 @@ def read_refs(git: Git) -> Refs | None:
             current = branch if mark == "*" else current
             if push_remote and push_ref.startswith(HEADS):
                 push_to[branch] = (push_remote, push_ref[len(HEADS):])
-    return Refs(frozenset(names), current, heads, push_to)
+    config: dict[str, list[str]] = {}
+    for entry in (git(["config", "-z", "--get-regexp", CONFIG_PATTERN]) or "").split("\0"):
+        key, _, value = entry.partition("\n")
+        if key:
+            config.setdefault(_config_key(key), []).append(value)
+    return Refs(frozenset(names), current, heads, push_to, config)
+
+
+def _config_key(key: str) -> str:
+    """`key` as git compares it: section and name in any case, a subsection
+    (a remote's name) exactly."""
+
+    section, _, rest = key.partition(".")
+    subsection, dot, name = rest.rpartition(".")
+    return f"{section.lower()}.{subsection}{dot}{name.lower()}" if dot else \
+        f"{section.lower()}.{rest.lower()}"
+
+
+def _settings(push: shell.Push, refs: Refs | None) -> dict[str, list[str | None]]:
+    """The push settings in force: the checkout's, then the command line's,
+    which git reads last, so its value of a key wins."""
+
+    settings: dict[str, list[str | None]] = {k: list(v) for k, v in (refs.config if refs else {}).items()}
+    for key, value in push.config:
+        settings.setdefault(_config_key(key), []).append(value)
+    return settings
 
 
 class Target(NamedTuple):
@@ -88,32 +123,57 @@ class Target(NamedTuple):
 
 
 def targets(push: shell.Push, refs: Refs | None) -> list[Target]:
-    """The branches `push` changes, as git would read its refspecs."""
+    """The branches `push` changes, as git would read its refspecs and, for
+    a push with none, the push settings (`_settings`): a remote's `mirror`
+    or `push` refspecs, else `push.default`. A setting whose value the
+    command hides (`--config-env`) is read as the widest, `matching`."""
 
+    settings = _settings(push, refs)
     current = refs.current if refs else None
     pushed = refs.push_to.get(current) if refs and current else None  # (remote, branch)
     remote = push.remote or (pushed[0] if pushed else FALLBACK_REMOTE)
+    # A URL a configured remote fetches from is judged as that remote, whose refs say what it has.
+    remote = next((key[len("remote."):-len(".url")] for key, urls in settings.items()
+                   if key.startswith("remote.") and key.endswith(".url") and remote in urls),
+                  remote)
     locals_ = sorted(n[len(HEADS):] for n in (refs.names if refs else ()) if n.startswith(HEADS))
-    if push.every:
-        found = [Target(remote, branch, push.force) for branch in locals_]
-        if push.force and refs:  # A mirror also deletes what the remote has and the checkout lacks.
+    mirrors = settings.get(f"remote.{remote}.mirror")
+    mirror = bool(mirrors) and not push.refspecs and (
+        mirrors[-1] is None or mirrors[-1].lower() in TRUE_WORDS)
+    if push.every or mirror:
+        force = push.force or mirror
+        found = [Target(remote, branch, force) for branch in locals_]
+        if force and refs:  # A mirror also deletes what the remote has and the checkout lacks.
             prefix = f"{REMOTES}{remote}/"
             found += [Target(remote, n[len(prefix):], True) for n in sorted(refs.names)
                       if n.startswith(prefix) and n != f"{prefix}HEAD"]
-        return found or [Target(remote, None, push.force)]
-    if not push.refspecs:
-        branch = pushed[1] if pushed and pushed[0] == remote else current
-        return [Target(remote, branch, push.force)]
+        return found or [Target(remote, None, force)]
+    refspecs = push.refspecs or [MATCHING if s is None else s
+                                 for s in settings.get(f"remote.{remote}.push", []) if s != ""]
+    if not refspecs:
+        default = (settings.get("push.default") or [""])[-1]
+        if default is None or default.lower() == "matching":
+            refspecs = [MATCHING]
+        elif default.lower() == "nothing":
+            return []
+        else:
+            branch = pushed[1] if pushed and pushed[0] == remote else current
+            return [Target(remote, branch, push.force)]
     found = []
-    for spec in push.refspecs:
+    for spec in refspecs:
         forced = push.force or push.delete or spec.startswith("+")
         source, colon, destination = spec.lstrip("+").partition(":")
+        if colon and not source and not destination:
+            # Matching: each local branch the remote also has, as far as its refs show.
+            found += [Target(remote, branch, forced) for branch in locals_
+                      if refs.tracks(remote, branch)] if refs else [Target(remote, None, forced)]
+            continue
         if colon and not source:
             forced = True  # `:branch` deletes it.
         name = destination if colon else source
         if name in ("HEAD", "@"):
             name = current
-        if name is None:
+        if not name:
             found.append(Target(remote, None, forced))
             continue
         if "*" in name:

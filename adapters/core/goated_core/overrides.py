@@ -43,6 +43,33 @@ PUSH_RE = re.compile(
     r"(?P<branch>[A-Za-z0-9][\w./-]*?)|[`\"']?(?P<main>main))[`\"']?(?=[.,;:!?)]*(?:\s|$))",
     re.IGNORECASE,
 )
+# A push phrase clears a hard limit, so only a plain request counts (Ticket
+# 140 review). These spans are text the person shows, not asks: fenced code
+# (an unclosed fence runs to the end), blockquote lines, and quoted spans
+# that hold the word "push" (a backticked branch name alone stays).
+PUSH_SHOWN_RES = (
+    re.compile(r"```.*?(?:```|\Z)", re.DOTALL),
+    re.compile(r"^[ \t]*>.*$", re.MULTILINE),
+)
+QUOTED_SPAN_RE = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”|`[^`\n]*`|(?<!\w)'[^'\n]*'(?!\w)")
+# A sentence ends at a full stop, "!" or "?" before a space or the end, or
+# at a line break; a clause also at a comma, semicolon or colon.
+SENTENCE_END_RE = re.compile(r"[.!?](?=\s|$)|\n")
+SENTENCE_STARTS = ".!?\n"
+CLAUSE_STARTS = SENTENCE_STARTS + ",;:"
+# Anywhere earlier in its sentence, any of these makes a push phrase no
+# request: "do NOT, under any circumstances, push to main", or a log's
+# "failed to push to main".
+PUSH_NEGATION_RE = re.compile(
+    r"\b(?:don[’']?t|do\s+not|does\s+not|doesn[’']?t|never|no\s+need|not|"
+    r"mustn[’']?t|shouldn[’']?t|can[’']?t|cannot|won[’']?t|avoid|"
+    r"failed|unable|couldn[’']?t|could\s+not|rejected|refused|error)\b",
+    re.IGNORECASE,
+)
+# Earlier in its clause, any of these makes it a condition or a time, not a
+# request: "Before you push to main, run the tests".
+PUSH_CONDITION_RE = re.compile(
+    r"\b(?:before|after|until|till|without|unless|if|when|whether|once)\b", re.IGNORECASE)
 FENCED_RE = re.compile(r"\n?[ \t]*```[^\n]*\n(.*?)\n[ \t]*```", re.DOTALL)
 QUOTED_RES = (
     re.compile(r'"([^"\n]+)"'),
@@ -102,15 +129,9 @@ def parse_overrides(prompt: str, known_skills: frozenset[str] = GOATED_SKILLS) -
     if message is not None:
         # The phrase names the override; the message text stays out of the record.
         phrases.append("commit message")
-    pushes = []
-    for match in PUSH_RE.finditer(text):
-        if _negated(text, match.start()):
-            continue
-        push = {"branch": match.group("branch") or match.group("main"),
-                "force": bool(match.group("force"))}
-        if push not in pushes:
-            pushes.append(push)
-            phrases.append(match.group(0).replace("`", ""))
+    pushes = _push_requests(text)
+    phrases += [phrase for _, phrase in pushes]
+    pushes = [push for push, _ in pushes]
     return {
         "routing": bool(routing),
         "skills": skills,
@@ -118,6 +139,35 @@ def parse_overrides(prompt: str, known_skills: frozenset[str] = GOATED_SKILLS) -
         "pushes": pushes,
         "phrases": phrases,
     }
+
+
+def _push_requests(text: str) -> list[tuple[dict, str]]:
+    """Each push phrase (`PUSH_RE`) the person plainly asks for, once, with
+    its text: not in a span they only show (`PUSH_SHOWN_RES`, a quoted span
+    holding "push"), not in a sentence that ends with "?", not after a
+    negation earlier in its sentence (`PUSH_NEGATION_RE`), and not after a
+    condition word earlier in its clause (`PUSH_CONDITION_RE`)."""
+
+    masked = text
+    blank = lambda match: " " * len(match.group(0))
+    for shown in PUSH_SHOWN_RES:
+        masked = shown.sub(blank, masked)
+    masked = QUOTED_SPAN_RE.sub(
+        lambda m: blank(m) if "push" in m.group(0).lower() else m.group(0), masked)
+    found: list[tuple[dict, str]] = []
+    for match in PUSH_RE.finditer(masked):
+        start = match.start()
+        sentence = masked[max(masked.rfind(c, 0, start) for c in SENTENCE_STARTS) + 1:start]
+        clause = masked[max(masked.rfind(c, 0, start) for c in CLAUSE_STARTS) + 1:start]
+        end = SENTENCE_END_RE.search(masked, match.end())
+        if ((end and end.group(0) == "?") or PUSH_NEGATION_RE.search(sentence)
+                or PUSH_CONDITION_RE.search(clause)):
+            continue
+        push = {"branch": match.group("branch") or match.group("main"),
+                "force": bool(match.group("force"))}
+        if push not in [p for p, _ in found]:
+            found.append((push, match.group(0).replace("`", "")))
+    return found
 
 
 def _commit_message(text: str) -> str | None:

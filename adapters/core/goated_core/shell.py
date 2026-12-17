@@ -239,17 +239,21 @@ class Push:
     words after it, as written; `force` says it forces every refspec
     (`--force`, `-f`, `--force-with-lease`, `--mirror`); `delete` says it
     deletes each branch it names (`--delete`, `-d`); `every` says it pushes
-    every local branch (`--all`, `--branches`, `--mirror`)."""
+    every local branch (`--all`, `--branches`, `--mirror`). `config` holds
+    each setting the command line gives git before the verb, in order, as
+    (key as written, value): `-c key=value`, `-c key` (value "true"), or
+    `--config-env=key=VAR` (value None, since the variable is not read)."""
 
-    __slots__ = ("remote", "refspecs", "force", "delete", "every")
+    __slots__ = ("remote", "refspecs", "force", "delete", "every", "config")
 
     def __init__(self, remote: str | None, refspecs: list[str], force: bool, delete: bool,
-                 every: bool) -> None:
+                 every: bool, config: list[tuple[str, str | None]] = ()) -> None:
         self.remote = remote
         self.refspecs = refspecs
         self.force = force
         self.delete = delete
         self.every = every
+        self.config = list(config)
 
 
 class ShellCommand:
@@ -569,6 +573,7 @@ def _add_segment(result: ShellCommand, segment: "_Segment", directory: str | Non
         if sub == "push":
             push = _git_push(rest)
             if push is not None:
+                push.config = _git_config_options(args)
                 result.pushes.append(push)
         if _git_prints_changes(sub, rest):
             prints = True
@@ -1722,6 +1727,22 @@ def _git_subcommand(args: list[str]) -> tuple[str, list[str]]:
 GIT_PUSH_VALUE_OPTIONS = frozenset({"--repo", "--push-option", "--receive-pack", "--exec"})
 GIT_PUSH_FORCE_OPTIONS = frozenset({"--force", "--force-with-lease", "--mirror"})
 GIT_PUSH_EVERY_OPTIONS = frozenset({"--all", "--branches", "--mirror"})
+
+
+def _git_config_options(args: list[str]) -> list[tuple[str, str | None]]:
+    """The settings `git <args>` gives on its command line before the verb
+    (see `Push.config`)."""
+
+    found, index = [], 0
+    while index < len(args) and args[index].startswith("-"):
+        word = args[index]
+        if word == "-c" and index + 1 < len(args):
+            key, equals, value = args[index + 1].partition("=")
+            found.append((key, value if equals else "true"))
+        elif word.startswith("--config-env="):
+            found.append((word.removeprefix("--config-env=").partition("=")[0], None))
+        index += 2 if word in GIT_GLOBAL_WITH_VALUE else 1
+    return found
 
 
 def _git_push(rest: list[str]) -> Push | None:

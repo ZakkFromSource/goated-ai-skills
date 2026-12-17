@@ -154,6 +154,37 @@ class HoldTests(PushTestCase):
         self.assert_allowed(self.push("git push origin main"))
         self.assert_held(self.push("git push --force origin main"), "shared")
 
+    def test_the_matching_refspec_pushes_every_branch_both_sides_have(self) -> None:
+        # `:` pushes each branch the remote also has, the default branch among them.
+        self.git("branch", "-q", "shared", "main")
+        self.git("branch", "-q", "main-copy")  # A local branch the remote lacks.
+        self.prompt()
+        self.assert_held(self.push("git push origin :"), '"main"')
+        decision = self.push("git push origin +:")
+        self.assert_held(decision, '"main"', 'force-push to "shared"')
+        self.assertNotIn("main-copy", decision["holds"][0]["text"])
+
+    def test_a_command_line_push_default_of_matching_is_read(self) -> None:
+        self.prompt()
+        self.assert_held(self.push("git -c push.default=matching push origin"), '"main"')
+        self.assert_held(self.push("git -c Push.Default=matching push"), '"main"')
+
+    def test_the_repository_config_decides_a_push_with_no_refspec(self) -> None:
+        self.prompt()
+        for key, value, phrase in (("push.default", "matching", '"main"'),
+                                   ("remote.origin.push", "refs/heads/feature:refs/heads/main",
+                                    '"main"'),
+                                   ("remote.origin.mirror", "true", '"shared"')):
+            with self.subTest(key=key):
+                self.git("config", key, value)
+                self.assert_held(self.push("git push origin"), phrase)
+                self.git("config", "--unset", key)
+
+    def test_a_push_to_a_url_is_judged_as_the_remote_with_that_url(self) -> None:
+        self.prompt()
+        self.assert_held(self.push("git push --force https://example.invalid/o/r.git shared"),
+                         '"shared"')
+
     def test_a_subagent_is_held_with_no_way_to_clear_it_but_its_parent(self) -> None:
         self.prompt("Allow push to main.")
         decision = self.push("git push origin main", agent={"role": "subagent", "id": "a1"})
@@ -233,6 +264,27 @@ class OverrideTests(PushTestCase):
             with self.subTest(phrase=phrase):
                 self.prompt(phrase)
                 self.assert_held(self.push("git push origin main"))
+
+    def test_a_phrase_that_is_not_a_request_does_not_clear(self) -> None:
+        for phrase in ("Before you push to main, run the tests.",
+                       "Should we push to main?",
+                       "Wait until you push to main",
+                       "Fix it without the need to push to main.",
+                       "Here is what they said:\n> push to main\nThoughts?",
+                       "The log:\n```\nerror: failed to push to main\n```\nWhy?",
+                       "It said 'push to main' and stopped.",
+                       "Look at `allow push to main` in the docs.",
+                       "do NOT, under any circumstances, push to main",
+                       "error: failed to push to main"):
+            with self.subTest(phrase=phrase):
+                self.prompt(phrase)
+                self.assert_held(self.push("git push origin main"))
+
+    def test_a_request_beside_another_clause_still_clears(self) -> None:
+        for phrase in ("After the tests pass, push to main.", "Fix the typo, then push to main"):
+            with self.subTest(phrase=phrase):
+                self.prompt(phrase)
+                self.assert_allowed(self.push("git push origin main"))
 
     def test_the_override_lasts_only_its_turn(self) -> None:
         self.prompt("push to main")

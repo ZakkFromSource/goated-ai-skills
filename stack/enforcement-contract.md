@@ -407,6 +407,17 @@ override.
 | `push to <branch>`, `allow push to <branch>` | Stands down the `hard-limit` hold for a push to `<branch>` that forces no shared branch. `<branch>` may be backticked or quoted, and `main` also names the remote's default branch, whatever its name; `push main` says the same without the "to" (spec R6, D16) |
 | `force-push to <branch>`, `allow force-push to <branch>` (also `force push`) | Stands down the `hard-limit` hold for any push to `<branch>`, a force-push to a shared branch included |
 
+A push phrase lifts a hard limit, so it counts only as a plain request, a
+stricter reading than the other phrases get (Ticket 140 review). It does
+not count inside fenced code, a blockquote line, or a quoted span (`"…"`,
+`'…'`, `` `…` ``) that holds the word "push" (a backticked branch name
+alone is fine); in a sentence ending with `?`; after a negation anywhere
+earlier in its sentence ("do NOT, under any circumstances, push to main",
+or a log's "failed to push to main"); or after a condition word earlier in
+its clause (before, after, until, without, unless, if, when, whether,
+once), so "Before you push to main, run the tests" asks nothing, while
+"After the tests pass, push to main" does.
+
 A recorded override brings an `override_recorded` notice.
 
 ## Prompts, Turns, And Tasks
@@ -937,27 +948,41 @@ with `+`, it deletes (`--delete`, `-d`, or `:<branch>`), since a deletion
 discards the remote's commits too. The branch a refspec changes is its
 destination, after the colon, or else its source, `refs/heads/` removed;
 `HEAD` or `@` is the checked-out branch; a ref outside `refs/heads/`, such
-as a tag, is no branch. With no refspec it is the checked-out branch's
-push destination when that is on the same remote, else the checked-out
-branch. `--all`, `--branches`, `--mirror`, and a refspec with `*` change
+as a tag, is no branch. The matching refspec, `:` or `+:`, changes each
+local branch the remote is tracked with, the default branch usually among
+them. `--all`, `--branches`, `--mirror`, and a refspec with `*` change
 every local branch; a forced one (`--mirror`) also every branch the remote
 is tracked with, which a mirror may delete. With no remote named, the
-remote is the checked-out branch's push remote, else `origin`.
+remote is the checked-out branch's push remote, else `origin`; a remote
+given as a URL that a configured remote has (`remote.<name>.url`) is
+judged as that remote.
 
-**The checkout's refs** are read by one call, with the branch-size time
-limit (`SIZE_TIMEOUT_SECONDS`), in the session's working folder, never the
-network:
+**A push with no refspec** sends what git's settings say, so the gate reads
+them, the command line's `-c <key>=<value>` winning over the checkout's
+(user, global, and repository scopes alike): `remote.<remote>.mirror`
+true makes it a mirror; else `remote.<remote>.push` gives its refspecs;
+else `push.default` `matching` makes it the matching refspec and `nothing`
+pushes nothing; any other value, or none, pushes the checked-out branch to
+its push destination when that is on the same remote, else to the branch
+of its own name. A setting the command hides (`--config-env`) is read as
+the widest: a mirror, or matching.
+
+**The checkout's refs and settings** are read by two calls, sharing the
+branch-size time limit (`SIZE_TIMEOUT_SECONDS`), in the session's working
+folder, never the network:
 
 ```text
 git for-each-ref --format=%(refname)%00%(HEAD)%00%(symref)%00%(push:remotename)%00%(push:remoteref) refs/heads refs/remotes
+git config -z --get-regexp ^(push\.default|remote\..*\.(push|mirror|url))$
 ```
 
 - **Protected**: the remote's default branch, the branch
   `refs/remotes/<remote>/HEAD` points at, as a clone records it; without
-  that ref, `main` and `master` (`FALLBACK_DEFAULTS`). Branches a trust
-  config or the project names are not read yet: the trust config's schema
-  (Ticket 139) names none, and the core reads no file for them and takes
-  no event-model field.
+  that ref, `main` and `master` (`FALLBACK_DEFAULTS`). The trust config
+  (Ticket 139) has a `protected_branches` field, but the gate does not read
+  it yet, nor any branch a project names: the core reads no file for them
+  and takes no event-model field, so those branches stay advisory until a
+  follow-up ticket.
 - **Shared**: a branch with a remote-tracking ref
   (`refs/remotes/<remote>/<branch>`) that this session did not push first
   (D15). When the gate lets a push through whose branch has no such ref,
@@ -981,6 +1006,15 @@ A harness that sends pushes as calls other than shell commands, such as a
 forge's own push tool, gives the event model no push to judge: the gate
 holds nothing there, and its adapter documents that gap ([What An Adapter
 May Leave Out](#what-an-adapter-may-leave-out)).
+
+Known gaps, where the gate holds nothing: settings given through the
+environment (`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`) or a prefix
+assignment on the command, which the gate's own git call does not see; a
+git alias or a push
+inside `bash -c` or a script; a push to a URL no configured remote has,
+which has no remote-tracking refs, so only its `main` and `master` count
+as protected and nothing counts as shared; and a remote whose default
+branch is neither recorded nor `main` or `master`.
 
 ### Branch Size
 

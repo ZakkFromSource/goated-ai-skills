@@ -76,10 +76,19 @@ Leave Out says; the Claude Code adapter's README notes that a push by an MCP
 tool reaches it as a commit tool. The skill-usage mod names the new hold
 (`meaning.ts`) and its adapter text fixture carries it.
 
-Protected branches are the remote's default branch only. No source names
-others yet: Ticket 139's trust-config schema has no protected-branch field,
-and the core reads no file and takes no event-model field for one. Adding
-named branches is a follow-up once a source exists.
+The gate protects the remote's default branch only. Ticket 139's trust
+config has a `protected_branches` field, but the gate does not read it yet:
+the core reads no file and takes no event-model field for it. Branches the
+trust config or the project names stay advisory until a follow-up ticket
+gives the core a way to read them.
+
+Review changes (the maintainer's phased review): the matching refspec (`:`,
+`+:`) and pushes whose refspecs come from settings (`push.default`,
+`remote.<r>.push`, `remote.<r>.mirror`, from the checkout or the command
+line's `-c`) are judged; a push to a configured remote's URL is judged as
+that remote; and a push phrase counts only as a plain request, not in shown
+text, a question, after a negation in its sentence, or after a condition
+word in its clause.
 
 ## Blocked By
 
