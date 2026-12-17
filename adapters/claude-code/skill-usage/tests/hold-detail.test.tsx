@@ -220,7 +220,8 @@ test('the pane shows the three kinds apart where it showed holds not followed', 
     return { value: key in stored ? { value: stored[key], version: 1 } : { value: undefined, version: 0 } }
   })
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /skill load/ }))?.text).toBe('0 skill loads · hooks: 0 followed · 1 overridden · 1 new prompt · 1 unanswered')
+  // Each hold's row in the Hooks table names its kind (Ticket 127 moved the counts off the line under the picture).
+  for (const kind of ['1 overridden', '1 new prompt', '1 unanswered']) expect(await ui.find({ type: 'Text', text: ` · ${kind}` })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^design hold →/ }))?.text).toBe('design hold → software-design-principles overridden by you')
   expect((await ui.find({ type: 'Text', text: /^security hold →/ }))?.text).toBe('security hold → code-security-review ended by a new prompt')
   expect((await ui.find({ type: 'Text', text: /^commit hold →/ }))?.text).toBe('commit hold → commit-message unanswered')

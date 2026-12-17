@@ -146,10 +146,14 @@ function eventsOf(e: Entry): UsageEvent[] {
  * itself and stores them already.
  */
 export function loggedTotal(sessions: readonly LoggedSession[]): AllTime | null {
-  return sessions
+  const total = sessions
     .filter(s => s.adapter !== OWN_ADAPTER)
-    .reduce<AllTime | null>((total, s) => {
+    .reduce<AllTime | null>((sumSoFar, s) => {
       const { timeline: _, ...summary } = summarize(s.events, true)
-      return addSession(total, { ...summary, ...(s.project ? { project: s.project } : {}) })
+      // Its last entry's time places it among the latest sessions on the All time strip.
+      return addSession(sumSoFar, { ...summary, ...(s.project ? { project: s.project } : {}) }, s.events.at(-1)?.t)
     }, null)
+  // The log carries no writing turns, so its holds would count as friction with no turn to divide them by: they add none.
+  if (total) for (const part of [total, ...Object.values(total.byProject ?? {})]) delete part.friction
+  return total
 }

@@ -149,8 +149,13 @@ export type Measures = {
   /** Session tool calls that ran, by tool, then whether each showed a card or started a session. */
   sideSessions?: Record<string, Counts<SideSessionKind>>
   writingTurns?: WritingTurns
-  /** Adapter holds, by kind; what became of them is in `nudges`, by gate. */
+  /** Adapter holds, by kind, each time one was shown; what became of them is in `nudges`, by gate. */
   holds?: Counts<HoldKind>
+  /**
+   * Of those holds, how many repeated a gate that had already held in the same turn, joining its row as `×N`; absent in
+   * summaries stored before repeats were counted, which then show no repeats figure.
+   */
+  repeats?: number
   /** Overrides you typed, by phrase. */
   overrides?: Record<string, number>
   subagents?: SubagentCounts
@@ -238,7 +243,20 @@ export type AllTime = {
   earlier?: EarlierHolds
   /** How many lines of the GOATED core's usage log were skipped as no entry, when any were; on the whole total only. */
   logSkipped?: number
+  /** Friction's counts from the sessions the mod stored itself; sessions read from the usage log, which carries no writing turns, add none. */
+  friction?: Friction
+  /** The latest sessions' loads split into free and forced, oldest first, for the All time strip (hooks/share.ts). */
+  recent?: RecentSession[]
 } & Measures
+
+/**
+ * Holds settled (one per gate and turn, as the rates count them) and the writing turns they fell in; and, from the
+ * summaries that kept them, repeats and those summaries' writing turns.
+ */
+export type Friction = { settled: number; turns: number; repeats?: number; repeatTurns?: number }
+
+/** One session for the All time strip: when it was stored, and its loads that were free (unprompted) and forced (after a hold). */
+export type RecentSession = { t: number; free: number; forced: number }
 
 /** What the mod kept of the GOATED core's usage log at session start: other adapters' totals, and lines skipped. */
 export type LoggedReading = { total: AllTime | null; skipped: number }
