@@ -114,11 +114,11 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
             "Architecture and implementation-planning fixture validation "
             "passed for 5 scenarios."
         ),
-        "Behavior-proof fixture validation passed for 15 scenarios.",
+        "Behavior-proof fixture validation passed for 16 scenarios.",
         "Merge-conflict fixture validation passed for 5 scenarios.",
         "Review-and-verification fixture validation passed for 7 scenarios.",
         "Output-and-communication fixture validation passed for 11 scenarios.",
-        "Knowledge-retrieval fixture validation passed for 6 scenarios.",
+        "Knowledge-retrieval fixture validation passed for 7 scenarios.",
         "Source-grounded-research fixture validation passed for 6 scenarios.",
         "Setup Scribe fixture validation passed for 8 scenarios.",
         "Wayfinding fixture validation passed for 10 scenarios.",

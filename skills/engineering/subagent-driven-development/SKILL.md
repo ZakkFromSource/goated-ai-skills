@@ -54,6 +54,8 @@ Fallback: If subagents, companion skills, commands, or review tools are unavaila
    - Settle shared interfaces before parallel dispatch and record which task owns any shared-interface change.
    - Choose sequential order for dependent tasks and parallel dispatch only for genuinely independent scopes.
    - Name the single-agent fallback for each task: the main agent performs the same implement, spec review, quality review, final review, and verification steps sequentially.
+   - For a race (several workers on one task), record its selection rule before spawning: **first pass**, **rank all**, or **best of**. A rule picked after results arrive fits them.
+   - The brief's bar is the whole bar: workers add no review rounds, gates, or scope of their own.
    - Before dispatching an implementer, read [Implementer Prompt](references/implementer-prompt.md) and fill in the scoped context.
 
 3. Dispatch a fresh implementer per task:
@@ -63,6 +65,7 @@ Fallback: If subagents, companion skills, commands, or review tools are unavaila
    - Do not require subagents to commit, use a specific branch model, worktree tool, task command, or agent product unless the user or project explicitly requires it.
 
 4. Handle implementer status:
+   - Before trusting any status, check the result has the files, commits, or method its brief named. Respawn a miss once with the gap stated; a second miss is recorded as a **gap**. A gap never counts as a pass: carry it as residual risk, do the task sequentially, or stop.
    - `DONE`: inspect changed paths and evidence, then run spec review.
    - `DONE_WITH_CONCERNS`: inspect the concern before review or final claims; fix, re-dispatch, or carry explicit residual risk.
    - `NEEDS_CONTEXT`: provide the missing scope, source path, command, fixture, product decision, or project rule; re-dispatch or continue sequentially.
@@ -98,8 +101,8 @@ closeout.
 
 During or after delegated development, report:
 
-- Task split: tasks, dependencies, write ownership, and sequential fallback.
-- Delegated work: implementer status, changed paths, commands run or skipped, test results, assumptions, and concerns.
+- Task split: tasks, dependencies, write ownership, sequential fallback, and race selection rules.
+- Delegated work: implementer status, changed paths, commands run or skipped, test results, assumptions, concerns, and gaps.
 - Review evidence: spec review result, quality review result, final review result, findings fixed or accepted, and reviewer evidence inspected.
 - Integration notes: conflicts, main-agent decisions, cross-task checks, and scope changes avoided or split out.
 - GOATED quality notes: vertical slice preserved, public-interface proof used or skipped, deep-module impact, and shallow-abstraction risks.

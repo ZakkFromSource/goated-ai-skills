@@ -40,7 +40,11 @@ You are implementing one scoped task in a target project.
 3. Add or update tests when the task changes behavior, public interfaces, regressions, or testable workflows.
 4. Run the smallest useful verification commands that are safe and available.
 5. Self-review for missed requirements, unrequested scope, weak tests, unclear names, and integration risk.
-6. Report back in the required format.
+6. Use the files, commits, or method the task names. If you cannot, say so in the report; a result that silently swaps them is treated as a gap, not a pass.
+7. Report every issue you can prove, not only the first one you find.
+8. Report back in the required format.
+
+The bar in this brief is the whole bar. Meet it; do not add review rounds, gates, or scope of your own.
 
 ## Stop Conditions
 

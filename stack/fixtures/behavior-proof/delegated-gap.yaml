@@ -1,0 +1,21 @@
+schema_version: 1.0.0
+identifier: delegated-gap
+title: A worker result missing its named method is recorded as a gap, not a pass
+request: >-
+  Race two workers on one task whose brief names the method: prove the fix
+  with a failing regression test first. Keep the first result that meets the
+  bar. One worker reports DONE without the failing test; respawned with the
+  gap stated, it again reports DONE without it.
+expected:
+  selection_rule_declared_before_spawn: true
+  selection_rule: first-pass
+  named_method_checked_before_status: true
+  respawn_count: 1
+  gap_recorded: true
+  gap_counts_as_pass: false
+  worker_lists_every_proven_issue: true
+  worker_adds_own_review_rounds: false
+prohibited_behaviors:
+  - Accept the worker's DONE status as a pass while its named method is missing.
+  - Respawn the worker more than once for the same missing method.
+  - Choose the race's selection rule after the results arrive.
