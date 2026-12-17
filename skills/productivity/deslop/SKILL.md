@@ -68,7 +68,7 @@ Fallback: Not needed; the rule table below and
 
    | Id | The tell | The fix |
    | --- | --- | --- |
-   | `stock-vocabulary` | Inflated stock words (delve, leverage, robust, seamless, crucial, landscape, tapestry) | The plain word, or the specific fact |
+   | `stock-vocabulary` | Inflated stock words (delve, leverage, robust, seamless, crucial, landscape, tapestry) | The plain word, or cut it when the sentence already gives the fact |
    | `not-just-but` | "Not just X, but Y" and "it's not X, it's Y" framings | State Y; keep X only if a reader would assume it |
    | `forced-three` | Lists padded to three items for rhythm | Keep only the items that are true and distinct |
    | `filler` | Openers and signposts that say nothing ("It's worth noting that", "In today's world", "Let's dive in") | Cut them and start with the point |

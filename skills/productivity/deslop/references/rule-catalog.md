@@ -4,6 +4,9 @@ Read this for a rule's exceptions and examples, or when findings must cite
 rule ids. The ids are stable: rename a rule only by adding a new id and
 keeping the old one as an alias.
 
+Every "after" example uses only facts its "before" text gives. A fix that
+needs a fact the text lacks cuts the tell instead, or asks the author.
+
 ## Contents
 
 - [Clarity Rules](#clarity-rules)
@@ -20,10 +23,14 @@ The tell: inflated words that appear far more in generated text than in
 careful human writing, such as delve, leverage, robust, seamless, crucial,
 pivotal, landscape, tapestry, realm, elevate, and comprehensive.
 
-Fix: use the plain word, or replace the word with the fact it gestures at.
+Fix: use the plain word, or cut the word when the sentence already states
+the fact it gestures at. Never supply a fact the text does not give.
 
-- Before: "A robust, comprehensive retry layer."
+- Before: "A robust retry layer that backs off three times, then fails the
+  job."
 - After: "A retry layer that backs off three times, then fails the job."
+- Before, with no fact to lean on: "A robust, comprehensive retry layer."
+- After: "A retry layer."
 
 Keep the word when it is the field's precise term, such as "robust
 statistics" or "leverage ratio", and note it under Kept on purpose.
@@ -35,7 +42,8 @@ framings that invent a contrast to make Y sound bigger.
 
 Fix: state Y. Keep X only when a reader would otherwise assume it.
 
-- Before: "This isn't just a cache, it's a performance layer."
+- Before: "This isn't just a cache, it's what cuts page loads from 900 ms to
+  200 ms."
 - After: "The cache cuts page loads from 900 ms to 200 ms."
 
 Keep a contrast the reader needs, such as correcting a stated misreading.
@@ -87,10 +95,11 @@ Fix: end on the last fact, the next action, or the open question.
 The tell: a metaphor where a literal verb exists: unlocks, empowers,
 navigates, sheds light on, paves the way, dives into, harnesses.
 
-Fix: use the literal verb that says what happens.
+Fix: use the literal verb that says what happens, as far as the text says
+it.
 
 - Before: "The index unlocks faster queries."
-- After: "The index makes the lookup query use a range scan."
+- After: "The index makes queries faster."
 
 ### `name-drift`
 
