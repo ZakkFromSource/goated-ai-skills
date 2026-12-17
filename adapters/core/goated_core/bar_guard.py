@@ -64,11 +64,11 @@ SUPPRESSIONS: tuple[tuple[str, re.Pattern], ...] = tuple(
 )
 # When a skip marker counts. An unconditional skip or an expected failure
 # always does (`ALWAYS`). A skip that names its own condition, such as
-# `skipIf(os.name == "nt", ...)`, counts only when that condition is a bare
-# literal such as `True` (`UNLESS_CONDITION`): a real condition is the
-# environment's, such as a platform or a missing tool. A skip call counts
-# unless an `if` or `except` around it, or before it on its line, tests the
-# environment (`UNLESS_ENVIRONMENT`, `ENVIRONMENT_RE`).
+# `skipIf(os.name == "nt", ...)`, counts unless that condition, its first
+# argument or its `condition=` keyword, tests the environment
+# (`UNLESS_CONDITION`); one with no condition skips always. A skip call
+# counts unless an `if` or `except` around it, or before it on its line,
+# tests the environment (`UNLESS_ENVIRONMENT`). Both read `ENVIRONMENT_RE`.
 ALWAYS, UNLESS_CONDITION, UNLESS_ENVIRONMENT = "always", "unless-condition", "unless-environment"
 # A skip marker makes a test runner pass over a test, or count its failure
 # as expected, read in code. A `.todo` test or `.only` is not one, nor is a
@@ -103,7 +103,8 @@ ENVIRONMENT_RE = re.compile(
 )
 # A line that opens a condition: an `if`, `elif` or `else if`, or an `except`.
 _CONDITION_START_RE = re.compile(r"^\s*(?:\}\s*)?(?:if|elif|else\s+if|except)\b")
-_LITERAL_CONDITIONS = frozenset({"True", "False", "true", "false", "1", "0"})
+# A keyword argument's name, not an `==` comparison.
+_KEYWORD_RE = re.compile(r"(\w+)\s*=(?!=)")
 
 # Line comment markers by file extension: the design reads' table, with the
 # `--` of SQL and Lua. A file of another language may use any of these.
@@ -164,8 +165,8 @@ def _markers(text: str, extension: str) -> Counter:
                          if pattern.search(comment))
         for name, rule, pattern in SKIPS:
             for match in pattern.finditer(code):
-                if rule == UNLESS_CONDITION and _first_argument(code, match.end()) \
-                        not in _LITERAL_CONDITIONS:
+                if rule == UNLESS_CONDITION and ENVIRONMENT_RE.search(
+                        _condition(codes, index, match.end())):
                     continue
                 if rule == UNLESS_ENVIRONMENT and _under_environment(codes, index, match.start()):
                     continue
@@ -173,19 +174,40 @@ def _markers(text: str, extension: str) -> Counter:
     return found
 
 
-def _first_argument(code: str, start: int) -> str:
-    """The first argument of the call whose `(` ends just before `start` in
-    `code`, stripped: the text up to its first top-level `,` or `)`."""
+def _condition(codes: list[str], index: int, start: int) -> str:
+    """The condition of the skip call whose `(` ends just before column
+    `start` of line `index`: its first positional argument, or its
+    `condition=` keyword, read across lines until the call closes; "" when
+    it has neither."""
 
-    depth = 0
-    for i in range(start, len(code)):
-        if code[i] in "([{":
+    for argument in _arguments(" ".join([codes[index][start:], *codes[index + 1:]])):
+        keyword = _KEYWORD_RE.match(argument)
+        if not keyword:
+            return argument
+        if keyword.group(1) == "condition":
+            return argument[keyword.end():]
+    return ""
+
+
+def _arguments(text: str) -> list[str]:
+    """The top-level arguments of a call whose text starts just past its
+    `(`, each stripped, up to the `)` that closes it, or to the text's end
+    when none does."""
+
+    arguments, depth, begin = [], 0, 0
+    for i, char in enumerate(text):
+        if char in "([{":
             depth += 1
-        elif code[i] in ")]}" and depth:
+        elif char in ")]}" and depth:
             depth -= 1
-        elif code[i] in ",)" and not depth:
-            return code[start:i].strip()
-    return code[start:].strip()
+        elif char in ",)" and not depth:
+            arguments.append(text[begin:i].strip())
+            if char == ")":
+                break
+            begin = i + 1
+    else:
+        arguments.append(text[begin:].strip())
+    return [argument for argument in arguments if argument]
 
 
 def _under_environment(codes: list[str], index: int, column: int) -> bool:

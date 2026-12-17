@@ -143,6 +143,14 @@ export const MARKER_FIXTURES = {
           "skill": "handoff",
           "reason": "work finishes in this turn"
         }
+      },
+      {
+        "line": "goated-skip: bar-guard: the person agreed to park this test",
+        "why": "a gate whose hold asks for its own name, in a skill's place",
+        "expect": {
+          "skill": "bar-guard",
+          "reason": "the person agreed to park this test"
+        }
       }
     ],
     "invalid": [

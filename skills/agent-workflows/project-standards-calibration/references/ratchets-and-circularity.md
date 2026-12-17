@@ -5,8 +5,8 @@ profile's `Circularity` column and `Ratchets` table.
 
 ## Circularity
 
-A check is only as independent as whoever wrote its verdict. Rank each check
-by one question: could broken code still satisfy it?
+A check is only as independent as whoever wrote its verdict. Sort each check
+by asking whether broken code could still satisfy it.
 
 - **external**: its verdict comes from a source the project does not write,
   such as a vulnerability database, an accessibility standard's checker, or a
@@ -28,8 +28,8 @@ a warning count, or a bundle size, at where it stands today.
 - Record today's value, the direction it must hold (`must not fall` or
   `must not grow`), the command that measures it, and the date, in the
   profile's `Ratchets` table.
-- Checks compare against the recorded value, not an aspiration. Move the
-  value when the project improves on it; a change the other way is a
+- Judge each check by the recorded number, never by a hoped-for one. Move
+  the number when the project improves on it; a change the other way is a
   finding.
 - Never record as enforced a target the project fails today.
 

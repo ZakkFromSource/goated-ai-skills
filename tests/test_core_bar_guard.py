@@ -108,10 +108,32 @@ class SkipTests(unittest.TestCase):
         self.assertEqual(markers("tests/test_link.py", edit("def test_link():", added),
                                  is_test=True), [])
 
-    def test_a_skip_decorator_whose_condition_is_a_literal_is_a_skip(self) -> None:
-        added = '@unittest.skipIf(True, "flaky")\ndef test_link():'
+    def test_a_skip_decorator_whose_condition_tests_no_environment_is_a_skip(self) -> None:
+        # Only a condition on the environment exempts a skip; any other
+        # condition, or none, is a lowered bar (Ticket 145 re-review).
+        cases = {
+            '@unittest.skipIf(True, "flaky")': "@unittest.skipIf",
+            '@unittest.skipIf(1 == 1, "flaky")': "@unittest.skipIf",
+            '@unittest.skipIf(not False, "flaky")': "@unittest.skipIf",
+            '@pytest.mark.skipif(FLAKY, reason="flaky")': "@pytest.mark.skipif",
+            '@pytest.mark.skipif(condition=True, reason="flaky")': "@pytest.mark.skipif",
+            '@pytest.mark.skipif(reason="flaky")': "@pytest.mark.skipif",
+            '@pytest.mark.skipif(\n    True,\n    reason="flaky",\n)': "@pytest.mark.skipif",
+            "it.skipIf(FLAKY)('totals', run)": ".skipIf(",
+        }
+        for decorator, name in cases.items():
+            with self.subTest(decorator=decorator):
+                added = f"{decorator}\ndef test_link():"
+                self.assertEqual(markers("tests/test_link.py", edit("def test_link():", added),
+                                         is_test=True), [("skip", name)])
+
+    def test_a_skip_decorator_whose_condition_keyword_tests_the_environment_is_no_skip(self) -> None:
+        added = ('@pytest.mark.skipif(condition=sys.platform == "win32", reason="posix")\n'
+                 '@unittest.skipUnless(os.name == "nt", "windows only")\n'
+                 '@pytest.mark.skipif(\n    not shutil.which("git"),\n    reason="needs git",\n)\n'
+                 "def test_link():")
         self.assertEqual(markers("tests/test_link.py", edit("def test_link():", added),
-                                 is_test=True), [("skip", "@unittest.skipIf")])
+                                 is_test=True), [])
 
     def test_a_skip_call_under_an_environment_condition_is_no_skip(self) -> None:
         python = ("def test_link(self):\n"

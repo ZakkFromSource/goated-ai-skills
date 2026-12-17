@@ -703,7 +703,7 @@ brings none.
 At the next prompt after a session's third declined or unanswered hold, it
 says once per session that the `retrospective` skill can turn that friction
 into improvements, as that skill states. A hold is declined when a skip
-line naming its skill follows it, and unanswered when it is still open at the
+line naming its skill follows it (for `bar-guard`, naming the gate), and unanswered when it is still open at the
 next typed prompt. It is answered, and counts as neither, when the same gate
 later lets the same action through: an edit of the same file, the same
 command, a commit or pull request whatever its message, or a spawn of the

@@ -78,8 +78,10 @@ skip   ^goated-skip:[ \t]+(SKILL):[ \t]+(\S.*)$   plus the three-word reason rul
 - `goated-route: continue`: a later prompt continues the current task and its
   existing route.
 - When one reply contains several valid route lines, the last one wins.
-- A reply may contain any number of skip lines; each names one skill.
-- The grammar does not check skill names against a registry. An adapter may
+- A reply may contain any number of skip lines. Each names one skill, or
+  one gate whose hold asks for its own name in place of a skill's; today
+  only `bar-guard` does, so that justifying one write waives no skill.
+- The grammar does not check names against a registry. An adapter may
   warn about an unknown name but must not reinterpret it.
 - A skip reason must be specific to the current action. The three-word minimum
   is only a mechanical floor; reviewers and measurement tools judge the reason.

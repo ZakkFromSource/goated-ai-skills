@@ -1617,12 +1617,17 @@ nothing:
 - **When a skip is the environment's.** A skip that runs on a platform, a
   missing tool, or a missing module is no lowered bar, so it is not
   counted. A skip that names its condition (`@pytest.mark.skipif(`,
-  `@unittest.skipIf(` and `skipUnless(`, `.skipIf(`) counts only when that
-  condition is a bare literal: `True`, `False`, `1`, `0`, or their
-  lowercase forms. A skip call (`pytest.skip(`, `.skipTest(`,
+  `@unittest.skipIf(` and `skipUnless(`, `.skipIf(`) counts unless that
+  condition tests the environment. The condition is the call's first
+  positional argument, or its `condition=` keyword, read across lines until
+  the call closes. A literal, a flag such as `FLAKY`, or any other
+  condition with no environment word counts, and so does a skip with no
+  condition, such as `@pytest.mark.skipif(reason=...)`, which pytest runs
+  as an unconditional skip. A skip call (`pytest.skip(`, `.skipTest(`,
   `raise SkipTest`, `t.Skip(`) counts unless an `if`, `elif`, `else if`,
   or `except` tests the environment, either opening on the call's line
-  before it or on the nearest less-indented line above it:
+  before it or on the nearest less-indented line above it. The
+  environment words, for both, are
   `sys.platform`, `os.name`, `platform.*`, `os.environ`, `os.getenv` or
   `getenv`, `shutil.which` or `which`, `find_spec`, `importlib`,
   `sys.version_info`, `runtime.GOOS` or `GOARCH`, `testing.Short`,
@@ -1633,7 +1638,15 @@ nothing:
   that only puts a module on the path, as many test modules here do, is
   held, since a suppression's reason is not read. So is a comment-like
   line inside a multi-line string that an edit's fragment opens partway
-  through, since the fragment is read as code.
+  through, since the fragment is read as code. Three environment skips are
+  held too, since only the condition opening the skip's own block is read:
+  one under a capability probe such as `except OSError:` (left out of the
+  environment words on purpose, since any code can raise it), one in the
+  `else` branch of an environment `if`, and one under a flag set from the
+  environment elsewhere (`if not HAVE_DB:`). A string condition, such as
+  pytest's `skipif("sys.platform == 'win32'")`, is held as well: a
+  string's text is not read. Several of this repo's own tests skip in
+  these ways.
 - **Where it fails open.** A language whose comments the core does not
   read is judged by `#`, `//` and `/* */`. A PowerShell `<# #>` block is
   not read as a block, though a `#` on any of its lines starts a line
@@ -1656,11 +1669,11 @@ nothing:
 
 | Skip marker | Matches |
 | --- | --- |
-| `@pytest.mark.skip`, `@pytest.mark.xfail` | always; `@pytest.mark.skipif` on a literal condition |
+| `@pytest.mark.skip`, `@pytest.mark.xfail` | always; `@pytest.mark.skipif` on a condition that is not the environment's, or none |
 | `pytest.skip(`, `pytest.xfail(` | `pytest.xfail(` always; `pytest.skip(` outside an environment condition |
-| `@unittest.skip`, `@expectedFailure` | always, with or without `unittest.`; `skipIf` and `skipUnless` on a literal condition |
+| `@unittest.skip`, `@expectedFailure` | always, with or without `unittest.`; `skipIf` and `skipUnless` on a condition that is not the environment's |
 | `skipTest(`, `SkipTest` | a `.skipTest(` call or `raise SkipTest`, outside an environment condition |
-| `.skip(` | always, after `it`, `test`, `describe`, `context`, `suite`, or `bench`; `.skipIf(` on a literal condition |
+| `.skip(` | always, after `it`, `test`, `describe`, `context`, `suite`, or `bench`; `.skipIf(` on a condition that is not the environment's |
 | `xit(` | `xtest(`, `xdescribe(`, and `xcontext(` too |
 | `t.Skip(` | `Skipf` and `SkipNow` too, on `t` or `b`, outside an environment condition |
 | `@Disabled` | `@Ignore` too; not `@DisabledOnOs` |

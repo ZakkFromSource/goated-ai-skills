@@ -62,12 +62,16 @@ and no trigger, router gate, route or ticket order, or script step changes.
   as for `scripted-edit`. The skip line names the gate, not the review
   skill, so it records no review and waives neither `pr-review` nor the
   closeout's Review item (maintainer decision at review, 2026-12-17).
-- **Environment skips are exempt** (maintainer decision at review): a
-  `skipIf`, `skipUnless`, or `skipif` counts only on a literal condition,
-  and a skip call only outside an `if` or `except` that tests the
-  platform, a tool, a module, or the environment. Unconditional skips and
-  expected failures still hold. A `# noqa: E402` or `F401` import-path
-  shim still holds, listed in the contract as a known false hold.
+- **Environment skips are exempt** (maintainer decision at review,
+  narrowed at re-review): a `skipIf`, `skipUnless`, or `skipif` counts
+  unless its condition (first positional argument or `condition=`
+  keyword) tests the platform, a tool, a module, or the environment, and
+  counts with no condition at all; a skip call counts unless an `if` or
+  `except` around it tests the same. Unconditional skips and expected
+  failures still hold. Known false holds, listed in the contract: the
+  `# noqa: E402` or `F401` import-path shim, a skip under
+  `except OSError:` or in the `else` of an environment `if`, a skip under
+  a flag set elsewhere, and a pytest string condition.
 - **Why a gate and not a notice.** A notice is read and passed over; the
   point of the guard is that loosening the bar is loud, and a skip line
   makes the agent say who agreed or why the check is wrong, in the
@@ -97,10 +101,12 @@ and no trigger, router gate, route or ticket order, or script step changes.
   skip on the environment, and a line or file that already carried its
   marker. One existing closeout scenario that adds
   `# type: ignore` at the person's request now carries the skip line.
-- **Elsewhere.** No notice, closeout item, registry reference signal, or
-  usage-log entry beyond the hold itself, which the usage log records as it
-  does every hold. The skill-usage mod names the hold (`meaning.ts`) and
-  its adapter text fixture carries it.
+- **Elsewhere.** No notice, closeout item, or registry reference signal.
+  The usage log records the hold as it does every hold, and a
+  `goated-skip: bar-guard: …` line as a skip entry whose `skill` is the
+  gate's name, which the skill-usage mod shows as
+  `bar-guard › bar-guard: <reason>` (documented in its README). The mod
+  names the hold (`meaning.ts`) and its adapter text fixture carries it.
 
 ## Implementation Notes
 
@@ -114,9 +120,10 @@ and no trigger, router gate, route or ticket order, or script step changes.
   the validator reports.
 - **Attribution (AC4).** Both references restate agent-skills'
   `constraint-driven-development` (commit `e997ac5`, MIT) in GOATED's own
-  words and say so in a Source line. Compared against that source, no
-  sentence is copied: the passages that first tracked it closely were
-  rewritten, so no MIT notice is carried.
+  words and say so in a Source line. The passages that tracked the source
+  closely were rewritten, the last of them (the ratchet's comparison
+  sentence) at re-review, so no sentence is copied and no MIT
+  notice is carried.
 - **Shared text owner.** `design_reads.replaced_texts` now owns "the text a
   write replaces" (an edit's replaced text, or the file on disk for a
   whole-file write); the design signals and the bar guard both read it.
