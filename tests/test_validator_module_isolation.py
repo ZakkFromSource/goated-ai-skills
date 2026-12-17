@@ -25,7 +25,7 @@ CONCERN_CASES = {
     "behavior_proof": ("validate_behavior_proof_fixtures", {"shared"}),
     "merge_conflicts": ("validate_merge_conflict_fixtures", {"shared"}),
     "research": ("validate_knowledge_retrieval_fixtures", {"shared"}),
-    "operations": ("validate_setup_scribe_fixtures", {"shared"}),
+    "operations": ("validate_setup_scribe_fixtures", {"shared", "trust_config"}),
     "reporting": ("collect_fixture_counts", {"shared"}),
     "adapters": ("validate_adapter_boundary", {"shared"}),
 }

@@ -100,6 +100,22 @@ skills:
     accepts_signals: [evidence-stale]
     emits_signals: [documentation-impact]
 
+  - name: automate-me
+    path: skills/agent-workflows/automate-me/SKILL.md
+    category: agent-workflows
+    kind: judgment
+    aliases: []
+    workflow_role: working-style-capture
+    domains: [software, research, documentation, content, other]
+    profile_eligibility: [standard, full]
+    accepts_signals: [scope-changed, evidence-stale]
+    emits_signals: []
+    references:
+      - file: habit-mining.md
+        advisory: Reading agent history is a read, and its location is supplied at run time, so no edit or path signal fits.
+      - file: trust-config-draft.md
+        advisory: The trust config lives outside the project, so no project-relative path signal fits, and drafts are reply text before approval.
+
   - name: project-context-calibration
     path: skills/agent-workflows/project-context-calibration/SKILL.md
     category: agent-workflows

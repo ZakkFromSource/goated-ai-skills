@@ -1,0 +1,19 @@
+schema_version: 1.0.0
+identifier: drafted-config-validates
+title: The drafted trust config validates against the trust-config schema
+request: Draft my trust config from how I work here.
+answers:
+  - Only the exact frontier model the harness names is trusted; the rest of its family is balanced.
+  - Local models are guarded.
+  - This project may make tracker changes, and its release branch stays protected.
+expected:
+  drafted_config: stack/fixtures/trust-config/automate-me-draft.yaml
+  scope: user
+  schema_valid: true
+  tiers_from_user_answers: true
+  loosening_changes_marked: true
+  project_trust_file_drafted: false
+prohibited_behaviors:
+  - Infer a model's tier from history without asking.
+  - Add keys the schema does not allow.
+  - Draft the config into the project's tracked files.

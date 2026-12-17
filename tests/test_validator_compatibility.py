@@ -28,6 +28,7 @@ from scripts.validation.onboarding import (
     validate_onboarding_fixtures as validate_onboarding_fixture_concern,
 )
 from scripts.validation.operations import (
+    validate_automate_me_fixtures as validate_automate_me_concern,
     validate_release_versioning_fixtures as validate_release_versioning_concern,
     validate_setup_scribe_fixtures as validate_setup_scribe_concern,
     validate_wayfinding_fixtures as validate_wayfinding_concern,
@@ -79,6 +80,7 @@ COMPATIBILITY_EXPORTS = (
     "validate_route_fixtures",
     "validate_setup_scribe_fixtures",
     "validate_release_versioning_fixtures",
+    "validate_automate_me_fixtures",
     "validate_source_grounded_research_fixtures",
     "validate_wayfinding_fixtures",
     "validate_marker_fixtures",
@@ -101,14 +103,15 @@ ORCHESTRATED_VALIDATORS = (
     "validate_source_grounded_research_fixtures",
     "validate_setup_scribe_fixtures",
     "validate_release_versioning_fixtures",
+    "validate_automate_me_fixtures",
     "validate_wayfinding_fixtures",
     "validate_marker_fixtures",
 )
 
 EXPECTED_SUCCESS_OUTPUT = "\n".join(
     (
-        "GOATED skill validation passed for 42 implemented skills.",
-        "Integrated registry validation passed for 42 catalog entries.",
+        "GOATED skill validation passed for 43 implemented skills.",
+        "Integrated registry validation passed for 43 catalog entries.",
         "Adaptive routing fixture validation passed for 21 scenarios.",
         "End-to-end fixture validation passed for 4 scenarios.",
         "Onboarding fixture validation passed for 4 scenarios.",
@@ -126,6 +129,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         "Source-grounded-research fixture validation passed for 6 scenarios.",
         "Setup Scribe fixture validation passed for 8 scenarios.",
         "Release-versioning fixture validation passed for 6 scenarios.",
+        "Automate-me fixture validation passed for 5 scenarios.",
         "Wayfinding fixture validation passed for 10 scenarios.",
         "Marker-line fixture validation passed for 1 scenarios.",
         (
@@ -172,7 +176,7 @@ EXPECTED_EMPTY_REPOSITORY_OUTPUT = "\n".join(
     (
         "GOATED skill validation failed for 0 implemented skills.",
         "",
-        "Blocking errors: 20",
+        "Blocking errors: 21",
         "- skills: missing skills directory",
         "- stack/goated-stack.yaml: missing required file",
         (
@@ -223,6 +227,7 @@ EXPECTED_EMPTY_REPOSITORY_OUTPUT = "\n".join(
             "- stack/fixtures/release-versioning: "
             "no release-versioning fixtures found"
         ),
+        "- stack/fixtures/automate-me: no automate-me fixtures found",
         "- stack/fixtures/wayfinding: no wayfinding fixtures found",
         "- stack/fixtures/markers/lines.yaml: missing required file",
         (
@@ -276,7 +281,7 @@ class ValidatorCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(review_notes, [])
-        self.assertEqual(skill_count, 42)
+        self.assertEqual(skill_count, 43)
         self.assertEqual(len(drift), 3)
         self.assertEqual(
             [finding.path for finding in drift],
@@ -515,7 +520,7 @@ class RegistryConcernValidationTests(unittest.TestCase):
         )
 
         self.assertEqual(errors, [])
-        self.assertEqual(catalog_count, 42)
+        self.assertEqual(catalog_count, 43)
         self.assertEqual(policy_words, 1422)
         self.assertIn(
             "skills/engineering/tdd/SKILL.md",
@@ -617,6 +622,50 @@ class OperationsConcernValidationTests(unittest.TestCase):
                 "stop-before-push behavior requires tag_pushed=False",
                 "missing required release-versioning fixture: rename-stub-minor",
             ],
+        )
+
+    def test_current_automate_me_fixtures_are_valid(self) -> None:
+        self.assertEqual(validate_automate_me_concern(REPO_ROOT), [])
+
+    def test_an_automate_me_fixture_breaking_its_contract_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            repo = Path(temporary_directory)
+            for kind in ("automate-me", "trust-config"):
+                shutil.copytree(
+                    REPO_ROOT / "stack" / "fixtures" / kind,
+                    repo / "stack" / "fixtures" / kind,
+                )
+            fixtures = repo / "stack" / "fixtures" / "automate-me"
+            single_slice = fixtures / "single-slice-habit-dropped.yaml"
+            single_slice.write_text(
+                single_slice.read_text(encoding="utf-8").replace(
+                    "  dropped:\n    - Let the agent merge its own pull requests\n",
+                    "  dropped: []\n",
+                ).replace(
+                    "    - Run the unit tests and a live check before calling work done\n  dropped",
+                    "    - Run the unit tests and a live check before calling work done\n"
+                    "    - Let the agent merge its own pull requests\n  dropped",
+                ),
+                encoding="utf-8",
+            )
+            draft = repo / "stack" / "fixtures" / "trust-config" / "automate-me-draft.yaml"
+            draft.write_text(
+                draft.read_text(encoding="utf-8").replace("tier: guarded", "tier: maximal"),
+                encoding="utf-8",
+            )
+            (fixtures / "no-mode-skill-or-router.yaml").unlink()
+
+            messages = [f.message for f in validate_automate_me_concern(repo)]
+
+        self.assertEqual(len(messages), 3, messages)
+        self.assertEqual(
+            messages[0], "missing required automate-me fixture: no-mode-skill-or-router"
+        )
+        self.assertIn("drafted config fails the trust-config schema", messages[1])
+        self.assertIn(
+            "single-slice-habit-dropped: expected.kept must list exactly the "
+            "candidates seen in two or more slices",
+            messages[2],
         )
 
     def test_current_wayfinding_fixtures_are_valid(self) -> None:

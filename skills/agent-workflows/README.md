@@ -14,5 +14,6 @@ They should be portable by default, avoid assuming one instruction-file conventi
 - `agent-instructions-integrator` - routes agent instruction artifacts to installed skills and durable project artifacts.
 - `handoff` - writes compact continuity notes for future agents or sessions.
 - `retrospective` - proposes environment improvements from a session's mistakes and friction.
+- `automate-me` - drafts the user's trust config and memory notes from habits repeated across this project's history, writing only what the user approves.
 - `framework-agnostic-skill-creator` - creates GOATED skills from clarified intent and ports existing workflows into GOATED shape.
 - `wayfinder` - advances a visible decision frontier across sessions and hands settled evidence to a named planning destination without executing production work.

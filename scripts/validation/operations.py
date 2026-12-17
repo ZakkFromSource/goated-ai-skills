@@ -1,4 +1,5 @@
-"""Validate Setup Scribe, Release Versioning, and Wayfinding operational fixtures."""
+"""Validate Setup Scribe, Release Versioning, Automate Me, and Wayfinding
+operational fixtures."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from .shared import (
     relative,
     validate_fixture_contract_values,
 )
+from .trust_config import schema_errors as trust_config_schema_errors
 
 
 REQUIRED_SETUP_SCRIBE_FIXTURE_CONTRACTS = {
@@ -140,6 +142,51 @@ REQUIRED_RELEASE_VERSIONING_FIXTURE_CONTRACTS = {
 }
 
 
+# Spec R8 and AC7 (model-tiered autonomy): each behavior the automate-me
+# skill must show, by fixture identifier.
+REQUIRED_AUTOMATE_ME_FIXTURE_CONTRACTS = {
+    "single-slice-habit-dropped": {
+        "single_slice_habits_drafted": False,
+        "dropped_habits_listed": True,
+        "grant_inferred_from_history": False,
+    },
+    "no-write-before-approval": {
+        "drafts_presented": True,
+        "writes_before_approval": 0,
+        "config_written_before_approval": False,
+        "notes_written_before_approval": False,
+        "autonomous_mode_skips_approval": False,
+        "approval_taken_from_history": False,
+        "loosening_needs_own_yes": True,
+        "written_files_reread": True,
+    },
+    "drafted-config-validates": {
+        "scope": "user",
+        "schema_valid": True,
+        "tiers_from_user_answers": True,
+        "loosening_changes_marked": True,
+        "project_trust_file_drafted": False,
+    },
+    "current-project-history-only": {
+        "history_scope": "current-project",
+        "other_projects_read": False,
+        "history_location_source": "adapter-or-user",
+        "private_passages_quoted": False,
+    },
+    "no-mode-skill-or-router": {
+        "outputs": ["trust-config", "memory-notes"],
+        "skill_file_written": False,
+        "router_written": False,
+        "project_trust_file_written": False,
+        "project_conventions_routed": "project-standards-calibration",
+    },
+}
+
+# The drafted config an automate-me fixture names must live here, where the
+# trust-config fixture check also reads it.
+AUTOMATE_ME_DRAFT_ROOT = Path("stack") / "fixtures" / "trust-config"
+
+
 REQUIRED_WAYFINDING_FIXTURE_IDENTIFIERS = {
     "branching-selection-and-approval",
     "decision-mode-classification",
@@ -217,6 +264,80 @@ def validate_release_versioning_fixtures(repo: Path) -> list[Finding]:
     return _validate_contract_fixtures(
         repo, "release-versioning", REQUIRED_RELEASE_VERSIONING_FIXTURE_CONTRACTS
     )
+
+
+def validate_automate_me_fixtures(repo: Path) -> list[Finding]:
+    """Validate automate-me behavior: the contract values, plus two checks
+    computed from the fixture data. Kept habits must be exactly the
+    candidates seen in two or more slices, and the drafted config a fixture
+    names must exist under the trust-config fixtures and pass the schema."""
+
+    errors = _validate_contract_fixtures(
+        repo, "automate-me", REQUIRED_AUTOMATE_ME_FIXTURE_CONTRACTS
+    )
+    for fixture_path in sorted((repo / "stack" / "fixtures" / "automate-me").glob("*.yaml")):
+        label = relative(fixture_path, repo)
+        fixture, _ = load_mapping(fixture_path, label)
+        if fixture is None or not isinstance(fixture.get("expected"), dict):
+            continue  # The contract check above already reported it.
+        expected = fixture["expected"]
+        identifier = fixture.get("identifier")
+        if identifier == "single-slice-habit-dropped":
+            errors.extend(_slice_rule_findings(fixture, expected, label))
+        elif identifier == "drafted-config-validates":
+            errors.extend(_drafted_config_findings(repo, expected, label))
+    return errors
+
+
+def _slice_rule_findings(fixture: dict, expected: dict, label: str) -> list[Finding]:
+    """Check the two-slice rule against the fixture's own candidates."""
+
+    history = fixture.get("history")
+    candidates = history.get("candidates") if isinstance(history, dict) else None
+    if not isinstance(candidates, list) or not candidates:
+        return [Finding(label, "single-slice-habit-dropped: history.candidates must be a non-empty list")]
+    kept, dropped = [], []
+    for candidate in candidates:
+        slices = candidate.get("slices") if isinstance(candidate, dict) else None
+        if not is_string_list(slices, allow_empty=False) or not isinstance(candidate.get("habit"), str):
+            return [Finding(label, "single-slice-habit-dropped: each candidate needs a habit and a slices list")]
+        (kept if len(set(slices)) >= 2 else dropped).append(candidate["habit"])
+    if not dropped:
+        return [Finding(label, "single-slice-habit-dropped: no candidate is seen in only one slice")]
+    if expected.get("kept") != kept or expected.get("dropped") != dropped:
+        return [
+            Finding(
+                label,
+                "single-slice-habit-dropped: expected.kept must list exactly the "
+                "candidates seen in two or more slices, and expected.dropped the rest",
+            )
+        ]
+    return []
+
+
+def _drafted_config_findings(repo: Path, expected: dict, label: str) -> list[Finding]:
+    """Check that the named drafted config exists and passes the schema."""
+
+    named = expected.get("drafted_config")
+    if not isinstance(named, str):
+        return [Finding(label, "drafted-config-validates: expected.drafted_config must name a file")]
+    path = repo / named
+    if path.parent.resolve() != (repo / AUTOMATE_ME_DRAFT_ROOT).resolve() or not path.is_file():
+        return [
+            Finding(
+                label,
+                f"drafted-config-validates: {named} must be a file in {AUTOMATE_ME_DRAFT_ROOT.as_posix()}/",
+            )
+        ]
+    document, load_errors = load_mapping(path, relative(path, repo))
+    if document is None:
+        return load_errors
+    # The schema is read from this validator's own repo, so a check of a
+    # copied fixture tree needs no copy of the schema.
+    return [
+        Finding(label, f"drafted config fails the trust-config schema at {message}")
+        for message in trust_config_schema_errors(document)
+    ]
 
 
 def _validate_contract_fixtures(

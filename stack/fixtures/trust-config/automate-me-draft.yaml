@@ -1,0 +1,16 @@
+# A user-level trust config as automate-me drafts it from the user's answers
+# (stack/fixtures/automate-me/drafted-config-validates.yaml). Model names and
+# paths are invented for the fixtures.
+schema_version: 1.0.0
+scope: user
+models:
+  - name: example-frontier-4.1
+    tier: trusted
+  - family: example-frontier-*
+    tier: balanced
+  - family: example-local-*
+    tier: guarded
+projects:
+  - path: /srv/projects/example-app
+    protected_branches: [release]
+    grants: [tracker-changes]
