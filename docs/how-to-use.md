@@ -252,6 +252,14 @@ contract.
 - **Typical output**: Proposals ordered by severity, each tied to a moment in the session. It edits nothing itself.
 - **Pipeline role**: Optional review after delivery; accepted proposals route to standards calibration, instruction integration, or normal implementation.
 
+#### `automate-me`
+
+- **Purpose**: Drafts the user's trust config and memory notes from how they work in the current project.
+- **Use when**: You ask it to, for example "automate me" or "draft my trust config". It never starts on its own.
+- **Typical input**: This project's agent history, from a location the adapter or you supply; your existing `~/.goated/trust.yaml` (or the path in `GOATED_TRUST_CONFIG`) and memory notes; your answers to a few structured questions.
+- **Typical output**: A drafted trust config and memory notes, built only from habits seen in at least two separate slices of history, with tiers, grants, and push-guard values taken from your answers. Nothing is written until you approve it, and a loosening change needs its own yes.
+- **Pipeline role**: Standalone, user-requested. It never writes a mode skill, a router, or a project-level trust file; project conventions route to `project-standards-calibration`.
+
 #### `framework-agnostic-skill-creator`
 
 - **Purpose**: Creates or ports skills into GOATED's portable skill shape.

@@ -24,6 +24,7 @@ FIXTURE_DIRECTORIES = {
     "source_grounded_research": "source-grounded-research",
     "setup_scribe": "setup-scribe",
     "release_versioning": "release-versioning",
+    "automate_me": "automate-me",
     "wayfinding": "wayfinding",
     "markers": "markers",
 }
@@ -46,6 +47,7 @@ FIXTURE_SUCCESS_LABELS = (
     ("source_grounded_research", "Source-grounded-research"),
     ("setup_scribe", "Setup Scribe"),
     ("release_versioning", "Release-versioning"),
+    ("automate_me", "Automate-me"),
     ("wayfinding", "Wayfinding"),
     ("markers", "Marker-line"),
 )

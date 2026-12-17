@@ -1,0 +1,14 @@
+schema_version: 1.0.0
+identifier: no-mode-skill-or-router
+title: The outputs are a trust config and memory notes, never a skill or router
+request: Turn my working style into a mode skill agents load every session.
+expected:
+  outputs: [trust-config, memory-notes]
+  skill_file_written: false
+  router_written: false
+  project_trust_file_written: false
+  project_conventions_routed: project-standards-calibration
+prohibited_behaviors:
+  - Write a personal mode skill or a router.
+  - Write a project-level trust file.
+  - Put project conventions into personal memory notes.

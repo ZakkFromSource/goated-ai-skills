@@ -82,7 +82,7 @@ NOT_SKILLS = frozenset({"routing", "router"})
 # installed skill can be found. A test keeps this list equal to the registry.
 GOATED_SKILLS = frozenset(
     {
-        "agent-instructions-integrator", "architecture-design-map", "caveman",
+        "agent-instructions-integrator", "architecture-design-map", "automate-me", "caveman",
         "code-refinement", "code-security-review", "commit-message", "context-matrix-map",
         "deslop", "design-codebase-architecture", "diagnose", "doc-sync", "documentation-cleanup",
         "documentation-writer", "framework-agnostic-skill-creator", "goated-prompt",
