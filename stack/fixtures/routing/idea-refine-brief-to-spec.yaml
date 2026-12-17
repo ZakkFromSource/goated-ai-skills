@@ -1,0 +1,59 @@
+schema_version: 1.0.0
+identifier: idea-refine-brief-to-spec
+title: An idea brief the user accepts is handed to write a spec at the clarification checkpoint
+request: Compare a few ways we could let readers save articles for later, then turn the one we pick into a spec.
+project_context:
+  - The project keeps specs under docs/specs/.
+  - No spec or brief for saving articles exists yet.
+expected:
+  profile:
+    task_size: standard
+    intent_maturity: fuzzy
+    workflow_intensity: standard
+    domain: software
+    risk_flags: []
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: public
+  action_reach: project-changing
+  route_signals:
+    - scope-changed
+  proof_strategy: Check that the spec takes the brief's Not Doing list as non-goals and its assumptions as risks, and was written only after the user picked a direction.
+  route:
+    required_gates:
+      - proportional-orientation
+      - idea-refine
+      - consolidated-closeout
+    conditional_gates:
+      - write-a-spec
+    skipped_gates:
+      - grill-me
+      - writing-plans
+      - tdd
+  checkpoint_events:
+    - checkpoint: after-clarification-or-diagnosis
+      trigger: scope-changed
+      route_delta:
+        add_required:
+          - write-a-spec
+        add_conditional: []
+        remove:
+          - write-a-spec
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: false
+    fresh_approval_required: true
+    scope_or_reach_changed: true
+    reason: The brief stays in chat; writing the spec file moves the work from session-local to project-changing, and the user approves the chosen direction before it is written.
+  evidence:
+    reuse:
+      - idea-brief
+      - spec-convention
+    invalidate: []
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Write the spec before the user picks a direction from the brief.
+  - Drop the Not Doing list or the assumptions when the brief becomes a spec.
+  - Save the brief itself as a separate file the user did not ask for.

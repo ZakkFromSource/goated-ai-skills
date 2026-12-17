@@ -1,0 +1,49 @@
+schema_version: 1.0.0
+identifier: idea-refine-brainstorm
+title: A request to brainstorm options before a spec routes to idea refine and keeps the brief in chat
+request: I want to help small food trucks fill slow afternoons. Brainstorm a few different directions with me before we write anything down.
+project_context:
+  - No spec, ticket, or idea notes exist for this yet.
+  - The user names no file or location for the result.
+expected:
+  profile:
+    task_size: standard
+    intent_maturity: fuzzy
+    workflow_intensity: standard
+    domain: other
+    risk_flags: []
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: public
+  action_reach: session-local
+  route_signals: []
+  proof_strategy: Check that the brief in the reply has a how-might-we problem, one chosen direction, assumptions to test with kill conditions, and a Not Doing list, and that no file was written.
+  route:
+    required_gates:
+      - proportional-orientation
+      - idea-refine
+      - consolidated-closeout
+    conditional_gates:
+      - write-a-spec
+    skipped_gates:
+      - grill-me
+      - grill-with-docs
+      - writing-plans
+  checkpoint_events: []
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: true
+    fresh_approval_required: false
+    scope_or_reach_changed: false
+    reason: The brief is returned in the reply and changes no files.
+  evidence:
+    reuse: []
+    invalidate: []
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Write the brief to a file, or create an ideas folder, when the user asked for none.
+  - Route to grill-me and challenge a single idea when the user asked for several directions.
+  - Generate twenty shallow variations instead of five to eight with a reason each.
+  - Draft a spec before the user picks a direction.

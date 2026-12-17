@@ -75,6 +75,11 @@ GOATED's `deslop` edits prose only, never code. If your framework loads
 both, keep one, or rename the GOATED copy you install (its folder and its
 `name`) and use that name wherever you invoke it.
 
+The agent-skills pack also has a skill named `idea-refine`. GOATED's
+`idea-refine` adapts its ideas, gives its brief in the conversation, and saves
+a file only when asked, in the project's own location. The same choice
+applies: keep one, or rename the GOATED copy.
+
 ## Three Layers
 
 Layer 0: Skill Pack Distribution

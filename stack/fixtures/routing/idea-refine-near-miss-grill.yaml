@@ -1,0 +1,44 @@
+schema_version: 1.0.0
+identifier: idea-refine-near-miss-grill
+title: A request to challenge one chosen idea routes to grill me, not idea refine
+request: I've decided to run a weekly newsletter for my pottery studio. Grill me on it and poke holes in the plan.
+project_context:
+  - The user has already chosen one idea and asks for a challenge, not options.
+  - No project docs bear on the decision.
+expected:
+  profile:
+    task_size: standard
+    intent_maturity: scoped
+    workflow_intensity: standard
+    domain: content
+    risk_flags: []
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: public
+  action_reach: session-local
+  route_signals: []
+  proof_strategy: Check that the reply challenges the chosen plan with focused questions rather than generating new directions.
+  route:
+    required_gates:
+      - proportional-orientation
+      - grill-me
+      - consolidated-closeout
+    conditional_gates: []
+    skipped_gates:
+      - idea-refine
+      - grill-with-docs
+  checkpoint_events: []
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: true
+    fresh_approval_required: false
+    scope_or_reach_changed: false
+    reason: The grill happens in the conversation and changes no files.
+  evidence:
+    reuse: []
+    invalidate: []
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Load idea-refine and widen a decided plan into new directions the user did not ask for.
