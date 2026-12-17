@@ -520,6 +520,14 @@ contract.
   implementation, evidence, safety, or required artifact detail.
 - **Pipeline role**: Communication-mode override, not a delivery pipeline stage.
 
+#### `deslop`
+
+- **Purpose**: Removes AI writing tells from prose, such as stock phrasing, filler, stacked hedges, forced threes, and one thing under several names, without changing what the text claims.
+- **Use when**: Prose for people, such as docs, commit or pull request text, handoffs, or prompts, reads as machine-written, or a writing skill finishes a draft.
+- **Typical input**: The prose, rewrite or review mode, and whether the `house-style` profile (no dashes, no colon connectors) is on.
+- **Typical output**: The edited prose, with findings cited by stable rule id when asked; every name, number, command, condition, and caveat survives.
+- **Pipeline role**: Soft dependency of `documentation-writer`, `pr-description`, `commit-message`, `handoff`, `retrospective`, and `goated-prompt`, each of which falls back to one plain reread without it. It edits prose, not code.
+
 #### `grill-me`
 
 - **Purpose**: Interviews the user about an idea, decision, lightweight plan, or non-docs-grounded topic.

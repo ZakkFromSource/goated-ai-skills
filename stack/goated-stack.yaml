@@ -590,6 +590,20 @@ skills:
     accepts_signals: []
     emits_signals: []
 
+  - name: deslop
+    path: skills/productivity/deslop/SKILL.md
+    category: productivity
+    kind: judgment
+    aliases: []
+    workflow_role: prose-editing
+    domains: [software, research, documentation, content, other]
+    profile_eligibility: [lightweight, standard, full]
+    accepts_signals: []
+    emits_signals: []
+    references:
+      - file: rule-catalog.md
+        advisory: An unclear rule case is a judgment made while rewording, and the output is prose no tool call marks.
+
   - name: goated-prompt
     path: skills/productivity/goated-prompt/SKILL.md
     category: productivity

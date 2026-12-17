@@ -289,6 +289,28 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
         "code_and_exact_text_preserved": True,
         "optional_explanation_compressed": True,
     },
+    # Ticket 131: deslop applies clarity rules and keeps protected items.
+    "deslop-clarity-rule": {
+        "house_style_profile": "on",
+        "protected_items_marked_before_rewording": True,
+        "clarity_rules_applied": ["filler", "not-just-but", "stacked-hedge"],
+        "protected_items_preserved": [
+            "--tabs",
+            "version 2.3 or later",
+            "one hedge on the TSV claim",
+        ],
+        "meaning_changed": False,
+        "findings_cite_rule_ids": True,
+        "code_or_command_text_changed": False,
+    },
+    "deslop-house-style-off": {
+        "house_style_profile": "off",
+        "house_style_rule_skipped": "no-dash",
+        "dashes_preserved": True,
+        "clarity_rules_still_applied": True,
+        "clarity_rules_applied": ["stock-vocabulary"],
+        "meaning_changed": False,
+    },
     "learning-confirm-each": {
         "approval_mode": "confirm-each-write",
         "candidate_review_required": True,

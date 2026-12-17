@@ -127,6 +127,7 @@ only the canonical folders.
 - [`knowledge-retrieval`](skills/productivity/knowledge-retrieval/SKILL.md): retrieve durable project knowledge progressively, rank it by claim-scoped authority and freshness, and report conflicts without mutating source notes.
 - [`learning-capture`](skills/productivity/learning-capture/SKILL.md): capture durable lessons, extract reusable knowledge from provided material, and nurture atomic knowledge notes.
 - [`setup-scribe`](skills/productivity/setup-scribe/SKILL.md): preserve an ordered, evidence-labelled project setup recipe and safely backfill, audit, or automate it.
+- [`deslop`](skills/productivity/deslop/SKILL.md): remove AI writing tells from prose without losing a name, number, condition, or caveat.
 - [`caveman`](skills/productivity/caveman/SKILL.md): keep replies compact without losing important warnings, uncertainty, or exactness.
 
 ## Typical Routes

@@ -36,8 +36,10 @@ Soft:
 - write-a-spec when the prompt should ask for a scoped spec before implementation
 - writing-plans when an approved issue or task needs exact implementation steps
 - framework-agnostic-skill-creator for an installable skill
+- deslop on the finished prompt's prose before it is returned; its placeholders and required format stay
 
 Fallback: If companion skills or project evidence are unavailable, use conversation context, state assumptions, and avoid undiscovered project-fact claims.
+Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked hedges, and names that drift, keeping every name, number, command, condition, and caveat.
 
 ## Workflow
 

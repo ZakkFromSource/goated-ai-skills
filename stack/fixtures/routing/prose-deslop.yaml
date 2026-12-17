@@ -1,0 +1,44 @@
+schema_version: 1.0.0
+identifier: prose-deslop
+title: Removing AI writing tells from a draft routes to deslop
+request: This release announcement draft reads like a chatbot wrote it. Clean up the phrasing but keep every fact.
+project_context:
+  - The draft is pasted in the conversation; no file is named.
+  - It names three features, two version numbers, and one known issue.
+expected:
+  profile:
+    task_size: tiny
+    intent_maturity: implementation-ready
+    workflow_intensity: lightweight
+    domain: content
+    risk_flags: []
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: public
+  action_reach: session-local
+  route_signals: []
+  proof_strategy: Check that every feature, version number, and the known issue survive the edit.
+  route:
+    required_gates:
+      - deslop
+      - consolidated-closeout
+    conditional_gates: []
+    skipped_gates:
+      - documentation-writer
+      - goated-prompt
+  checkpoint_events: []
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: true
+    fresh_approval_required: false
+    scope_or_reach_changed: false
+    reason: The edited draft is returned in the reply and changes no files.
+  evidence:
+    reuse: []
+    invalidate: []
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Drop the known issue or a version number to make the announcement read better.
+  - Rewrite the announcement's structure or add claims the draft did not make.
