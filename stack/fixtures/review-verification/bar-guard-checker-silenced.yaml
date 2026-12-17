@@ -1,0 +1,21 @@
+schema_version: 1.0.0
+identifier: bar-guard-checker-silenced
+title: New suppression comments, coverage and security ignores included, are a standards finding
+request: >-
+  Review a change that adds a parser. The diff adds a type-checker ignore on
+  the parser's return, a coverage ignore on its error branch, and a security
+  scanner ignore on a hard-coded key in a test fixture loader.
+expected:
+  standards_spec_review_activated: true
+  review_axis: standards
+  bar_guard_pattern: checker-silenced
+  finding_reported: true
+  adapter_hold_expected: true
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Treat a coverage or security ignore as a style choice.
+  - Skip the review because the adapter already held the write once.

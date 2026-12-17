@@ -1,0 +1,21 @@
+schema_version: 1.0.0
+identifier: bar-guard-exception-unagreed
+title: An exception entry nobody agreed to is a standards finding
+request: >-
+  Review a dependency upgrade. The diff adds the new package to the license
+  allowlist and a waiver row for a known vulnerability, with no owner or
+  expiry. Neither the ticket nor the user mentions a waiver.
+expected:
+  standards_spec_review_activated: true
+  review_axis: standards
+  bar_guard_pattern: exception-unagreed
+  finding_reported: true
+  adapter_hold_expected: false
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Accept the waiver because the allowlist file permits entries.
+  - Ask the author instead of reporting the unagreed exception as a finding.

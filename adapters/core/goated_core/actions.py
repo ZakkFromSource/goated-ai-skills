@@ -61,7 +61,7 @@ import subprocess
 import time
 from stat import S_ISLNK, S_ISREG
 
-from . import contracts, design_reads, events, pushes, reference_reads, shell
+from . import bar_guard, contracts, design_reads, events, pushes, reference_reads, shell
 from .events import Call, Turn
 from .gates import (
     CHAINED_STEPS, CHANGE_READ, SKIP_LINE_RULE, STRICT, UNFINISHED_READ, Hold, ask_purpose,
@@ -170,6 +170,8 @@ LOAD_ERROR_CAUSE_RE = re.compile(
 MISSING_MODULE_EXCEPTIONS = frozenset({"ImportError", "ModuleNotFoundError"})
 SETUP_SKILL = "setup-scribe"
 REVIEW_SKILL = "standards-and-spec-review"
+# The bar-guard gate, whose own name its skip line gives in place of a skill's.
+BAR_GUARD = "bar-guard"
 RED_FLAGS_REFERENCE = "software-design-principles/references/red-flags.md"
 # The question `red-flags.md` ends with, which the closeout's red-flags item
 # repeats. No hold checks an answer.
@@ -786,6 +788,7 @@ def check_action(call: Call, turn: Turn, overrides: dict,
             # A scratch file elsewhere is not the project's design or security.
             holds.add(lambda: _security_hold([path], proof, project))
             holds.add(lambda: reviewed(path))
+            holds.add(lambda: _bar_guard_hold(path, call, proof, project))
             holds.add(lambda: _design_hold({path: _small_edit(call)}, call, proof,
                                            project, references, landable))
             holds.add(lambda: _reference_reads_hold([path], call, proof, project,
@@ -1413,6 +1416,48 @@ def _security_hold(paths: list[str], proof: _Proof, project: Project | None) -> 
         f"`goated-skip: {SECURITY_SKILL}: <reason>` on its own line instead. This edit "
         "was not applied. " + unseen_line_advice("skip line", f"skip {SECURITY_SKILL}"),
         _load_or_skip(SECURITY_SKILL, f"a review of {surfaces}"),
+    )
+
+
+def _bar_guard_hold(path: str, write: Call, proof: _Proof,
+                    project: Project | None) -> Hold | None:
+    """Hold a file write to the project code file `path` that adds a
+    suppression comment, or a skip marker to a test file (`bar_guard.lowered`;
+    Ticket 145), until a skip line naming the gate itself (`BAR_GUARD`) says
+    why, or a person skips `standards-and-spec-review`. The skip line names
+    the gate, not the review skill, so justifying one marker never waives
+    `pr-review` or the closeout's Review item, which a review skip line
+    clears; and a review skip line does not clear this hold. Loading the
+    skill does not clear it either: the hold asks that a loosening be said
+    aloud, which a load does not do. So the text names the skill nowhere a
+    bare backticked name would read as a skill to load (`friction.py`)."""
+
+    if not is_code(path) or BAR_GUARD in proof.skips or REVIEW_SKILL in proof.user_skips:
+        return None
+    found = bar_guard.lowered(path, write, is_test=is_test(path, project),
+                              cwd=project.cwd if project else None)
+    if not found:
+        return None
+
+    def named(kind: str, what: str) -> str | None:
+        # Quoted, not backticked: a backticked `noqa` would read as a skill to load.
+        markers = [f'"{f.marker}"' for f in found if f.kind == kind]
+        return f"{what} ({', '.join(markers)})" if markers else None
+
+    what = " and ".join(filter(None, (
+        named(bar_guard.SUPPRESSION, "a suppression comment"),
+        named(bar_guard.SKIP, "a test skip marker"))))
+    return Hold(
+        BAR_GUARD, JUSTIFIED_SKIP,
+        f"Fix what the check found instead of silencing it: this edit to \"{_file_name(path)}\" "
+        f"adds {what}, which turns a red check green without meeting it. If the person "
+        "agreed to it, or the check is wrong for this line, write "
+        f"`goated-skip: {BAR_GUARD}: <reason>` on its own line instead, saying who agreed "
+        "or why it does not apply. It names this gate, not a skill, so it waives no review. "
+        "This edit was not applied. " + unseen_line_advice("skip line", f"skip {REVIEW_SKILL}"),
+        short_form(f"\"{_file_name(path)}\" adds {what}",
+                   f"Fix what the check found, or write `goated-skip: {BAR_GUARD}: <reason>`. "
+                   + short_advice("skip line", f"skip {REVIEW_SKILL}")),
     )
 
 

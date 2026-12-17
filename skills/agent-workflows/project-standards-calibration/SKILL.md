@@ -74,6 +74,9 @@ Fallback: If companion skills are unavailable, inspect minimal project files and
    - **review-enforced**: documented or strongly expected, but dependent on human or agent review.
    - **preference-only**: user-confirmed or locally preferred behavior with little or no project evidence.
    - Mark a rule tooling-enforced only when a specific tool, command, config, check, or test supports it.
+   - Read [Ratchets And Circularity](references/ratchets-and-circularity.md),
+     then rank each check `external`, `project`, or `suite`, and record a
+     ratchet for each measured value with no agreed target.
 
 6. Ask only about non-discoverable preferences:
    - Ask after the documented standards, tooling, and inferred convention evidence pass, not before.
@@ -137,14 +140,20 @@ One short paragraph explaining how future agents should use this profile.
 
 ## Commands And Checks
 
-| Command | Purpose | Enforcement | Source |
-| --- | --- | --- | --- |
+| Command | Purpose | Enforcement | Circularity | Source |
+| --- | --- | --- | --- | --- |
+
+## Ratchets
+
+| Measure | Recorded value | Direction | Command | Recorded on |
+| --- | --- | --- | --- | --- |
 
 ## Enforcement Levels
 
 - `tooling-enforced`: checked by named project tooling, CI, tests, schemas, hooks, or generated checks.
 - `review-enforced`: documented or strongly expected but requires human or agent review.
 - `preference-only`: user-confirmed or locally preferred, with little or no project evidence.
+- Circularity: `external`, `project`, or `suite`, as step 5 ranks a check.
 
 ## Last Updated
 
@@ -182,3 +191,7 @@ never promote unevidenced summaries into standards.
 - Keep credentials, client data, and private or ignored notes out of the standards profile unless the user explicitly requests a private artifact.
 - Keep the profile to applicable standards, not a broad architecture essay, exhaustive command catalog, style lecture, or review of a specific diff.
 - Prefer "unknown", "not found in this pass", or an unresolved question over guessing.
+
+## References
+
+Linked support file, read at the workflow gate above: [Ratchets And Circularity](references/ratchets-and-circularity.md).

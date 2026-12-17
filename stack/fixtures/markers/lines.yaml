@@ -58,6 +58,9 @@ skip_lines:
         reason: no trust boundary, auth, or data path changed
     - line: "goated-skip:\thandoff:\twork finishes in this turn"
       expect: {skill: handoff, reason: work finishes in this turn}
+    - line: 'goated-skip: bar-guard: the person agreed to park this test'
+      why: a gate whose hold asks for its own name, in a skill's place
+      expect: {skill: bar-guard, reason: the person agreed to park this test}
   invalid:
     - line: 'goated-skip: doc-sync'
       why: a reason is required

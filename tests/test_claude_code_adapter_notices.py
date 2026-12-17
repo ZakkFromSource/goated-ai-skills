@@ -161,6 +161,22 @@ class RetrospectiveNoticeTests(HeldTurnTestCase):
         for output in outputs:
             self.assert_no_notice(output)
 
+    def test_a_typed_skip_of_the_review_skill_stands_a_bar_guard_hold_down(self) -> None:
+        # Its skip line names the gate, so the person's skip of the review
+        # skill is what stands it down (Ticket 145).
+        s = self.session
+        suppression = {"file_path": "src/export.py", "old_string": "import os",
+                       "new_string": "import os  # noqa: F401"}
+        outputs = []
+        for _ in range(3):
+            outputs.append(parse(s.prompt("Make the export check pass.")))
+            s.load(ROUTER)
+            s.say("goated-route: direct")
+            self.assertEqual(decision(s.call("Edit", suppression)), "deny")
+            outputs.append(parse(s.prompt("Skip standards-and-spec-review and keep it.")))
+        for output in outputs:
+            self.assert_no_notice(output)
+
     def test_an_override_for_another_skill_stands_nothing_down(self) -> None:
         s = self.session
         outputs = []

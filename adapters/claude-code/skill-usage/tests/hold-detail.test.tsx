@@ -177,6 +177,13 @@ test("a hold the next prompt's override stands down counts as overridden by you"
   expect(summarize([...leftOpen, prompt(4), response(5), override(6, 'skip software-design-principles')]).nudges).toEqual({ design: { 'new prompt': 1 } })
 })
 
+test("a bar-guard hold, whose skip line names the gate, is stood down by your skip of the review skill", async () => {
+  const barGuard = [prompt(), response(1), ...preHold('Edit', ADAPTER_TEXTS.barGuard, 2), results(2), turnEnd(3), prompt(4)]
+  expect(summarize([...barGuard, override(4, 'skip standards-and-spec-review')]).nudges).toEqual({ 'bar-guard': { overridden: 1 } })
+  // Near miss: a skip of another skill leaves it unanswered.
+  expect(summarize([...barGuard, override(4, 'skip tdd')]).nudges).toEqual({ 'bar-guard': { unanswered: 1 } })
+})
+
 test('every override form the adapter accepts stands its hold down', async () => {
   const routeLine = [prompt(), response(1), ...preHold('Write', ADAPTER_TEXTS.routeLine, 2), results(2), turnEnd(3), prompt(4)]
   for (const phrase of ['skip routing', 'skip the routing', 'skip router', 'skip the router', 'skip   the\trouter']) {

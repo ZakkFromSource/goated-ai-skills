@@ -94,6 +94,11 @@ Fallback: If companion skills, git history, standards, or source spec are unavai
    - Spec axis: look for missed acceptance criteria, behavior mismatches, partial implementation, unrequested scope, changed public contracts, missing tests or docs required by the spec, and stale issue assumptions.
    - When the diff includes issue closure, archive moves, renames, or completion-status edits, treat that lifecycle movement as part of spec fit and check whether acceptance and required review evidence support it.
    - Keep findings in the correct axis. If a concern is both a standards and spec issue, report it once in the primary axis and cross-reference the other axis briefly.
+   - Guard the bar on the standards axis: read [Bar Guard](references/bar-guard.md)
+     and check the diff for its five ways of lowering a check instead of
+     meeting it: threshold lowered, test made easier, checker silenced, work
+     unfinished, exception unagreed. Each loosening nobody agreed to is a
+     finding naming its pattern.
 
 6. Report only evidence-backed findings:
    - Each finding must include affected path, evidence source, impact, confidence, and recommended fix.
@@ -124,6 +129,8 @@ scope, evidence inspected, confidence, and residual risk once, then report:
 - `<axis> finding`: affected path, requirement or convention, evidence, impact,
   confidence, and recommended fix.
 - `<axis> no findings`: exact reviewed scope and material residual risk.
+- `Bar guard`: each lowering found, by pattern and path, with who agreed to
+  it if anyone did; or `none` for the reviewed scope.
 - `Route delta`: newly required implementation, security, docs, proof, or user
   decision; omit when unchanged.
 ```
@@ -149,3 +156,7 @@ sequentially.
 - User-confirmed `preference-only` entries rank below tooling-enforced checks, documented standards, stronger project instructions, and clearly sourced local conventions.
 - A supporting edit is unrequested scope only when it changes the contract, behavior, maintenance burden, or verification expectations.
 - Keep to review: implementation, refactoring, redesign, doc-sync, commit writing, and handoff need a separate request.
+
+## References
+
+Linked support file, read at the workflow gate above: [Bar Guard](references/bar-guard.md).

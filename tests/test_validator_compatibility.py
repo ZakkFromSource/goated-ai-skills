@@ -123,7 +123,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         ),
         "Behavior-proof fixture validation passed for 24 scenarios.",
         "Merge-conflict fixture validation passed for 5 scenarios.",
-        "Review-and-verification fixture validation passed for 8 scenarios.",
+        "Review-and-verification fixture validation passed for 14 scenarios.",
         "Output-and-communication fixture validation passed for 14 scenarios.",
         "Knowledge-retrieval fixture validation passed for 7 scenarios.",
         "Source-grounded-research fixture validation passed for 6 scenarios.",
@@ -133,7 +133,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         "Wayfinding fixture validation passed for 10 scenarios.",
         "Marker-line fixture validation passed for 1 scenarios.",
         (
-            "Word-budget report: shared policy 1422 words "
+            "Word-budget report: shared policy 1430 words "
             "(above 800-1,200 target)."
         ),
         (
@@ -521,7 +521,7 @@ class RegistryConcernValidationTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(catalog_count, 43)
-        self.assertEqual(policy_words, 1422)
+        self.assertEqual(policy_words, 1430)
         self.assertIn(
             "skills/engineering/tdd/SKILL.md",
             over_budget_paths,

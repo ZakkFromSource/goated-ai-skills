@@ -103,7 +103,7 @@ load, read, or skip line answered counts as one of three kinds:
 A Skill call whose result is an error
 loaded nothing, so it neither counts as a load nor answers a hold. A
 `justified-skip` hold (`design`, `design-reads`, `reference-reads`, `review-intake`, `security`,
-`scripted-edit`, `conflict-resolution`, `repeated-failure`, `pr-review`, `closeout`) also counts as declined when a
+`scripted-edit`, `bar-guard`, `conflict-resolution`, `repeated-failure`, `pr-review`, `closeout`) also counts as declined when a
 skip line names the skill in the same turn, before or after the hold; a
 `strict` hold (`router-first`, `route-line`, `pipeline`, `commit`,
 `pull-request`, `spawn`) never does, because only loading the skill clears
@@ -126,6 +126,14 @@ clears it. In particular:
   tool and offers `software-design-principles` only as a skip line, so
   loading that skill does not follow it; the main agent's next code-file
   edit by a file edit tool does, whichever file it is.
+- A `bar-guard` hold, on an edit that adds a suppression comment or a test
+  skip marker, asks for a skip line naming the gate itself
+  (`goated-skip: bar-guard: <reason>`), so loading a skill does not follow
+  it and that skip line declines it. Your typed
+  `skip standards-and-spec-review` stands it down. The mod, like the core's
+  usage log, keeps such a skip under the name it gives, so the Skip reasons
+  table shows it as `bar-guard › bar-guard: <reason>`: the gate's name in
+  the skill's place.
 - A `pipeline` hold also counts as followed for a skill that a corrected route
   line drops, as the hold tells the agent to do. The orientation a session
   started from a brief owes, whose skill its route line never names, counts

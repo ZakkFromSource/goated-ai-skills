@@ -14,6 +14,10 @@ They validate portable outcomes rather than agent-specific commands:
   sanity checking;
 - each key claim names its rung on the evidence ladder, and an inconclusive
   verdict is never reported as a pass (Ticket 128);
+- the standards review guards the bar: each of the five ways a diff lowers it
+  (a threshold lowered, a test made easier, a checker silenced, work left
+  unfinished, an exception nobody agreed to) is a finding, while tightening
+  and a loosening the ticket agreed to are not (Ticket 145);
 - review feedback keeps distinct technical classifications without requiring
   repeated response boilerplate;
 - specialist results reuse envelope evidence and return findings or route

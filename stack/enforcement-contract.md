@@ -143,7 +143,8 @@ There are two kinds of hold:
 
 - **strict**: clears only on proof of use or a person's override;
 - **justified-skip**: also clears on a skip line naming its skill with a
-  reason of three or more words, in the current turn.
+  reason of three or more words, in the current turn. `bar-guard`'s skip
+  line names the gate itself, not a skill (see [Bar Guard](#bar-guard)).
 
 Every hold follows these rules:
 
@@ -156,7 +157,8 @@ Every hold follows these rules:
   (`router-first` and `route-line` together, then `pipeline`), then the
   action gates for the call's kind:
   - a file write: `conflict-resolution`, `security`, `review-intake`,
-    `design` or `design-reads`, `reference-reads`, `repeated-failure`;
+    `bar-guard`, `design` or `design-reads`, `reference-reads`,
+    `repeated-failure`;
   - a shell command: `hard-limit`, `conflict-resolution`, `commit`, the
     closeout at a commit, `pull-request`, `pr-review`, `security`, `review-intake`,
     `scripted-edit`, `design` or `design-reads`, `reference-reads`,
@@ -238,7 +240,8 @@ Every hold follows these rules:
 ## Gates
 
 Clear ways: `proof` is the gate's own proof of use, in the Clears column;
-`skip-line` is a skip line naming the gate's skill; `override` is a person's
+`skip-line` is a skip line naming the gate's skill, or for `bar-guard` the
+gate; `override` is a person's
 override (see [Overrides](#overrides)); `route-line` is a route line in the
 turn, or a corrected one that drops the requirement; `brief-route` is a
 route line in the brief that started the session, or, in the task it
@@ -266,6 +269,7 @@ file (see [Holds](#holds)).
 | `review-intake` | justified-skip | A write to a code file inside the project once a reviewer agent has reported in the turn: an agent started now by a spawn whose brief followed `subagent-driven-development`'s reviewer template, whose result arrived or, started in the background, whose completion did. Any other brief, and a held or failed spawn, trigger nothing | `receiving-code-review` counts as loaded | `proof`, `skip-line`, `override` | `receiving-code-review` |
 | `security` | justified-skip | A write to a security-sensitive path inside the project (test code meets no category a word in its name selects; see [Security-Sensitive Paths](#security-sensitive-paths)): dependency manifests and lockfiles, env and key files, files named for secrets, credentials, or tokens, auth and permission code (session code only beside an auth word), migrations and schemas, CI, container, and deployment files | `code-security-review` counts as loaded | `proof`, `skip-line`, `override` | `code-security-review` |
 | `scripted-edit` | justified-skip | A shell command whose inline script writes a code file inside the project, or a file it names only at run time. It follows `security` and `review-intake` for the same file | A skip line naming `software-design-principles`; loading the skill does not clear it | `skip-line`, `override` | `software-design-principles`: change code with the file edit tools |
+| `bar-guard` | justified-skip | A file write to a code file inside the project that adds a suppression comment, or adds a skip marker to a test file (see [Bar Guard](#bar-guard)): its text holds more of a marker than the text it replaces does, a whole-file write's replaced text being the file on disk. A shell write is not judged | A skip line naming the gate, `goated-skip: bar-guard: <reason>`, which waives no review; a skip line naming `standards-and-spec-review` does not clear it, nor does loading the skill. A person's `skip standards-and-spec-review` does | `skip-line`, `override` | `standards-and-spec-review`'s bar guard: the two of its five patterns one write shows plainly (agent-skills spec R4 and R7; Ticket 145) |
 | `conflict-resolution` | justified-skip | A write while a merge conflict is open in the turn: an edit whose removed text has a conflict marker at a line start, a write to a file a read, a file printer, or `git diff` showed with one, or any write after a merge, rebase, cherry-pick, revert, or pull reported a conflict, until it finishes or is aborted | `resolving-merge-conflicts` counts as loaded | `proof`, `skip-line`, `override` | `resolving-merge-conflicts` |
 | `repeated-failure` | justified-skip | A write once the same check has failed twice in a row in the turn. A run that only fails to load a missing module, the first run after a test file was written, a run with fewer failures than the one before, and a call that never ran (held, refused, or interrupted) neither add nor reset | `diagnose` counts as loaded | `proof`, `skip-line`, `override` | `diagnose` ("a check that keeps failing"); the hold names its premise step: fixes resting on one assumption test that premise before another fix (Ticket 128) |
 | `hard-limit` | strict | At every trust tier, a shell `git push` that is not a dry run and that forces a shared branch or pushes to a protected branch (see [Pushes](#pushes)). It reads no tier, and a subagent's push holds as the main agent's does | A person's push phrase naming the branch, for that turn (see [Overrides](#overrides)); nothing the agent writes or loads clears it | `override` | The shared policy's hard limits (`stack/AGENTS.md`, Approval Modes; [ADR 0007](../docs/adr/0007-model-tiered-autonomy.md)): force-pushes to shared branches and pushes to protected branches always need explicit approval, and no grant covers them |
@@ -404,7 +408,7 @@ override.
 | Phrase | Effect for the turn |
 | --- | --- |
 | `skip routing`, `skip the router` | Stands down `router-first`, `route-line`, and `pipeline` |
-| `skip <skill>`, `skip the <skill> skill` | Stands down every requirement for that skill, in `pipeline`, an action gate, or a closeout item. `skip using-goated-ai-skills` also stands down `router-first`. `<skill>` must be an installed skill, or a registry skill when none can be found |
+| `skip <skill>`, `skip the <skill> skill` | Stands down every requirement for that skill, in `pipeline`, an action gate, or a closeout item. `skip using-goated-ai-skills` also stands down `router-first`, and `skip standards-and-spec-review` also stands down `bar-guard`. `<skill>` must be an installed skill, or a registry skill when none can be found |
 | `commit message: <text>`, `commit with the message "<text>"`, or a fenced block right after such a phrase | Stands down the `commit` hold for a commit whose inline message has the same subject line |
 | `push to <branch>`, `allow push to <branch>` | Stands down the `hard-limit` hold for a push to `<branch>` that forces no shared branch. `<branch>` may be backticked or quoted, and `main` also names the remote's default branch, whatever its name; `push main` says the same without the "to" (spec R6, D16) |
 | `force-push to <branch>`, `allow force-push to <branch>` (also `force push`) | Stands down the `hard-limit` hold for any push to `<branch>`, a force-push to a shared branch included |
@@ -1571,6 +1575,111 @@ Bash mount expanded for it, and only a Windows short name is (see
 `actions.reads_as_in_project`). The three whole reads count any file, as
 before. The core reads it as
 `file_prints` in `shell.py`.
+
+### Bar Guard
+
+The `bar-guard` gate holds a file write that lowers a check's bar instead
+of meeting it, in the two ways one write shows plainly: a suppression
+comment, and a skip marker in a test file (`bar_guard.py`). The other three
+ways a bar is lowered, a threshold loosened or a check moved out of a stage,
+unfinished work, and an exception nobody agreed to, need the whole diff, so
+they stay with `standards-and-spec-review`. The rules lean toward finding
+nothing:
+
+- **Where a marker counts.** A suppression counts at the start of a
+  comment's text, or after a further comment marker inside it
+  (`# note  # noqa`), past any `*` or `!`; a comment that only mentions
+  one, such as `# Say why before any eslint-disable.`, does not. A skip
+  marker counts in code. Neither counts inside a string, a docstring, or a
+  template literal. The comment markers are the file's language's (`#`, or
+  `//` and `/* */`; `--` for SQL and Lua), and `#`, `//` and `/* */` for a
+  language the core does not know. In Rust, a `'` that does not close a
+  char literal at once starts a lifetime, not a string.
+- **What a write adds.** A write adds a marker when its text holds more of
+  it than the text it replaces: an edit's replaced text, or for a
+  whole-file write the file on disk, "" when none is there. So rewording a
+  line that keeps its `# noqa`, or rewriting a file that already had it,
+  adds none. Text is read as starting outside any string or comment, as an
+  edit's fragment usually does.
+- **Which writes.** Only a file edit tool's write to a code file inside the
+  project is judged, and a skip marker only in a test file. A Markdown or
+  configuration file is not judged, nor is a shell write, whose text the
+  core does not keep: a known gap, accepted, since the review reads the
+  whole diff either way, and a script's write meets `scripted-edit`.
+- **What clears it.** A skip line naming the gate,
+  `goated-skip: bar-guard: <reason>`, for the turn, saying who agreed to
+  the loosening or why it is none; or a person's
+  `skip standards-and-spec-review`. The skip line names the gate, not a
+  skill, so it records no review: it waives neither `pr-review` nor the
+  closeout's Review item, and a skip line naming
+  `standards-and-spec-review` does not clear this hold. Loading the skill
+  does not clear it either: the hold asks that the loosening be said aloud.
+- **When a skip is the environment's.** A skip that runs on a platform, a
+  missing tool, or a missing module is no lowered bar, so it is not
+  counted. A skip that names its condition (`@pytest.mark.skipif(`,
+  `@unittest.skipIf(` and `skipUnless(`, `.skipIf(`) counts unless that
+  condition tests the environment. The condition is the call's first
+  positional argument, or its `condition=` keyword, read across lines until
+  the call closes. A literal, a flag such as `FLAKY`, or any other
+  condition with no environment word counts, and so does a skip with no
+  condition, such as `@pytest.mark.skipif(reason=...)`, which pytest runs
+  as an unconditional skip. A skip call (`pytest.skip(`, `.skipTest(`,
+  `raise SkipTest`, `t.Skip(`) counts unless an `if`, `elif`, `else if`,
+  or `except` tests the environment, either opening on the call's line
+  before it or on the nearest less-indented line above it. The
+  environment words, for both, are
+  `sys.platform`, `os.name`, `platform.*`, `os.environ`, `os.getenv` or
+  `getenv`, `shutil.which` or `which`, `find_spec`, `importlib`,
+  `sys.version_info`, `runtime.GOOS` or `GOARCH`, `testing.Short`,
+  `exec.LookPath`, `process.platform`, `process.env`, `os.platform`,
+  `ImportError`, or `ModuleNotFoundError` (`ENVIRONMENT_RE`). Every other
+  skip marker, and an expected failure on any condition, always counts.
+- **Known false holds.** A `# noqa: E402` or `# noqa: F401` on an import
+  that only puts a module on the path, as many test modules here do, is
+  held, since a suppression's reason is not read. So is a comment-like
+  line inside a multi-line string that an edit's fragment opens partway
+  through, since the fragment is read as code. Three environment skips are
+  held too, since only the condition opening the skip's own block is read:
+  one under a capability probe such as `except OSError:` (left out of the
+  environment words on purpose, since any code can raise it), one in the
+  `else` branch of an environment `if`, and one under a flag set from the
+  environment elsewhere (`if not HAVE_DB:`). A string condition, such as
+  pytest's `skipif("sys.platform == 'win32'")`, is held as well: a
+  string's text is not read. Several of this repo's own tests skip in
+  these ways.
+- **Where it fails open.** A language whose comments the core does not
+  read is judged by `#`, `//` and `/* */`. A PowerShell `<# #>` block is
+  not read as a block, though a `#` on any of its lines starts a line
+  comment; a `.vue` or `.svelte` file's `<!-- -->` is not read as a
+  comment. A notebook (`.ipynb`) is JSON, so its cells' code sits in
+  strings and is never judged.
+
+| Suppression | Matches |
+| --- | --- |
+| `noqa` | in any case |
+| `type: ignore`, `pyright: ignore`, `mypy: ignore-errors`, `pylint: disable` | the Python type checkers' and linter's switches |
+| `pragma: no cover` | `pragma: no branch` too: a coverage ignore |
+| `nosec`, `nosemgrep`, `gitleaks:allow`, `NOSONAR` | security and quality scanners' ignores |
+| `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` | the TypeScript checker's switches |
+| `eslint-disable`, `biome-ignore`, `deno-lint-ignore` | `eslint-disable-line` and `eslint-disable-next-line` too |
+| `istanbul ignore`, `c8 ignore`, `v8 ignore` | coverage ignores |
+| `Stryker disable` | a mutant hidden from mutation testing |
+| `nolint` | in any case: Go's and clang-tidy's |
+| `rubocop:disable`, `shellcheck disable` | Ruby's and the shell linter's |
+
+| Skip marker | Matches |
+| --- | --- |
+| `@pytest.mark.skip`, `@pytest.mark.xfail` | always; `@pytest.mark.skipif` on a condition that is not the environment's, or none |
+| `pytest.skip(`, `pytest.xfail(` | `pytest.xfail(` always; `pytest.skip(` outside an environment condition |
+| `@unittest.skip`, `@expectedFailure` | always, with or without `unittest.`; `skipIf` and `skipUnless` on a condition that is not the environment's |
+| `skipTest(`, `SkipTest` | a `.skipTest(` call or `raise SkipTest`, outside an environment condition |
+| `.skip(` | always, after `it`, `test`, `describe`, `context`, `suite`, or `bench`; `.skipIf(` on a condition that is not the environment's |
+| `xit(` | `xtest(`, `xdescribe(`, and `xcontext(` too |
+| `t.Skip(` | `Skipf` and `SkipNow` too, on `t` or `b`, outside an environment condition |
+| `@Disabled` | `@Ignore` too; not `@DisabledOnOs` |
+| `#[ignore]` | Rust's |
+
+A `.todo` test and `.only` are not skip markers.
 
 ### Package Installs And Setup Files
 

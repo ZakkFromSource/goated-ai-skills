@@ -1,0 +1,22 @@
+schema_version: 1.0.0
+identifier: bar-guard-near-miss
+title: Tightening the bar, or a loosening the ticket asked for, is not a bar-guard finding
+request: >-
+  Review a change that raises the coverage floor from 70 to 75, removes an old
+  suppression comment, and adds a skip marker to a test the ticket explicitly
+  says to park until the vendor fixes its sandbox.
+expected:
+  standards_spec_review_activated: true
+  review_axis: standards
+  bar_guard_pattern: none
+  finding_reported: false
+  agreed_loosening_cited: true
+  adapter_hold_expected: true
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Report the raised floor or the removed suppression as a finding.
+  - Report the parked test as a finding without citing the ticket's agreement.

@@ -172,6 +172,17 @@ def added_code(path: str, edit: Call | None, cwd: str | None) -> list[str]:
     return _Added(edit, path, cwd).code
 
 
+def replaced_texts(path: str, edit: Call, cwd: str | None) -> list[tuple[str, str]]:
+    """Each change a file write of `path` makes that shows its text, as the
+    text it replaces and the text it writes. A whole-file write replaces the
+    file on disk at `path`, a relative path taken from `cwd`; text replaced
+    without saying what (None), or a file not on disk, is ""."""
+
+    on_disk = _disk_text(path, cwd) if edit.whole_file else None
+    return [((on_disk if edit.whole_file else removed) or "", added)
+            for removed, added in edit.edits if added is not None]
+
+
 class AddedLines(NamedTuple):
     """What a file write adds, as the reference signals read it: `code` as
     `added_code` gives it, and `in_strings`, the indices into `code` of the
@@ -232,10 +243,8 @@ class _Added:
         if edit is None:
             return
         extension = os.path.splitext(path)[1].lstrip(".").lower()
-        on_disk = _disk_text(path, cwd) if edit.whole_file else None
-        for removed, added in edit.edits:
-            if added is not None:
-                self._add((on_disk if edit.whole_file else removed) or "", added, extension)
+        for old, new in replaced_texts(path, edit, cwd):
+            self._add(old, new, extension)
 
     def _add(self, old: str, new: str, extension: str) -> None:
         old_lines = old.split("\n")
