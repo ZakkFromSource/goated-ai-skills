@@ -330,6 +330,7 @@ def judge_turn_end(settings: Settings, situation: Situation, read: TurnReader,
     points = actions.ReviewPoints(state.review_point_lines())
     overrides = overrides_for(state, current, prompt_key)
     gates.note_task_routed(state, current, overrides)
+    registry_warnings: list[str] = []
     hold = actions.check_closeout(
         current, overrides, settings.skill_namespaces,
         final_text, subagents, situation.project,
@@ -340,6 +341,7 @@ def judge_turn_end(settings: Settings, situation: Situation, read: TurnReader,
         owed_reads=_owed_reads(state, current.key),
         task_skips=task_skips,
         points=points,
+        references=lambda: _registry_references(settings, registry_warnings),
     )
     # A skip line meeting the Reads item lasts as one clearing its gate would.
     state.record_lasting_skips(current.key, task_skips.cleared)
@@ -356,7 +358,7 @@ def judge_turn_end(settings: Settings, situation: Situation, read: TurnReader,
         store, situation.session_id, current.key, purpose))
 
     notices = _warnings(state_warning, _save(store, situation.session_id, state),
-                        _unread_warning(unread))
+                        _unread_warning(unread), *registry_warnings)
 
     def log_turn_end(recorder: usage_log_module.Recorder) -> None:
         recorder.turns(turns, final_text)

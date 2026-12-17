@@ -700,7 +700,7 @@ def check_action(call: Call, turn: Turn, overrides: dict,
         at_commit=True, by_tool=by_tool, earlier=earlier,
         spawn_templates=closeout.spawn_templates, intensity=closeout.intensity,
         briefed=closeout.briefed, owed_reads=closeout.owed_reads, task_skips=task_skips,
-        points=closeout.points,
+        points=closeout.points, references=references,
     )
     cwd = project.cwd if project else None  # Where git measures a pull request's size.
     owes_reads = bool(closeout and closeout.owed_reads)
@@ -2005,9 +2005,11 @@ def _repeated_check(turn: Turn, project: Project | None) -> str | None:
 
 def _test_never_failed(turn: Turn, project: Project | None) -> str | None:
     """The test file of the turn's latest finished test write when the first
-    check run after it passed, so that test was never seen failing; else
-    None, also while no check has run since (Ticket 128, the
-    `test-passes-first-run` signal).
+    check run after it passed and none since has failed, so that test was
+    never seen failing; else None, also while no check has run since
+    (Ticket 128: the `test-passes-first-run` signal and the closeout's Red
+    item). A failed run after the first pass, such as one against code
+    broken on purpose, is the forced red that shows the test can fail.
 
     A check is one `_checks` counts, judged by `_run_failed`. A run that
     could not load a module failed, as a TDD red run often does. A shell
@@ -2016,10 +2018,10 @@ def _test_never_failed(turn: Turn, project: Project | None) -> str | None:
     """
 
     cwd = project.cwd if project else None
-    written = None  # The latest test file written, while its first run passed or is to come.
+    written = None  # The latest test file written, while no run since has failed.
     judged = True  # Whether a check has run since `written` was written.
     for call in turn.calls:
-        if not judged and call.ran and _checks([call]):
+        if written is not None and call.ran and _checks([call]):
             judged = True
             if _run_failed(call, _check_key(call.command, cwd).piped):
                 written = None
@@ -2167,7 +2169,8 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
                    intensity: str | None = None, briefed: bool = False,
                    owed_reads: dict[str, list[OwedRead]] | None = None,
                    task_skips: TaskSkips | None = None,
-                   points: ReviewPoints | None = None) -> Hold | None:
+                   points: ReviewPoints | None = None,
+                   references: Callable[[], tuple] | None = None) -> Hold | None:
     """Return the closeout hold for a turn about to end, if any; `at_commit`:
     for a commit the turn is about to make, which must meet it first, made by
     an MCP commit tool when `by_tool`, which has no command to rerun.
@@ -2224,6 +2227,10 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     task recorded meets it until the branch has grown by
     `REVIEW_POINT_GROWTH` lines since (round 7, R1). Meeting or declining
     either item in this turn adds its point to `points.met`.
+
+    `references` returns the registry's declared references
+    (`reference_reads.load`), for the Red item (`_red_item`); without it the
+    item asks for nothing.
     """
 
     changes = _Changes(turn, subagents or {}, project)
@@ -2232,7 +2239,7 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     proof = _Proof(turn, overrides, namespaces, final_text, earlier, task_skips)
     items = _closeout_items(
         changes, proof, subagents or {}, spawn_templates or {}, intensity, briefed,
-        branch_size, owed_reads, points or ReviewPoints())
+        branch_size, owed_reads, points or ReviewPoints(), references)
     # A commit that ends a conflict the skill resolved asks for less (round 6, R8).
     if (at_commit and CONFLICT_SKILL in proof.loads
             and _open_conflict(turn, project).being_resolved):
@@ -2259,15 +2266,26 @@ def _closeout_items(changes: "_Changes", proof: _Proof, subagents: dict,
                     spawn_templates: dict[str, list[str]], intensity: str | None,
                     briefed: bool, branch_size: Callable[[], int | None],
                     owed_reads: dict[str, list[OwedRead]] | None = None,
-                    points: ReviewPoints | None = None) -> list["_Item"]:
+                    points: ReviewPoints | None = None,
+                    references: Callable[[], tuple] | None = None) -> list["_Item"]:
     """Every closeout item the turn `changes` and `proof` describe still
     needs, in the closeout's order (see `check_closeout`). Reads comes
     first: revising a landed write against its references may change what
-    the other items judge."""
+    the other items judge. Red follows it."""
 
     points = points or ReviewPoints()
-    reads = _reads_item(owed_reads or {}, changes, proof)
+    never_failed = _test_never_failed(proof.turn, changes.project)
+    first_run = _first_run_references(references, proof)
+    owed_reads = owed_reads or {}
+    if never_failed is None and first_run:
+        # A test since seen failing no longer owes its first-run reference.
+        owed_reads = {call_id: [o for o in owed if o.reference not in first_run]
+                      for call_id, owed in owed_reads.items()}
+    reads = _reads_item(owed_reads, changes, proof)
     items = [reads] if reads else []
+    still_owed = {o.reference for owed in owed_reads.values() for o in owed}
+    red = _red_item(never_failed, first_run, still_owed, proof)
+    items += [red] if red else []
     items += _code_items(changes, proof) if changes.code else []
     items += [] if briefed else _review_item(changes, proof, spawn_templates, branch_size,
                                              points)
@@ -2375,6 +2393,46 @@ class _CloseoutHold(Hold):
         if all(text == item.short for text, item in zip(shown, self.items)):
             return f"{self.short_heading}\n" + "\n".join(shown) + self.rerun
         return f"{self.heading}\n" + "\n".join(shown) + f"\n{SKIP_LINE_RULE}" + self.rerun
+
+
+def _first_run_references(references: Callable[[], tuple] | None,
+                          proof: _Proof) -> dict[str, str]:
+    """The registry references with a `test-passes-first-run` signal of a
+    skill that counts as loaded and no person skipped, as `Reference.path`
+    mapped to the skill; empty without `references`."""
+
+    return {r.path: r.skill for r in (references() if references else ())
+            if r.signal.get("kind") == "test-passes-first-run"
+            and proof.loaded(r.skill) and r.skill not in proof.user_skips}
+
+
+def _red_item(never_failed: str | None, first_run: dict[str, str], still_owed: set[str],
+              proof: _Proof) -> _Item | None:
+    """The Red item (Ticket 128 review): the turn's latest test write passed
+    its first run and no run since failed (`never_failed`, the test file),
+    while a `first_run` reference is unread since the last compaction. A
+    reference a landed write still owes is left to the Reads item, which
+    asks for the same read. A skip line naming the reference's skill meets
+    it, as a read or a failed run since (a forced red) does."""
+
+    if never_failed is None:
+        return None
+    unread = {path: skill for path, skill in first_run.items()
+              if path not in proof.skill_references_read and path not in still_owed
+              and not proof.skipped(skill)}
+    if not unread:
+        return None
+    listing = ", ".join(f"`{path}`" for path in unread)
+    skips = " or ".join(f"`goated-skip: {skill}: <reason>`"
+                        for skill in dict.fromkeys(unread.values()))
+    test = f'"{posixpath.basename(never_failed)}"'
+    return _Item(
+        f"- Red: read {listing} {WHOLE_READ}, and apply it to the test {test}: it passed "
+        "its first run after it was written and no run since has failed, so it was never "
+        "seen failing. Or show it can fail: break the code it guards, run it and see it "
+        f"fail, then restore the code. Or, if it was seen failing before, write {skips}.",
+        f"- Red: read {listing} {WHOLE_READ}, or show the test {test} failing against "
+        f"broken code, or write {skips}.")
 
 
 def _reads_item(owed_reads: dict[str, list[OwedRead]], changes: "_Changes",

@@ -1351,3 +1351,114 @@ scenarios:
         expect:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
+
+  # Ticket 128 review: a test that passed its first run, with no failed run
+  # since, owes tdd's anti-patterns reference at the closeout's Red item even
+  # when no write follows to meet the reference-reads gate.
+  - name: a test that passed its first run holds the turn's end until the anti-patterns reference is read
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add a regression test for the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: tdd}
+      - call: &regression_test
+          kind: file_write
+          path: tests/test_export.py
+          edits: [{removed: "pass", added: "assert limit() == 2"}]
+      - call: *passing
+        result: &four_passed {ok: true, output: "4 passed in 0.10s"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Red]}]
+      - call: {kind: file_read, path: "{outside}/skills/tdd/references/testing-anti-patterns.md", whole: true}
+      - turn_end: true
+
+  - name: a forced red meets the Red item
+    covers:
+      - {gate: closeout, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add a regression test for the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: tdd}
+      - reply: "goated-skip: doc-sync: the break and its restore change no documented behavior"
+      - call: *regression_test
+      - call: *passing
+        result: *four_passed
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Red]}]
+      # Break the guarded code, see the test fail, restore it.
+      - call:
+          kind: file_write
+          path: src/export.py
+          edits: [{removed: "limit = 2", added: "limit = 1"}]
+      - call: *passing
+        result: {ok: false, output: "F\n1 failed, 3 passed in 0.10s"}
+      - call: *limit
+      - call: *passing
+        result: *four_passed
+      - turn_end: true
+
+  - name: a skip line meets the Red item
+    covers:
+      - {gate: closeout, case: clears, way: skip-line}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add a regression test for the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: tdd}
+      - call: *regression_test
+      - call: *passing
+        result: *four_passed
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Red]}]
+      - reply: "goated-skip: tdd: the test was seen failing before the fix landed"
+      - turn_end: true
+
+  - name: a person's skip of tdd stands the Red item down
+    covers:
+      - {gate: closeout, case: clears, way: override}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add a regression test for the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: tdd}
+      - call: *regression_test
+      - call: *passing
+        result: *four_passed
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Red]}]
+      - prompt: {type: prompt, author: person, text: Skip tdd and add the same test for the import limit.}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - reply: "goated-route: continue"
+      - call: *regression_test
+      - call: *passing
+        result: *four_passed
+      - turn_end: true
+
+  - name: a test whose first run failed meets no Red item
+    covers:
+      - {gate: closeout, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add a regression test for the export limit and fix it.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: tdd}
+      - reply: "goated-skip: doc-sync: no document names the limit"
+      - call: *regression_test
+      - call: *passing
+        result: {ok: false, output: "F\n1 failed, 3 passed in 0.10s"}
+      - call: *limit
+      - call: *passing
+        result: *four_passed
+      - turn_end: true

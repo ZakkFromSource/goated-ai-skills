@@ -987,10 +987,12 @@ scenarios:
         expect: {decision: allow, notices: [reads_owed]}
       - call: {kind: shell_command, shell: posix, command: pytest -q}
         result: {ok: true, output: "20 passed in 0.10s"}
+      # The tests passed their first run, so Red asks too (Ticket 128 review);
+      # the one tdd skip line meets both items.
       - turn_end: true
         expect:
           decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Reads]}]
+          holds: [{gate: closeout, kind: justified-skip, items: [Reads, Red]}]
       - reply: "goated-skip: tdd: these tests copy the shape of the import tests"
       - turn_end: true
 
