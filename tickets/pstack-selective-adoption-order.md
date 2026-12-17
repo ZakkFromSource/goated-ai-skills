@@ -10,23 +10,24 @@ whole previous phase. The shared-policy line from R6 is delivered in Ticket
 edits `stack/AGENTS.md` anyway.
 
 1. `tickets/128-proof-that-can-fail-and-lessons-that-stick.md`
-   - Status: Ready.
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: None.
    - Overlaps: `stack/goated-stack.yaml` with deterministic-skills Ticket 150
      in the same wave.
    - Enables: tests seen to fail, the evidence ladder Tickets 134 and 137
      use, and the premise step Ticket 133 builds on.
 2. `tickets/129-design-and-planning-principles-from-pstack.md`
-   - Status: Ready.
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: None.
    - Overlaps: none.
    - Enables: the missing design principles in their owning skills.
 3. `tickets/130-delegation-retrieval-and-blind-evaluation.md`
-   - Status: Ready.
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: None.
    - Overlaps: none.
    - Enables: gap-aware delegation and blind skill evaluation.
 4. `tickets/131-add-deslop-for-the-writing-skills.md`
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: `tickets/128-proof-that-can-fail-and-lessons-that-stick.md`,
      `tickets/129-design-and-planning-principles-from-pstack.md`,
      `tickets/130-delegation-retrieval-and-blind-evaluation.md`,
@@ -89,9 +90,7 @@ edits `stack/AGENTS.md` anyway.
 
 ## Ready Frontier
 
-- `tickets/128-proof-that-can-fail-and-lessons-that-stick.md`
-- `tickets/129-design-and-planning-principles-from-pstack.md`
-- `tickets/130-delegation-retrieval-and-blind-evaluation.md`
+- `tickets/132-sharper-writing-and-clarification-rules.md`
 
 ## Coverage
 

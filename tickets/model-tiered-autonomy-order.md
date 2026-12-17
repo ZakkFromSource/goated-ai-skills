@@ -10,15 +10,17 @@ same wave where they do not overlap. Ticket 138 also carries the Pstack
 spec's shared-policy line.
 
 1. `tickets/138-trust-tiers-in-the-shared-policy.md`
-   - Status: Ready. HITL: the maintainer accepts the ADR.
+   - Status: Completed, merged and archived on 2026-12-17 (ADR 0007 accepted).
    - Blocked by: None.
    - Overlaps: none.
    - Enables: every other ticket in this order.
 2. `tickets/139-the-trust-config-and-tier-resolution.md`
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: `tickets/138-trust-tiers-in-the-shared-policy.md`
    - Overlaps: `docs/install.md` with Pstack Ticket 131 in the same wave.
    - Enables: Tickets 141 and 142.
 3. `tickets/140-a-hold-on-pushes-past-the-hard-limits.md`
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: `tickets/138-trust-tiers-in-the-shared-policy.md`
    - Overlaps: the shared core, the contract and the scenario files with
      Pstack Ticket 131, if its `deslop` content check changes the core.
@@ -51,7 +53,8 @@ spec's shared-policy line.
 
 ## Ready Frontier
 
-- `tickets/138-trust-tiers-in-the-shared-policy.md`
+- `tickets/141-references-for-long-autonomous-runs.md`
+- `tickets/142-add-automate-me.md`
 
 ## Coverage
 

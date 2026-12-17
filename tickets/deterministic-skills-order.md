@@ -13,12 +13,13 @@ seven new-skill tickets list Ticket 150 as a blocker. Blockers are written as ti
 standard.
 
 1. `tickets/150-script-foundation.md`
-   - Status: Ready.
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: None
    - Overlaps: `stack/goated-stack.yaml` with `tickets/128-proof-that-can-fail-and-lessons-that-stick.md` in Wave 23.
    - Enables: every other ticket here; the amended Tickets 143, 146 and 148;
      and the `kind` in Tickets 131, 133, 134, 135, 137, 142 and 147.
 2. `tickets/151-order-file-tools.md`
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: `tickets/150-script-foundation.md`
    - Overlaps: every active order file, which it rewrites into the path form.
    - Enables: the factory spec's wave lead.
@@ -79,7 +80,8 @@ standard.
 
 ## Ready Frontier
 
-- `tickets/150-script-foundation.md`
+- `tickets/152-skill-scaffold-and-check.md`
+- `tickets/153-merge-conflict-inventory.md`
 
 ## Coverage
 

@@ -10,6 +10,7 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 135 and 137, whose Parent Spec sections now cite this spec too.
 
 1. `tickets/143-add-release-versioning.md`
+   - Status: Completed, merged and archived on 2026-12-17.
    - Blocked by: `tickets/150-script-foundation.md`
    - Why: deterministic-skills spec R5.
    - Overlaps: the registry and catalogs with Pstack Ticket 131 in Wave 24.
@@ -74,7 +75,9 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 
 ## Ready Frontier
 
-- None. Tickets 143 and 147 join the frontier once Ticket 150 is archived.
+- `tickets/147-add-idea-refine.md`
+- `tickets/144-goated-adopts-versioned-releases.md`
+- `tickets/145-guard-the-bar.md`
 
 ## Coverage
 
