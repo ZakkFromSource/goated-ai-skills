@@ -30,6 +30,7 @@ if __package__:
     from .validation import research as research_validation
     from .validation import reporting as reporting_validation
     from .validation import routing as routing_validation
+    from .validation import trust_config as trust_config_validation
     from .validation.registry import registry_summary, validate_registry
     from .validation.skill_packages import (
         validate_canonical_architecture_references,
@@ -48,6 +49,7 @@ else:
     from validation import research as research_validation
     from validation import reporting as reporting_validation
     from validation import routing as routing_validation
+    from validation import trust_config as trust_config_validation
     from validation.registry import registry_summary, validate_registry
     from validation.skill_packages import (
         validate_canonical_architecture_references,
@@ -72,6 +74,8 @@ def parse_args() -> argparse.Namespace:
 
 
 validate_route_fixtures = routing_validation.validate_route_fixtures
+# The trust_config module owns the trust-config schema and tier resolution (ADR 0007).
+validate_trust_config_fixtures = trust_config_validation.validate_trust_config_fixtures
 validate_end_to_end_fixtures = routing_validation.validate_end_to_end_fixtures
 validate_diagnosis_minimization_fixture = (
     routing_validation.validate_diagnosis_minimization_fixture
@@ -150,6 +154,7 @@ def validate_skills(repo: Path) -> tuple[list[Finding], list[Finding], list[Find
     # checks above, so both V2 installation modes use one command.
     errors.extend(validate_registry(repo))
     errors.extend(validate_route_fixtures(repo))
+    errors.extend(validate_trust_config_fixtures(repo))
     errors.extend(validate_end_to_end_fixtures(repo))
     errors.extend(validate_clarification_fixtures(repo))
     errors.extend(validate_onboarding_fixtures(repo))

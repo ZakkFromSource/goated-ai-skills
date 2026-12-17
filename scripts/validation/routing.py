@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .shared import Finding, is_string_list, load_mapping, relative
+from .trust_config import validate_trust_route
 
 
 PROFILE_ENUMS = {
@@ -38,6 +39,7 @@ APPROVAL_MODES = {
     "approve-batch",
     "standing-session-consent",
     "draft-without-applying",
+    "autonomous",
 }
 SHARED_GATES = {
     "proportional-orientation",
@@ -62,6 +64,11 @@ REQUIRED_IDENTIFIERS = {
     "conflicting-skill-triggers",
     "individual-skill-fallback",
     "briefed-side-session",
+    "trust-tier-declared",
+    "trust-tier-harness-stated",
+    "trust-tier-capped",
+    "trust-tier-family-only",
+    "trust-tier-unknown",
 }
 REQUIRED_END_TO_END_FIXTURES = {
     "feature-brief-to-verified-change",
@@ -613,6 +620,9 @@ def validate_route_fixtures(repo: Path) -> list[Finding]:
             )
         )
         errors.extend(validate_approval(expected, fixture_label))
+        errors.extend(
+            validate_trust_route(fixture, fixture_label, fixture_root.parent)
+        )
         errors.extend(
             validate_results(
                 fixture,

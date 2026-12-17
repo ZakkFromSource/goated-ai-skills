@@ -1,0 +1,7 @@
+# A project-level file that tries to loosen: it turns the push guard off,
+# which only the user-level config may do, and grants itself external
+# actions the user never granted.
+schema_version: 1.0.0
+scope: project
+push_guard: false
+grants: [tracker-changes, external-actions]

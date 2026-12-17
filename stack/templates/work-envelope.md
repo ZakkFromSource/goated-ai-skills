@@ -40,9 +40,12 @@ clarification: # optional
   deferred: []
   conflicting: []
   prototype_verdict:
+trust: # optional; resolved once per session, never a model name
+  tier: # trusted | balanced | guarded
+  basis: # declared | harness-stated | capped | unknown
 approval:
   mode: # risk-adaptive-default | confirm-each-write | approve-batch |
-        # standing-session-consent | draft-without-applying
+        # standing-session-consent | draft-without-applying | autonomous
   covered_scope: []
   covered_action_reach:
   consent_state: # valid | fresh-approval-required
@@ -61,8 +64,10 @@ cover the work. A material change to either marks it
 `fresh-approval-required` before the expanded action.
 
 Other optional extensions may record a fixed point, artifacts, delegated work,
-risks, or resume information. Do not add runtime cost, provider, model-ranking,
-or Factory metric fields.
+risks, or resume information. Do not add model-name, runtime cost, provider,
+model-ranking, or Factory metric fields. The `trust` block is the one
+exception for model data (ADR 0007): it records the resolved trust tier and
+its basis, which picks the default approval mode when the user selected none.
 
 Keep single-session state in conversation or framework-native state. For
 resumable work, use

@@ -44,6 +44,59 @@ version 1.
   mode to work, such as a standing grant for commits where a harness
   requires one.
 
+## Enforcement Decision
+
+Recorded 2026-12-17. The router's triggers, gate table, route lines and
+script steps are unchanged; its approval step gains tier resolution. The hook
+system gains nothing from this ticket:
+
+- **Gate: none.** Tier resolution is advisory in version 1 (D9). The event
+  model carries no session model (ADR 0007 leaves ADR 0004's event model
+  alone), so the core cannot tell which tier a session should have or check
+  the recorded basis. The hard limits that hold at every tier are Ticket
+  140's gate, which needs no tier.
+- **Notice or closeout item: none.** A recorded tier is envelope text, which
+  the core does not read.
+- **Registry signal: none.** No reference file was added, so the router's
+  registry entry is unchanged.
+- **Usage-log entry: none.** The log records holds, loads, route and skip
+  lines; a tier is none of these, and logging one would need the session
+  model the event model lacks.
+
+The core's built-in skill list still equals the registry: no skill was added
+or renamed.
+
+## Implementation Notes
+
+- **Where the rules live.** `scripts/validation/trust_config.py` is the
+  executable statement of R3 and R4: the config's path, the schema check,
+  the tighten-only project merge, and tier resolution. The validator runs it
+  over `stack/fixtures/trust-config/` and over each routing fixture's
+  `trust_inputs`; `tests/test_trust_config.py` covers it. Installed skills do
+  not depend on it.
+- **Choices the sources left open,** each the tighter reading:
+  - A family pattern caps at `balanced` even when the harness states the
+    name; only an exact listed name reaches `trusted` (ADR 0007, Decision 4).
+    A new release of a known family keeps its lower tiers without an edit,
+    but needs an exact entry to reach `trusted`.
+  - `capped` is the basis for any match through an inferred name or a family
+    pattern, whether or not the cap lowered the tier.
+  - The project-level file is `.goated/trust.yaml` with `scope: project` in
+    the project's root. A file that loosens anything, or breaks the schema,
+    is rejected whole, so its tightening parts are dropped too.
+  - When several user-config entries match a project (by path and by
+    remote), the tightest value of each wins.
+  - A declared tier wins over a project's tier cap, since the user declares
+    it.
+- **Word-count trims.** The router's tier text is paid for so it stays at
+  1,419 words, below its earlier 1,425 and the product-idea route's 10%
+  reduction target. Inputs merged into three bullets; the orientation and
+  Wayfinder soft dependencies merged into the gates line; the fallback names
+  "the rules in this file"; the Wayfinder bullet leaves its five chart
+  approvals to `wayfinder`; the evidence bullets, the specialist triggers,
+  the checkpoint signal list, the deltas, closeout and Delegation sentences,
+  and the knowledge-retrieval gate row were shortened.
+
 ## Recommended First Reads
 
 - The parent spec: R3, R4, R5, Constraints, Architecture and the first risk.

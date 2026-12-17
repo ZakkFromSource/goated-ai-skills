@@ -28,6 +28,15 @@ require `writing-plans` and the second `session-start-progressive-disclosure`.
 A required skill must also list the fixture's intensity in its registry
 `profile_eligibility`, so no `lightweight` fixture requires either.
 
+The `trust-tier-*` fixtures cover trust-tier resolution (ADR 0007). Each holds
+`trust_inputs`: what the session saw, such as a trust config under
+`stack/fixtures/trust-config/`, a declared tier, or a harness-stated or
+inferred model name. Its `expected.trust` records only the resolved `tier` and
+`basis`. The validator resolves the inputs with
+`scripts/validation/trust_config.py`, checks the recorded pair, checks that
+the approval mode is the tier's default unless `selected_approval_mode` names
+one, and rejects any model name in `expected`.
+
 The fixture format is checked directly by `scripts/validate_skills.py`. It
 deliberately has no JSON Schema while V2 fixture serialization is still
 maturing; the registry remains the only formally schema-validated V2 contract.

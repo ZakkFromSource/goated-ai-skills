@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://goated-ai-skills.local/schemas/trust-config.schema.json",
+  "title": "GOATED trust config",
+  "description": "The user-level trust config (~/.goated/trust.yaml, or the path in GOATED_TRUST_CONFIG) and the project-level file that may only tighten it (ADR 0007). `scope` tells the two apart. The user config owns tier assignments, grants and push-guard settings; a project file may lower the tier, add a guard or a protected branch, or keep fewer grants, and one that would loosen anything is rejected whole.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/user_config" },
+    { "$ref": "#/$defs/project_file" }
+  ],
+  "$defs": {
+    "tier": {
+      "description": "A trust tier: `trusted` defaults to the `autonomous` approval mode, `balanced` to risk-adaptive approval, `guarded` to `approve-batch`.",
+      "enum": ["trusted", "balanced", "guarded"]
+    },
+    "grant": {
+      "description": "An external action `autonomous` mode may take in a project without asking. A grant never covers a hard limit.",
+      "enum": ["public-push", "messages", "tracker-changes", "external-actions"]
+    },
+    "grants": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/grant" },
+      "uniqueItems": true
+    },
+    "branches": {
+      "description": "Branches protected in addition to the repository's default branch.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "schema_version": { "const": "1.0.0" },
+    "model": {
+      "description": "One tier assignment, by exact model name or by family pattern (`*` matches any text). Only an exact name the harness states can reach `trusted`; a family-only match caps at `balanced`. An object, so later tracks can add per-role lists under a new schema version.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "pattern": "^[^*]+$" },
+        "family": { "type": "string", "minLength": 1, "pattern": "\\*" },
+        "tier": { "$ref": "#/$defs/tier" }
+      },
+      "oneOf": [
+        { "required": ["name"], "not": { "required": ["family"] } },
+        { "required": ["family"], "not": { "required": ["name"] } }
+      ]
+    },
+    "project": {
+      "description": "Settings for one project, keyed by its path or its remote URL. Without `push_guard` the guard is on; without `grants` the project has none.",
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["path"] }, { "required": ["remote"] }],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "remote": { "type": "string", "minLength": 1 },
+        "max_tier": { "$ref": "#/$defs/tier" },
+        "push_guard": { "type": "boolean" },
+        "protected_branches": { "$ref": "#/$defs/branches" },
+        "grants": { "$ref": "#/$defs/grants" }
+      }
+    },
+    "user_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "scope"],
+      "properties": {
+        "schema_version": { "$ref": "#/$defs/schema_version" },
+        "scope": { "const": "user" },
+        "models": { "type": "array", "items": { "$ref": "#/$defs/model" } },
+        "projects": { "type": "array", "items": { "$ref": "#/$defs/project" } }
+      }
+    },
+    "project_file": {
+      "description": "A project-level file. `grants` lists the user's grants the project keeps; any other is loosening.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "scope"],
+      "properties": {
+        "schema_version": { "$ref": "#/$defs/schema_version" },
+        "scope": { "const": "project" },
+        "max_tier": { "$ref": "#/$defs/tier" },
+        "push_guard": { "type": "boolean" },
+        "protected_branches": { "$ref": "#/$defs/branches" },
+        "grants": { "$ref": "#/$defs/grants" }
+      }
+    }
+  }
+}
