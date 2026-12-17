@@ -406,7 +406,7 @@ skills:
   - name: spec-to-tickets
     path: skills/engineering/spec-to-tickets/SKILL.md
     category: engineering
-    kind: judgment
+    kind: hybrid
     aliases: [prd-to-issues]
     workflow_role: ticketing
     domains: [software, research, documentation, content, other]
@@ -418,6 +418,15 @@ skills:
         signal:
           kind: write-under-path
           path: tickets/
+    scripts:
+      - path: scripts/check_tickets.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/spec-to-tickets/check-tickets
+      - path: scripts/order_frontier.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/spec-to-tickets/order-frontier
 
   - name: prototype
     path: skills/engineering/prototype/SKILL.md

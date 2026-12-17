@@ -1,0 +1,11 @@
+Active order files: 1 (0 finished, skipped)
+tickets/delta-order.md
+  ready: none
+Findings:
+tickets/delta-order.md: tickets/010-a.md: blocker not written as a ticket path: "Ticket 9"
+tickets/delta-order.md: tickets/011-b.md: blocker not written as a ticket path: "(for its parser)"
+tickets/delta-order.md: tickets/013-d.md: blocker `tickets/099-missing.md` resolves to no ticket
+tickets/delta-order.md: `tickets/014-gone.md` resolves to no ticket
+tickets/delta-order.md: tickets/015-e.md: no "Blocked by" line
+tickets/delta-order.md: Ready Frontier lists tickets/013-d.md; the computed frontier is none
+6 findings.

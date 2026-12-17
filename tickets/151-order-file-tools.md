@@ -59,6 +59,25 @@ Record the enforcement decision: advisory (R7).
 
 - Golden cases, the frontier run on this repo, and the repo checks.
 
+## Enforcement Decision
+
+Advisory, with no gate change (spec R7, ADR 0006). `spec-to-tickets` names
+its two script steps and their fallbacks in step 6 of its workflow, and
+Ticket 154's usage-log `script` entry will show whether they ran. Hook
+support under `AGENTS.md`: none. The skill's triggers, router gate, and
+place in routes are unchanged; its registry entry gains `kind: hybrid` and
+`scripts`, fields the core's reader skips. Its existing `write-under-path`
+reference signal for `tickets/` still covers the template. No gate, notice,
+closeout item, or reference signal is added, so
+`stack/enforcement-contract.md` and the conformance scenarios are
+unchanged.
+
+Order files: the active ones are the six `tickets/*-order.md` files that
+list a ticket not yet archived, the five named above plus the Pocock
+round-3 order, written after this ticket. The hook-friction round 2 and 3
+`-waves.md` files name Tickets 084 and 085 but are wave plans, not order
+files, and are left as they are.
+
 ## Blocked By
 
 - `tickets/150-script-foundation.md`

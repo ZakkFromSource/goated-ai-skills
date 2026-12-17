@@ -11,8 +11,8 @@ metadata:
 
 Turn an approved spec into portable vertical delivery tickets. A ticket is a
 dependency-aware work unit that a fresh agent can start without hidden chat
-history. A remote issue is one possible representation of a ticket; this skill
-creates local artifacts only.
+history. This skill writes local tickets only; a remote issue is another
+representation.
 
 Keep one coherent vertical slice as one ticket. Create multiple tickets only
 when the work has independently verifiable slices, real dependencies, different
@@ -36,6 +36,7 @@ Soft:
   module or interface strategy
 - `writing-plans` after a ticket is selected for implementation
 - `verification-before-completion` before claiming a ticket set is ready
+- Python, for step 6's scripts
 
 Fallback: If the contract is not slice-ready, report the exact gaps and route
 back to clarification or `write-a-spec`. Do not create assumption-heavy tickets.
@@ -57,15 +58,15 @@ back to clarification or `write-a-spec`. Do not create assumption-heavy tickets.
      order file for one ticket.
 
 3. **Slice vertically unless a wide refactor qualifies.**
-   - Prefer user-, operator-, or maintainer-verifiable outcomes that include
-     the implementation and proof needed for that outcome.
+   - Prefer user-, operator-, or maintainer-verifiable outcomes, with their
+     implementation and proof.
    - Avoid layer-only, test-only, docs-only, or broad setup tickets unless they
      are a necessary narrow foundation with a named dependent slice. The main
      case is prefactoring: when a small behavior-preserving change would make
      the slice easy, make it its own first ticket and block the slice on it.
    - Size each ticket for one fresh agent session. If its reads, change, and
      proof would not fit one context window, split it.
-   - Keep tightly coupled changes together when splitting them would create
+   - Keep tightly coupled changes together when splitting would create
      unusable intermediate states or duplicate coordination.
    - Use `wide-refactor` only when one mechanical change's blast radius
      prevents any green vertical slice; file count alone does not qualify.
@@ -74,13 +75,10 @@ back to clarification or `write-a-spec`. Do not create assumption-heavy tickets.
    - Order tickets so every blocker appears before its dependents.
 
 4. **Make every ticket fresh-agent-ready.**
-   - Include the parent spec, outcome to build, recommended first reads,
-     acceptance criteria, expected proof, blockers, user stories when useful,
-     and scope exclusions.
-   - Link durable decisions and relevant source areas rather than relying on
-     chat or ignored notes. Describe the outcome by behavior and interface so
-     the ticket survives file moves; first reads are orientation and may have
-     moved.
+   - Include the template's required sections, and user stories when useful.
+   - Link durable decisions and source areas, not chat or ignored notes.
+     Describe the outcome by behavior and interface so the ticket survives
+     file moves; first reads are orientation and may have moved.
    - State `AFK` only when no human decision, credential, external access,
      review, or approval gate is required; otherwise use `HITL` and name the
      gate.
@@ -88,22 +86,26 @@ back to clarification or `write-a-spec`. Do not create assumption-heavy tickets.
      snippets that belong in a just-in-time `writing-plans` pass.
 
 5. **Apply batch approval correctly.**
-   - Present the proposed single ticket or complete ordered ticket batch before
-     writing when current consent does not already cover the write.
-   - Reuse an approved batch while its scope and action reach remain unchanged.
-   - Ask again only when ticketing expands the approved scope or action reach,
-     or the host requires it.
+   - Present the proposed ticket or ordered batch before writing unless
+     current consent covers the write.
+   - Reuse an approved batch; ask again only when ticketing expands its scope
+     or action reach, or the host requires it.
    - Local ticket approval never authorizes remote publication.
 
 6. **Write and review as one set.**
-   - Write tickets in dependency order and generate the order file from the
-     complete approved set.
-   - In every multi-ticket order output, report the ready frontier: exactly the
-     uncompleted tickets whose blockers are complete. Recalculate it whenever
-     completion or blockers change.
+   - Write tickets in dependency order, then the order file for the whole
+     set, in the template's path form.
+   - Report each order's ready frontier: uncompleted tickets whose blockers
+     are complete.
+   - **Script steps** (read-only; exit 1 flags findings): run
+     `python scripts/check_tickets.py --root <project>` for missing required
+     sections and unresolved blocker paths, then
+     `python scripts/order_frontier.py --root <project>` for each active
+     order's frontier, prose blockers, stale Ready Frontier, and cycles.
+     Fallback: check headings and blocker paths by hand, derive frontiers
+     from the archive, trace blocker chains for loops; say why.
    - Check coverage from every spec acceptance criterion to at least one
-     ticket, blocker consistency, portable links, duplicate scope, and
-     fresh-agent readiness.
+     ticket, portable links, duplicate scope, and fresh-agent readiness.
    - Return `scope-changed` if slicing exposes missing or expanded contract
      scope and `documentation-impact` when durable tickets are written.
 
@@ -133,7 +135,6 @@ delegation, run the same passes sequentially.
 ## Guardrails
 
 - Slice only from a settled, current contract.
-- Keep exact implementation plans out of durable tickets.
 - Use the canonical planning skill names; old names stay aliases, not folders.
 - Leave historical PRDs and archived issue artifacts unchanged.
 - Do not create remote issues, labels, milestones, assignees, or project-board

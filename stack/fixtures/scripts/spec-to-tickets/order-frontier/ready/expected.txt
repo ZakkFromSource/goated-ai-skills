@@ -1,0 +1,6 @@
+Active order files: 2 (1 finished, skipped)
+tickets/alpha-order.md
+  ready: tickets/002-open.md
+tickets/beta-order.md
+  ready: tickets/004-other.md
+No findings.

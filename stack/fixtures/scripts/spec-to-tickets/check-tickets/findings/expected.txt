@@ -1,0 +1,6 @@
+Checked 3 tickets under tickets/.
+tickets/004-gap.md: missing section "Expected Proof"
+tickets/004-gap.md: missing section "Scope Exclusions"
+tickets/005-lost.md: blocker `tickets/099-missing.md` resolves to no ticket
+tickets/006-unblocked.md: missing section "Blocked By"
+4 findings.

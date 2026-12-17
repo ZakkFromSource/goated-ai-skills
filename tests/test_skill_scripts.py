@@ -65,9 +65,11 @@ class CurrentRegistryTests(unittest.TestCase):
         self.assertEqual(
             {name for name, kind in kinds.items() if kind is None}, set()
         )
+        self.assertLessEqual(set(kinds.values()), {"deterministic", "hybrid", "judgment"})
+        # Skills that ship scripts; the validator checks that every kind
+        # matches its scripts list.
         self.assertEqual(kinds["documentation-cleanup"], "hybrid")
-        others = {kind for name, kind in kinds.items() if name != "documentation-cleanup"}
-        self.assertEqual(others, {"judgment"})
+        self.assertEqual(kinds["spec-to-tickets"], "hybrid")
 
     def test_documentation_cleanup_lists_its_script(self) -> None:
         entry = skill_entry(load_registry(REPO_ROOT), "documentation-cleanup")

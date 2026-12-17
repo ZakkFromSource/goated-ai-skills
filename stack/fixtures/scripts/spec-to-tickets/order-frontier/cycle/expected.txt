@@ -1,0 +1,6 @@
+Active order files: 1 (0 finished, skipped)
+tickets/gamma-order.md
+  ready: tickets/023-free.md
+Findings:
+dependency cycle: tickets/020-first.md, tickets/021-second.md, tickets/022-third.md
+1 finding.
