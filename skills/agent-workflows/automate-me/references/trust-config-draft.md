@@ -75,8 +75,9 @@ projects:
 - Each project entry has `path` or `remote`, and only the fields above.
 - Every tier, grant, and guard value came from the user's answer or the
   existing config, never from history alone.
-- Every loosening change is marked: a higher tier, a new grant, the push
-  guard turned off, or a protected branch removed.
+- Every loosening change is marked: a higher tier, a project's `max_tier`
+  raised or removed, a new grant, the push guard turned off, or a protected
+  branch removed.
 - Every unchanged value from the existing config is kept.
 - The draft holds no secret, token, or private note.
 - If a schema validator for the trust config is available, run it on the

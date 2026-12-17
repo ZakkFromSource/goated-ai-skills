@@ -293,7 +293,12 @@ def _slice_rule_findings(fixture: dict, expected: dict, label: str) -> list[Find
     """Check the two-slice rule against the fixture's own candidates."""
 
     history = fixture.get("history")
-    candidates = history.get("candidates") if isinstance(history, dict) else None
+    if not isinstance(history, dict):
+        history = {}
+    history_slices = history.get("slices")
+    if not is_string_list(history_slices) or len(set(history_slices)) < 2:
+        return [Finding(label, "single-slice-habit-dropped: history.slices must list at least two slices")]
+    candidates = history.get("candidates")
     if not isinstance(candidates, list) or not candidates:
         return [Finding(label, "single-slice-habit-dropped: history.candidates must be a non-empty list")]
     kept, dropped = [], []
@@ -301,6 +306,16 @@ def _slice_rule_findings(fixture: dict, expected: dict, label: str) -> list[Find
         slices = candidate.get("slices") if isinstance(candidate, dict) else None
         if not is_string_list(slices, allow_empty=False) or not isinstance(candidate.get("habit"), str):
             return [Finding(label, "single-slice-habit-dropped: each candidate needs a habit and a slices list")]
+        # Labels must come from history.slices, so a misspelled or recased
+        # label cannot pass as a second slice.
+        if not set(slices) <= set(history_slices):
+            return [
+                Finding(
+                    label,
+                    "single-slice-habit-dropped: each candidate's slices must be "
+                    "members of history.slices",
+                )
+            ]
         (kept if len(set(slices)) >= 2 else dropped).append(candidate["habit"])
     if not dropped:
         return [Finding(label, "single-slice-habit-dropped: no candidate is seen in only one slice")]

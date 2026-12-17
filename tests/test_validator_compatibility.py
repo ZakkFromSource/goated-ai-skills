@@ -668,6 +668,40 @@ class OperationsConcernValidationTests(unittest.TestCase):
             messages[2],
         )
 
+    def test_automate_me_slices_must_come_from_the_history_slices(self) -> None:
+        cases = (
+            # A misspelled label must not count as a second slice.
+            (
+                "      slices: [week-1, week-3]\n",
+                "      slices: [week-1, Week-1]\n",
+                "single-slice-habit-dropped: each candidate's slices must be "
+                "members of history.slices",
+            ),
+            # One slice of history cannot show a habit in two slices.
+            (
+                "  slices: [week-1, week-2, week-3]\n",
+                "  slices: [week-1]\n",
+                "single-slice-habit-dropped: history.slices must list at least "
+                "two slices",
+            ),
+        )
+        for old, new, message in cases:
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as temporary_directory:
+                repo = Path(temporary_directory)
+                for kind in ("automate-me", "trust-config"):
+                    shutil.copytree(
+                        REPO_ROOT / "stack" / "fixtures" / kind,
+                        repo / "stack" / "fixtures" / kind,
+                    )
+                fixture = repo / "stack" / "fixtures" / "automate-me" / "single-slice-habit-dropped.yaml"
+                text = fixture.read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                fixture.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+                messages = [f.message for f in validate_automate_me_concern(repo)]
+
+            self.assertEqual(messages, [message])
+
     def test_current_wayfinding_fixtures_are_valid(self) -> None:
         self.assertEqual(validate_wayfinding_concern(REPO_ROOT), [])
 

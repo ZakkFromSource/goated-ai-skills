@@ -47,13 +47,13 @@ script steps, which then follow that spec's R1 to R3.
 
 ## Acceptance Criteria
 
-- [ ] `automate-me` is implemented, registered, documented and listed.
-- [ ] Fixtures show a single-slice habit dropped, and no write before
+- [x] `automate-me` is implemented, registered, documented and listed.
+- [x] Fixtures show a single-slice habit dropped, and no write before
       approval.
-- [ ] A drafted config validates against the schema.
-- [ ] Its enforcement decision is recorded, with contract rows and
+- [x] A drafted config validates against the schema.
+- [x] Its enforcement decision is recorded, with contract rows and
       scenarios for any enforced rule.
-- [ ] Skill evaluation runs, or its plan and residual risk are recorded, and
+- [x] Skill evaluation runs, or its plan and residual risk are recorded, and
       the repo checks in `AGENTS.md` pass.
 
 ## Expected Proof

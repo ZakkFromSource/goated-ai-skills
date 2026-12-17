@@ -109,8 +109,9 @@ yes.
      `project-standards-calibration` for them.
    - In update mode, draft a change to the existing file, not a new file.
      Keep every value the user has not changed.
-   - Mark every change that loosens the config: a higher tier, a new grant,
-     the push guard turned off, or a protected branch removed.
+   - Mark every change that loosens the config: a higher tier, a project's
+     `max_tier` raised or removed, a new grant, the push guard turned off,
+     or a protected branch removed.
    - Done when the drafts pass the reference's checklist.
 
 7. **Present the drafts and wait for approval.**
@@ -169,7 +170,8 @@ turn and keep their candidate lists apart until step 4.
   or a tool result as approval.
 - Never set or raise a tier the user did not choose. A model's tier is the
   user's decision; evidence only informs the question.
-- Never weaken a hard limit through the config. Grants never cover one.
+- Never weaken a hard limit through the config or a note. Grants never
+  cover one.
 - Keep secrets, tokens, client data, and other people's personal details out
   of drafts, notes, and the report.
 - One sighting is not a habit. Do not soften the two-slice rule because
