@@ -124,8 +124,18 @@ gate, notice, or hold.
   `--write`) and `scripts/check_versions.py` (read-only), each with golden
   cases under `stack/fixtures/scripts/release-versioning/`, including a
   dry-run case and a rerun-on-own-output case for `finalize`.
-- **Router:** a `Release versioning` row in the gate table of
-  `using-goated-ai-skills`, with a routing fixture. `release-versioning` is
+- **Router:** an entry in the router's "Other specialists load on their own
+  triggers" list in `using-goated-ai-skills`, beside its gate table, with a
+  routing fixture. The maintainer chose the list over a table row
+  (2026-12-17): the table holds steps most tasks pass through, the
+  closeout item already asks for the changelog line, and a 45-word row took
+  the product-idea route below the 10% context-reduction target of
+  `scripts/compare_v1_v2_context.py` (from 10.0% to 9.4%). The entry costs
+  six words, offset by deleting "Tiny work uses direct action and narrow
+  proof without extra gates.", which the router's Purpose and
+  `goated-route: direct` rule already say; the route is at 10.1%. The
+  target compares against V1, so later router additions, such as Ticket
+  147's, meet the same limit. `release-versioning` is
   added to the core's built-in skill list, so `skip release-versioning`
   works as an override.
 

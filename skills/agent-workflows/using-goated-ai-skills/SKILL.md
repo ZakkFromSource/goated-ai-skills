@@ -84,7 +84,6 @@ skill map, approval, evidence, checkpoint, and route-line rules in this file.
 | Standards/spec review | Diff size, risk, acceptance, scope, or convention uncertainty warrants specialist review | `standards-and-spec-review` |
 | Security review | A trust boundary changes or auth, permissions, secrets, private data, persistence policy, execution, dependency, deployment, or another sensitive surface is affected | `code-security-review` |
 | Documentation sync | Durable behavior, interfaces, configuration, architecture, or operator expectations may drift | `doc-sync` |
-| Release versioning | A release of something others consume is cut, numbered, or tagged; a change to a path the project lists as user-facing needs its changelog line; or users' names are deprecated, pushed work undone, or merged branches cleaned up | `release-versioning` |
 | Full verification | Work is complex, high-risk, delegated, multi-surface, or explicitly audited | `verification-before-completion` |
 | Handoff | Work is resumable, interrupted, cross-session delegated, or unfinished | `handoff` |
 
@@ -94,14 +93,14 @@ skill map, approval, evidence, checkpoint, and route-line rules in this file.
      `documentation-cleanup` to audit or tidy docs; `goated-prompt` to write
      prompts or prompt-writing guidance; `retrospective` after a merged wave of
      delegated tickets, or recurring friction; `prototype` for cheap evidence;
-     `setup-scribe` for setup knowledge. Leave an uninstalled skill out of
+     `setup-scribe` for setup knowledge; `release-versioning` for releases
+     and changelog lines. Leave an uninstalled skill out of
      `requires:`.
    - Reject Wayfinder for merely large work, session-sized discussion, or
      implementation whose decisions are settled. Its chart requires approval
      covering destination, location, visible frontier, action reach, and
      initial write scope before any map write; envelope consent covering all
      five satisfies it.
-   - Tiny work uses direct action and narrow proof without extra gates.
 
 5. **Apply approval once for the current reach.**
    - Without a selected mode, use the risk-adaptive default: safe reads and
