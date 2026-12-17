@@ -7,6 +7,7 @@ Private or domain-specific workflows should stay in private forks or private dep
 ## Implemented Skills
 
 - `caveman` - keeps replies compact when the user explicitly asks for caveman mode, fewer tokens, or brief answers without losing technical accuracy, safety, or required formats.
+- `deslop` - removes AI writing tells such as stock phrasing, filler, stacked hedges, and forced threes from prose, keeping every name, number, condition, and caveat, with a house-style profile the user can turn off.
 - `goated-prompt` - transforms rough requests into GOATED-aware prompts or portable reusable prompts with calibrated context, prompt type, assumptions, and output format.
 - `grill-me` - challenges and clarifies an idea, decision, or lightweight plan through proportionate question modes when project docs are not required.
 - `knowledge-retrieval` - searches durable project knowledge progressively and read-only, ranks claim-scoped evidence, and reports stale or conflicting sources.

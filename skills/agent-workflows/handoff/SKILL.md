@@ -29,8 +29,10 @@ Hard: None.
 Soft:
 - session-start-progressive-disclosure when the future agent needs re-orientation
 - verification-before-completion before complete or checked handoff claims
+- deslop on the drafted note or brief before it is returned or written
 
 Fallback: If companion skills or durable artifacts are unavailable, write compact note with explicit gaps and lower confidence.
+Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked hedges, and names that drift, keeping every name, number, command, condition, and caveat.
 
 ## Workflow
 

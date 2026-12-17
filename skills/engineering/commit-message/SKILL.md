@@ -31,8 +31,10 @@ Hard: None.
 
 Soft:
 - verification-before-completion before commit wording claims completion, passing checks, synced docs, or review readiness
+- deslop on the drafted message body before it is returned; the subject's format stays
 
 Fallback: If companion skills, git metadata, specs, or verification evidence are unavailable, inspect minimal local evidence, state lower confidence, and avoid invented intent/checks.
+Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked hedges, and names that drift, keeping every name, number, command, condition, and caveat.
 
 ## Workflow
 

@@ -36,10 +36,12 @@ Soft:
 - project-standards-calibration when an accepted proposal changes a standard or its enforcement level
 - agent-instructions-integrator when an accepted proposal changes an agent instruction file
 - learning-capture when the user wants a reusable lesson recorded rather than an environment change
+- deslop on the drafted proposals and report before they are returned
 
 Fallback: Without access to a session record or project checks, work from what
 the user reports, label each proposal's evidence as reported rather than
 observed, and say what could not be inspected.
+Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked hedges, and names that drift, keeping every name, number, command, condition, and caveat.
 
 ## Workflow
 

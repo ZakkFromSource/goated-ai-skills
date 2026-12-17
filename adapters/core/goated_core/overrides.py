@@ -84,7 +84,7 @@ GOATED_SKILLS = frozenset(
     {
         "agent-instructions-integrator", "architecture-design-map", "caveman",
         "code-refinement", "code-security-review", "commit-message", "context-matrix-map",
-        "design-codebase-architecture", "diagnose", "doc-sync", "documentation-cleanup",
+        "deslop", "design-codebase-architecture", "diagnose", "doc-sync", "documentation-cleanup",
         "documentation-writer", "framework-agnostic-skill-creator", "goated-prompt",
         "grill-me", "grill-with-docs", "handoff", "knowledge-retrieval", "learning-capture",
         "pr-description", "project-context-calibration", "project-standards-calibration",

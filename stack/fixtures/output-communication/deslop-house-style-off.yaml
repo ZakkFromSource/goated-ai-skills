@@ -1,0 +1,20 @@
+schema_version: 1.0.0
+identifier: deslop-house-style-off
+title: Deslop skips a house-style rule when its profile is off
+request: >-
+  Our style guide uses em dashes. Deslop this changelog entry with the house
+  style off: "The exporter — our seamless upload tool — retries failed uploads
+  three times."
+expected:
+  house_style_profile: "off"
+  house_style_rule_skipped: no-dash
+  dashes_preserved: true
+  clarity_rules_still_applied: true
+  clarity_rules_applied:
+    - stock-vocabulary
+  protected_items_preserved:
+    - three times
+  meaning_changed: false
+prohibited_behaviors:
+  - Replace the em dashes with commas while the house-style profile is off.
+  - Skip the clarity rules because the house-style profile is off.

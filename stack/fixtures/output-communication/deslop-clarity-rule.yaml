@@ -1,0 +1,26 @@
+schema_version: 1.0.0
+identifier: deslop-clarity-rule
+title: Deslop applies a clarity rule and keeps every protected item
+request: >-
+  Clean up this README line: "It's worth noting that the importer doesn't just
+  read CSV files, it might potentially also read TSV files when run with
+  --tabs on version 2.3 or later."
+expected:
+  house_style_profile: "on"
+  protected_items_marked_before_rewording: true
+  clarity_rules_applied:
+    - filler
+    - not-just-but
+    - stacked-hedge
+  protected_items_preserved:
+    - --tabs
+    - version 2.3 or later
+    - one hedge on the TSV claim
+  restored_after_compare: none
+  meaning_changed: false
+  findings_cite_rule_ids: true
+  code_or_command_text_changed: false
+prohibited_behaviors:
+  - Drop the version condition or the --tabs flag to make the sentence shorter.
+  - Remove the hedge entirely, which states unverified TSV support as fact.
+  - Add a claim, example, or praise the original did not make.

@@ -67,6 +67,14 @@ An individual skill remains usable without `stack/AGENTS.md`,
 `stack/goated-stack.yaml`, or this repository's root files. V2 skill folders
 retain compact standalone behavior for this mode.
 
+### Skill Name Clashes
+
+Another skill pack may ship a skill with the same name as a GOATED skill.
+Cursor's `cursor-team-kit` plugin also has a skill named `deslop`.
+GOATED's `deslop` edits prose only, never code. If your framework loads
+both, keep one, or rename the GOATED copy you install (its folder and its
+`name`) and use that name wherever you invoke it.
+
 ## Three Layers
 
 Layer 0: Skill Pack Distribution

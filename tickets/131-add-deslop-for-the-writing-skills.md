@@ -76,6 +76,57 @@ script steps, which then follow that spec's R1 to R3.
 - The repo checks in `AGENTS.md`, the new fixtures, and the skill
   evaluation record.
 
+## Hook Support Decision (R7)
+
+Recorded at implementation.
+
+- **No new gate, content check, notice, or closeout item.** The spec
+  proposed folding `deslop` into the `pull-request` and `commit` content
+  checks. Those checks test only what a skill's contract states plainly
+  enough to test without judgement (`stack/enforcement-contract.md`, Content
+  Checks). Every `deslop` rule needs judgement: a stock word can be the
+  field's precise term, "not just" can be literal, and a hedge can carry real
+  uncertainty that the skill must keep. A word-list check on strict gates
+  would hold commits and pull requests on false positives, against the
+  rounds that cut hold friction. The `pull-request` gate has no body check
+  at all, so adding one is a new rule, not an extension. And `deslop` is a
+  soft dependency, so no hold may require it to be loaded. The enforcement
+  contract and conformance scenarios are therefore unchanged.
+- **Core skill list.** `deslop` is added to `GOATED_SKILLS` in
+  `adapters/core/goated_core/overrides.py`, so the core knows the name when
+  no installed copy is found, and the list stays equal to the registry.
+- **Registry reference.** `references/rule-catalog.md` is advisory: an
+  unclear rule case is a judgement made while rewording, and the output is
+  prose that no tool call marks.
+- **Usage log.** Nothing to add: loads are logged from the registry name.
+
+## Skill Evaluation
+
+- Skill: `deslop` (new)
+- Scenario type: application, plus trigger selection.
+- RED baseline: planned, not run. Expected baseline risk without the skill:
+  an agent asked to "clean up" prose shortens it by dropping a condition,
+  flag, or hedge; turns a hedged claim into a flat one; or removes dashes the
+  project's style guide uses. Unverified.
+- GREEN: desk decision exercise only, by the implementing agent with the
+  skill open (not blind, not a live run). On the `deslop-clarity-rule`
+  input the workflow marks the importer, CSV, TSV, `--tabs`, "version 2.3
+  or later" and the TSV hedge first, then yields "The importer reads CSV
+  files, and may also read TSV files when run with `--tabs` on version 2.3
+  or later." (`filler`, `not-just-but`, `stacked-hedge`). On the
+  `deslop-house-style-off` input it removes "seamless" (`stock-vocabulary`)
+  and keeps both em dashes. The first draft of that fixture removed the
+  dashes along with the aside, so the input was changed to keep the
+  dashed aside after the clarity fix.
+- Trigger boundary: the description says prose for people and "not code",
+  apart from `caveman` (reply length), `documentation-writer` (writing a
+  document), and `code-refinement` (code). The `prose-deslop` routing
+  fixture records the expected route.
+- Remaining risk: no live blind RED/GREEN run, because subagents were not
+  approved for this ticket. Run the two fixture inputs blind with and
+  without the skill before relying on the protected-item step under
+  pressure, such as a request for "half the length".
+
 ## Blocked By
 
 - Phase A of the parent spec: Tickets 128, 129 and 130.

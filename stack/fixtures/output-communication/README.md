@@ -1,7 +1,8 @@
 # Output And Communication Fixtures
 
 These fixtures define artifact-first output, compact specialist deltas, approval-aware
-learning capture, and one consolidated task closeout.
+learning capture, one consolidated task closeout, and `deslop`'s clarity rules
+and switchable house-style profile.
 
 Run:
 

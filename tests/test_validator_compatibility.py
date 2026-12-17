@@ -103,9 +103,9 @@ ORCHESTRATED_VALIDATORS = (
 
 EXPECTED_SUCCESS_OUTPUT = "\n".join(
     (
-        "GOATED skill validation passed for 40 implemented skills.",
-        "Integrated registry validation passed for 40 catalog entries.",
-        "Adaptive routing fixture validation passed for 19 scenarios.",
+        "GOATED skill validation passed for 41 implemented skills.",
+        "Integrated registry validation passed for 41 catalog entries.",
+        "Adaptive routing fixture validation passed for 20 scenarios.",
         "End-to-end fixture validation passed for 4 scenarios.",
         "Onboarding fixture validation passed for 4 scenarios.",
         "Clarification fixture validation passed for 6 scenarios.",
@@ -117,7 +117,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         "Behavior-proof fixture validation passed for 24 scenarios.",
         "Merge-conflict fixture validation passed for 5 scenarios.",
         "Review-and-verification fixture validation passed for 8 scenarios.",
-        "Output-and-communication fixture validation passed for 11 scenarios.",
+        "Output-and-communication fixture validation passed for 13 scenarios.",
         "Knowledge-retrieval fixture validation passed for 7 scenarios.",
         "Source-grounded-research fixture validation passed for 6 scenarios.",
         "Setup Scribe fixture validation passed for 8 scenarios.",
@@ -267,7 +267,7 @@ class ValidatorCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(review_notes, [])
-        self.assertEqual(skill_count, 40)
+        self.assertEqual(skill_count, 41)
         self.assertEqual(len(drift), 3)
         self.assertEqual(
             [finding.path for finding in drift],
@@ -506,7 +506,7 @@ class RegistryConcernValidationTests(unittest.TestCase):
         )
 
         self.assertEqual(errors, [])
-        self.assertEqual(catalog_count, 40)
+        self.assertEqual(catalog_count, 41)
         self.assertEqual(policy_words, 1422)
         self.assertIn(
             "skills/engineering/tdd/SKILL.md",
@@ -602,9 +602,9 @@ class ReportingConcernTests(unittest.TestCase):
             exit_code = render_validation_report(report)
 
         self.assertEqual(exit_code, 0)
-        self.assertEqual(report.fixture_counts["routing"], 19)
+        self.assertEqual(report.fixture_counts["routing"], 20)
         self.assertIn(
-            "Adaptive routing fixture validation passed for 19 scenarios.",
+            "Adaptive routing fixture validation passed for 20 scenarios.",
             output.getvalue(),
         )
 

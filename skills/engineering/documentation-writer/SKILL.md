@@ -33,9 +33,11 @@ Soft:
 - write-a-spec when requirements, acceptance criteria, or feature intent are not settled
 - doc-sync when documentation changes may leave catalogs, standards, guidance, or other docs stale
 - verification-before-completion before ready/source-grounded/checked/synced/complete docs claims
+- deslop on the drafted prose before it is returned or written
 - handoff when remaining gaps, skipped evidence, or documentation ownership need continuity
 
 Fallback: If companion skills, docs, source access, or review tools are unavailable, inspect minimal evidence, write narrower docs, label assumptions/gaps, and avoid unverifiable readiness claims.
+Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked hedges, and names that drift, keeping every name, number, command, condition, and caveat.
 
 ## Workflow
 
