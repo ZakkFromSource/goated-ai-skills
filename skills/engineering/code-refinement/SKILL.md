@@ -83,6 +83,7 @@ Fallback: If companion skills, tests, commands, or clean diffs are unavailable, 
    - Keep public APIs, routes, schemas, file/module ownership, dependency seams, and architecture boundaries stable by default.
    - Keep explicit logic explicit rather than collapsing it into dense expressions, nested ternaries, clever chaining, or line-count-driven rewrites.
    - Keep tests, assertions, and behavior proof intact. Clean up tests only when coverage remains equivalent or clearer through the same public interface.
+   - When a comment states a constraint, such as "do not remove", "keep in sync with X", or "call this before Y", offer a type, test, or lint that enforces it. Once that check exists and has been seen to fail when the constraint is broken, remove the comment. A new test or lint is new coverage, so add it in edit mode only when current authorization covers it; otherwise list it as a candidate. Comments that explain why an invariant, business rule, or surprise exists stay.
    - After each meaningful refinement step, rerun the smallest useful proof when the project makes that practical.
 
 6. Route larger findings instead of smuggling them into cleanup:

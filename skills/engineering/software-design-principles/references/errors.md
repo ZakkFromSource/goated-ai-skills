@@ -1,19 +1,21 @@
 # Errors And Defensive Code
 
-Read this when deciding whether to raise, catch, assert, validate, or redesign around a failure, or when a resource is opened and closed.
+Read this when deciding whether to raise, catch, assert, validate, or redesign around a failure, when outside data must be parsed or a type could rule out a bad state, when an operation may run twice, or when a resource is opened and closed.
 
-These are guidelines for judgement. Project instructions, a project's own standards, and the user's requests take priority. `[PP ...]` and `[APoSD ...]` mark which book an idea comes from.
+These are guidelines for judgement. Project instructions, a project's own standards, and the user's requests take priority. `[PP ...]` and `[APoSD ...]` mark which book an idea comes from; `[field practice]` marks an idea from neither.
 
 ## Contents
 
 - [Errors and defensive code](#errors-and-defensive-code)
   - `#error-decision` Which kind of problem is this?
   - `#define-away` Define errors out of existence
+  - `#illegal-states` Make illegal states unrepresentable; parse at the boundary
   - `#fewer-handlers` Handle errors in fewer places
   - `#crash-early` Crash early
   - `#contracts` Design by contract
   - `#assertions` Assert what "cannot happen"
   - `#resources` Finish what you start
+  - `#idempotency` Make operations safe to repeat
 
 <!-- id: #errors -->
 
@@ -45,6 +47,20 @@ If the answer to 4 is no, go back to 1. Raising an error nobody can act on only 
 **Rule:** The best way to handle an error is to design the operation so the error cannot happen.
 
 > **Do not overdo it.** Only define away errors nobody needs to hear about. If a caller needs to know that a payment failed or a message was lost, swallowing it is a serious bug. Hide what is unimportant, expose what is important.
+
+<!-- id: #illegal-states -->
+
+### Make illegal states unrepresentable; parse at the boundary [field practice]
+
+**Rule:** Shape types so that a value which should never exist cannot be built. Turn outside data into those types once, where it enters, and trust the types from there on.
+
+- **One field that names the case beats several that must agree.** Two flags, `paid` and `refunded`, allow "refunded but never paid". A status whose values are `unpaid`, `paid` and `refunded` does not.
+- **Keep data with the state it belongs to.** A tracking number that exists only once an order ships belongs inside the shipped state, not in an optional field every other state must leave empty.
+- **Parse, do not only validate.** A validator answers yes or no and leaves the raw value in circulation. A parser returns a narrower type, such as `EmailAddress` or `PositiveAmount`, or fails. Code past the boundary takes the narrow type and does not check again.
+- **The boundary is wherever data comes from outside the process:** requests, files, environment variables, queues, other services, and a database that other programs also write.
+- **Parse once.** The same check repeated deep inside the code is a sign the boundary leaks. A check missing deep inside is safe only because the type already guarantees it.
+
+> **Do not overdo it.** Where the language cannot carry the rule in a type, make one checking constructor the only way to build the value. Do not build type machinery a reader cannot follow, and leave a rule that changes often at run time, such as a business limit, in data rather than in types.
 
 <!-- id: #fewer-handlers -->
 
@@ -105,3 +121,21 @@ If the answer to 4 is no, go back to 1. Raising an error nobody can act on only 
 - Think about slow build-up too: log files, temporary files, old rows. Is anything clearing them?
 
 > **Link to APoSD.** Ousterhout makes the same point as a complexity issue: a function that allocates something and expects the caller to free it adds to what every caller must remember.
+
+<!-- id: #idempotency -->
+
+### Make operations safe to repeat [field practice]
+
+**Rule:** An operation that can run twice, through a retry, a redelivered message, a double click or a restarted job, should have the same effect the second time as the first.
+
+Prefer operations that are safe to repeat by their nature: set a value rather than add to it, insert or update by a natural key, create only if absent. When an operation cannot be made so, such as a charge or an email sent, give it an idempotency key and handle the key with care:
+
+- **Derive the key from the intent, not the attempt.** One key per thing the caller means to do, such as an order id with "charge", made before the first attempt and sent again on every retry. A key made fresh for each attempt, from a new random id or a timestamp, stops no duplicate.
+- **Claim the key atomically.** "Look the key up, then act if it is absent" is a race: two deliveries both find nothing and both act. Claim it in one atomic step, such as a unique constraint, an insert-if-absent or a compare-and-set, and act only when the claim succeeds.
+- **Check the payload.** Store a fingerprint of the request with the key. A repeat with the same key and the same payload gets the first result back. The same key with a different payload is a caller's bug: reject it, and neither replay the old result nor run the new request.
+- **Give an unknown outcome its own state.** Before a call whose result can be lost, such as one to a payment provider, record the key as in progress. After a timeout the outcome is unknown, not failed. Settle it by asking the other side or by retrying with the same key, never by acting as if the call had not happened.
+- **Keep keys long enough.** Keep each key longer than the slowest path that could deliver the same intent again: retry back-off, queue retention, a client that resubmits the next day. A key dropped too soon turns a late redelivery into a duplicate.
+
+This is how a system-wide rule such as "never charge a card twice" (`#contracts`) is kept in practice.
+
+> **Do not overdo it.** Reads and pure functions are already safe to repeat, and an operation with no retry, queue or resubmission anywhere on its path needs no key. Add the key where a repeat can happen.

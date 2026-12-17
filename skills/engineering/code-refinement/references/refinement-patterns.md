@@ -102,6 +102,15 @@ Remove comments that narrate obvious syntax:
 count += 1
 ```
 
+Replace a comment that only orders a constraint with a check that enforces it:
+
+```python
+# Keep in sync with STATUS_LABELS in ui/labels.py.
+STATUSES = ("open", "closed", "archived")
+```
+
+becomes a test that fails when the two lists differ, after which the comment goes. Offer the check rather than add it unasked when it is new coverage, and see it fail on a broken copy before trusting it. A comment that says why the constraint exists is not an order; it stays.
+
 Keep comments that explain why the code is shaped this way:
 
 ```python

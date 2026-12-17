@@ -11,7 +11,7 @@ metadata:
 
 Turn approved work into an executable implementation plan immediately before implementation.
 
-Use this skill after intent is scoped enough to act, but before editing. The plan is fresh, source-grounded, and usable by a new agent or engineer without session history. It names exact paths, commands, evidence, stop conditions, and closeout gates only after inspecting the current project.
+Use this skill after intent is scoped enough to act, but before editing. The plan is fresh, source-grounded, and usable by a new agent or engineer without session history.
 
 Issues, PRDs, tickets, and roadmap notes carry stable intent, acceptance criteria, blockers, and source links. Volatile details such as exact file paths, local commands, expected failures, implementation order, and verification evidence belong in a just-in-time plan.
 
@@ -46,9 +46,9 @@ Fallback: If companion skills, docs, commands, subagents, or source evidence are
 ## Workflow
 
 1. Confirm the planning target:
-   - Identify the exact ticket, spec slice, request, or approved artifact being converted into a plan.
+   - Identify the exact ticket, spec slice, request, or approved artifact to plan.
    - Confirm it is ready for implementation planning. If the work is not scoped, route to `grill-with-docs`, `write-a-spec`, `spec-to-tickets`, `prototype`, or `design-codebase-architecture` instead of writing an assumption-heavy plan.
-   - Check that the target is small enough to implement as one focused vertical slice. If it is broad, narrow the plan to the first user-verifiable tracer bullet and defer the rest, or route back to `spec-to-tickets`.
+   - Check that the target fits one focused vertical slice. If it is broad, narrow the plan to the first user-verifiable tracer bullet and defer the rest, or route back to `spec-to-tickets`.
 2. Choose the plan mode:
    - Use **inline** for focused, single-session work. Hold the ordered steps in the work envelope or conversation without creating a tracked artifact.
    - Use **durable** for resumable, delegated, architectural, or multi-surface work. Write a tracked plan using the target project's existing convention; if no convention exists, choose a clear project-local plans or architecture path and state it before writing.
@@ -78,7 +78,8 @@ Fallback: If companion skills, docs, commands, subagents, or source evidence are
    - Include conditional closeout steps: `code-refinement` only for an explicit cleanup request or observed debt, standards/spec review and security review when relevant, documentation sync, and final verification.
    - Do not include issue closure, archive moves, completion status edits, or similar lifecycle cleanup unless the plan first satisfies verification and any required review gate for that action.
    - Include stop conditions for missing source evidence, unexpected test results, broad scope drift, unsafe commands, unclear product choices, or repeated verification failures.
-   - Keep steps ordered so each one produces evidence needed by the next.
+   - Order steps so each produces evidence the next needs, and end every unit in a check that passes before the next starts.
+   - Plan non-trivial bulk work as a rerunnable script or codemod: prove it on the first unit, then apply it.
    - End with one justified next-step signal, such as direct execution, `tdd`, or `subagent-driven-development`; do not rebuild the remaining delivery pipeline.
 
 6. Review the plan before execution:
@@ -137,7 +138,7 @@ sequentially without delegation.
 
 - Plan broad setup, scaffolding, or multi-behavior milestones only as a narrow foundation that is required, named, and verifiable.
 - Prefer a deeper module, smaller public interface, or clearer test surface over shallow pass-through abstractions.
-- Write every step as a concrete action; `TODO`, "handle edge cases", "write tests", "etc.", "similar to above", and "finish implementation" are placeholders, not steps.
+- Write every step as a concrete action; `TODO`, "handle edge cases", "write tests", and "etc." are placeholders, not steps.
 - Plan `tdd` for behavior changes even when the edit looks small.
 - When routing to subagents, the main agent keeps ownership of integration, review, and final claims.
 - Do not prescribe branch, worktree, commit, PR, issue tracker, or agent-tool mechanics unless the target project or user request provides them.

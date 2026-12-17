@@ -1,8 +1,8 @@
 # Keeping Code Easy To Change
 
-Read this when knowledge is duplicated, one change touches many files, code reaches through other objects, or the question is about global data, inheritance, vendor wrappers, settings, or data pipelines.
+Read this when knowledge is duplicated, one change touches many files, code reaches through other objects, an interface or stored data shape is being replaced, or the question is about global data, inheritance, vendor wrappers, settings, or data pipelines.
 
-These are guidelines for judgement. Project instructions, a project's own standards, and the user's requests take priority. `[PP ...]` and `[APoSD ...]` mark which book an idea comes from.
+These are guidelines for judgement. Project instructions, a project's own standards, and the user's requests take priority. `[PP ...]` and `[APoSD ...]` mark which book an idea comes from; `[field practice]` marks an idea from neither.
 
 ## Contents
 
@@ -13,6 +13,7 @@ These are guidelines for judgement. Project instructions, a project's own standa
   - `#global-data` Avoid global data
   - `#inheritance` Be wary of inheritance
   - `#reversibility` Keep decisions reversible
+  - `#migration` Replace an interface completely
   - `#configuration` Configuration: outside the code, but not a dumping ground
   - `#pipelines` Think in transformations
 
@@ -110,6 +111,29 @@ Two pieces of code that only happen to agree today are different knowledge. Leav
 - Do not adopt an architecture because it is fashionable. Ask what problem it solves for you. (Tip 19)
 
 > **Do not overdo it.** A wrapper around every library is its own kind of clutter, and Ousterhout would call many of them shallow. Wrap the things that are expensive to replace and likely to change: the database, payment, authentication, anything you pay a vendor for.
+
+<!-- id: #migration -->
+
+### Replace an interface completely [field practice]
+
+**Rule:** When you replace an interface, move every caller to the new one and delete the old one. Do not leave both in place to drift apart.
+
+An old interface kept "for compatibility" doubles what readers must learn and what each later change must touch, and the path nobody uses any more stops being tested.
+
+**One change, when everything ships together.** When every reader and writer of the old interface is code this project builds and deploys at once, such as a function, a class or an internal module, migrate all callers and delete the old interface in the same change. Find callers by name and by behaviour, including string lookups, reflection and configuration, and let the compiler or the tests confirm none remain. For many callers, use a rerunnable script or codemod rather than hand edits.
+
+**Phases, when it does not.** When the old shape lives in stored data, a wire format, a public API, or code the project does not deploy, such as other services, installed mobile clients or another team's code, readers and writers of both versions will run at the same time. Migrate in phases, expanding before contracting, each phase released on its own:
+
+1. **Expand.** Add the new shape beside the old. Nothing breaks.
+2. **Write both.** Writers fill the old shape and the new one.
+3. **Backfill.** Convert existing data to the new shape with a step that is safe to rerun (`errors.md#idempotency`).
+4. **Switch reads.** Readers move to the new shape, checked against the old one while both exist.
+5. **Stop writing the old shape.**
+6. **Contract.** Drop the old shape in a later, separate release, once nothing reads it.
+
+Destructive steps, such as dropping a column, removing a field or deleting an endpoint, come last and alone. Each phase has a tested way back: know how to undo it, and try the undo on a copy before you rely on it.
+
+> **Do not overdo it.** Each phase costs a release. Code that ships together does not need phases, and a deprecation period for a function that no outside code calls is only drift with a label.
 
 <!-- id: #configuration -->
 
