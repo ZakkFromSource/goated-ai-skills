@@ -1,0 +1,6 @@
+Dry run: nothing was written. Rerun with --write to create the skill.
+Would create: .claude/skills/demo-skill/SKILL.md
+Would create: .claude/skills/demo-skill/assets/
+Would create: .claude/skills/demo-skill/references/
+Would create: .claude/skills/demo-skill/scripts/
+Next: write the description and fill in each placeholder in .claude/skills/demo-skill/SKILL.md, remove unused support folders, then run scripts/check.py on the skill.

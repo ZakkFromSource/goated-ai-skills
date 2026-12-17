@@ -1,0 +1,6 @@
+Dry run: nothing was written. Rerun with --write to create the skill.
+Would create: skills/engineering/demo-skill/SKILL.md
+Would create: skills/engineering/demo-skill/assets/
+Would create: skills/engineering/demo-skill/references/
+Would create: skills/engineering/demo-skill/scripts/
+Next: write the description and fill in each placeholder in skills/engineering/demo-skill/SKILL.md, remove unused support folders, then run scripts/check.py on the skill.

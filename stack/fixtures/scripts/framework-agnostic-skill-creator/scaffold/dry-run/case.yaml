@@ -1,0 +1,2 @@
+args: [demo-skill, --category, engineering]
+dry_run: true

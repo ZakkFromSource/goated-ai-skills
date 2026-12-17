@@ -1,0 +1,17 @@
+{
+  "skills": 1,
+  "findings": [
+    {
+      "path": "skills/productivity/noted-skill/SKILL.md",
+      "line": null,
+      "message": "missing required body section: ## Output Contract"
+    }
+  ],
+  "notes": [
+    {
+      "path": "skills/productivity/noted-skill/SKILL.md",
+      "line": null,
+      "message": "optional frontmatter key requires human review: compatibility"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+args: [demo-skill, --category, productivity, --dest, .claude/skills]
+dry_run: true

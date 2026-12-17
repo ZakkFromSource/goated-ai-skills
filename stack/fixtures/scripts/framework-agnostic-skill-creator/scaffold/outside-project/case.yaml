@@ -1,0 +1,2 @@
+args: [demo-skill, --category, engineering, --dest, ../elsewhere, --write]
+exit: 2
