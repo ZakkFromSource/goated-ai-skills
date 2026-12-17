@@ -15,6 +15,8 @@ Use this checklist before executing a non-trivial, risky, delegated, resumable, 
 - Edit steps name the file, source area, interface, or artifact to change.
 - Verification steps name the command, check, review, source read, rendered artifact, or manual evidence to inspect.
 - Behavior changes include TDD red, green, refactor, and rerun checkpoints when test infrastructure exists or can be discovered.
+- Every unit of work, whether a step, a file, a batch, or a migration phase, ends in a check that passes before the next unit starts. A failed check stops the sequence instead of being carried forward.
+- Non-trivial bulk work, such as one mechanical change across many files, call sites, or records, uses a rerunnable script or codemod instead of hand edits. It is proved on the first unit, with the result inspected, before it is applied to the rest, and running it again on finished units changes nothing.
 - The plan includes stop conditions for missing evidence, unexpected failures, unsafe commands, unclear product choices, scope drift, and repeated verification failures.
 
 ## Scope And Route

@@ -16,7 +16,8 @@ Keep code easy to understand and easy to change. Two things threaten that:
 This skill holds the design rules, the checks for three moments in a piece of
 work, and a reference library that explains each rule. It merges ideas from
 *The Pragmatic Programmer* and *A Philosophy of Software Design*, restated in
-plain words.
+plain words, with a few rules from field practice on state, repeats, and
+migration.
 
 These are guidelines for judgement, not laws. System, user, and project
 instructions and a project's own standards take priority over everything here.
@@ -78,11 +79,12 @@ references whose conditions the reviewed code meets.
   prototype and real code, or a stuck problem.
 - [complexity-and-modules.md](references/complexity-and-modules.md): a module
   boundary to place, an interface to shape, code to split or merge, a layer,
-  parameter, or pass-through function to add, or a term here you do not know.
+  parameter, or pass-through function to add, domain state with several
+  states, or a term here you do not know.
 - [decoupling.md](references/decoupling.md): knowledge that may already exist
   elsewhere, a change across several files, code that reaches through another
-  object, or a setting, global data, inheritance, a vendor wrapper, or a data
-  pipeline.
+  object, an interface or stored data shape to replace, or a setting, global
+  data, inheritance, a vendor wrapper, or a data pipeline.
 - [readability.md](references/readability.md): a new public function, class,
   or module to name and give an interface comment, or surrounding conventions
   that are unclear.
@@ -108,7 +110,8 @@ references whose conditions the reviewed code meets.
 condition first arises while writing:
 
 - [errors.md](references/errors.md): code that raises, catches, validates,
-  asserts, or opens and closes a resource.
+  parses outside data, asserts, opens and closes a resource, or may run twice
+  through a retry or redelivery.
 - [concurrency.md](references/concurrency.md): more than one task can reach
   the same data, steps are forced into an order, or code handles events.
 - [coding.md](references/coding.md): code that works for reasons you cannot
@@ -142,6 +145,22 @@ condition first arises while writing:
 13. Open and close each resource in the same place. `errors.md#resources`
 14. Avoid shared changeable state. If it must exist, give it one owner.
     `concurrency.md#shared-state`
+15. Make illegal states unrepresentable: shape types so a value that should
+    not exist cannot be built, and parse outside data into them once, at the
+    boundary. `errors.md#illegal-states`
+16. Encode domain state as a state machine or table in one place, not as
+    conditionals scattered through the code.
+    `complexity-and-modules.md#domain-state`
+17. Make an operation that can run twice safe to repeat. Where it is not so
+    by nature, key it to the intent, not the attempt; claim the key
+    atomically; reject a reused key with a different payload; record an
+    unknown outcome before the call; and keep keys past the slowest
+    redelivery. `errors.md#idempotency`
+18. When replacing an interface, migrate every caller and delete the old one
+    in one change if every reader and writer ships together. If the old
+    shape lives in stored data, a wire format, or code the project does not
+    deploy, migrate in expand/contract phases instead, destructive steps last
+    and alone, each phase with a tested way back. `decoupling.md#migration`
 
 ### Before reporting the work as done
 
@@ -151,16 +170,16 @@ condition first arises while writing:
 - [readability.md](references/readability.md): comments in or next to the
   diff.
 
-15. The change should look as if the code had been designed for it. Do not
+19. The change should look as if the code had been designed for it. Do not
     leave a patch on the side. `coding.md#refactoring`
-16. For a bug, show a test that failed before the fix and passes after it.
+20. For a bug, show a test that failed before the fix and passes after it.
     `coding.md#testing`
-17. Claim "working" only with evidence from this session.
-18. Reread the diff. Check every comment near a change is still true, and
+21. Claim "working" only with evidence from this session.
+22. Reread the diff. Check every comment near a change is still true, and
     remove leftovers. `readability.md#keeping-comments-true`
-19. Scan the change against the red flags. Name any that remain and why.
+23. Scan the change against the red flags. Name any that remain and why.
     `red-flags.md#red-flags`
-20. Keep the change within what was asked. Note other problems you saw,
+24. Keep the change within what was asked. Note other problems you saw,
     including known flaws left in place; do not fix them unasked.
     `complexity-and-modules.md#complexity-incremental`
 
@@ -189,6 +208,7 @@ condition first arises while writing:
 - [ ] Am I storing each fact once?
 - [ ] Can I explain why every line is there?
 - [ ] For each failure: design away, handle once, or stop?
+- [ ] Can each operation that may run twice run twice safely?
 - [ ] Am I taking small steps and checking each one?
 - [ ] Does something feel harder than it should? Stop and find out why.
 
@@ -211,9 +231,9 @@ an `<!-- id: #name -->` comment in the file listed here.
 | Reference | Read when | Section ids |
 | --- | --- | --- |
 | [Red Flags](references/red-flags.md) | Before reporting done; review | `#red-flags` |
-| [Complexity And Modules](references/complexity-and-modules.md) | Before changing code; while writing | `#complexity-defined` `#complexity-symptoms` `#complexity-incremental` `#etc` `#strategic` `#deep-modules` `#information-hiding` `#general-purpose` `#layers` `#pull-down` `#together-apart` `#what-matters` `#glossary` |
-| [Keeping Code Easy To Change](references/decoupling.md) | Before changing code; while writing | `#dry` `#orthogonality` `#tell-dont-ask` `#global-data` `#inheritance` `#reversibility` `#configuration` `#pipelines` |
-| [Errors And Defensive Code](references/errors.md) | While writing | `#error-decision` `#define-away` `#fewer-handlers` `#crash-early` `#contracts` `#assertions` `#resources` |
+| [Complexity And Modules](references/complexity-and-modules.md) | Before changing code; while writing | `#complexity-defined` `#complexity-symptoms` `#complexity-incremental` `#etc` `#strategic` `#deep-modules` `#information-hiding` `#general-purpose` `#layers` `#pull-down` `#together-apart` `#what-matters` `#domain-state` `#glossary` |
+| [Keeping Code Easy To Change](references/decoupling.md) | Before changing code; while writing | `#dry` `#orthogonality` `#tell-dont-ask` `#global-data` `#inheritance` `#reversibility` `#migration` `#configuration` `#pipelines` |
+| [Errors And Defensive Code](references/errors.md) | While writing | `#error-decision` `#define-away` `#illegal-states` `#fewer-handlers` `#crash-early` `#contracts` `#assertions` `#resources` `#idempotency` |
 | [Names, Comments And Obvious Code](references/readability.md) | Before changing code; while writing; before reporting done | `#obvious` `#naming` `#comments` `#reader-first-comments` `#comments-first` `#keeping-comments-true` `#consistency` |
 | [Designing And Planning](references/process.md) | Before changing code; while writing | `#small-steps` `#design-twice` `#tracer-bullets` `#prototypes` `#requirements` `#puzzles` `#domain-language` `#good-enough` `#starter-kit` `#agility` |
 | [While You Are Coding](references/coding.md) | While writing | `#coincidence` `#refactoring` `#testing` `#algorithm-speed` `#performance` `#security` `#debugging` |

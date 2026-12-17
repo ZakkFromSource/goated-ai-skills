@@ -87,6 +87,29 @@ R7 enforcement decision for each skill.
 - The repo checks in `AGENTS.md`, and fixtures where a skill's behavior
   changes.
 
+## Hook Support Decision (R7)
+
+Recorded at implementation. No reference file was added or renamed: the new
+detail extends existing references, so the registry is unchanged.
+
+- **`software-design-principles`: none.** The four rules' detail lives in
+  `errors.md` (`#illegal-states`, `#idempotency`), `decoupling.md`
+  (`#migration`) and `complexity-and-modules.md` (`#domain-state`). Those
+  references already carry `design-reads` signals: a new code file or public
+  definition selects `complexity-and-modules.md`, error-handling words select
+  `errors.md`, and the third code file a turn edits selects `decoupling.md`.
+  The widened Read-now conditions (code that may run twice, outside data to
+  parse, domain state, an interface or stored shape to replace) are design
+  judgments that word matches cannot see reliably; tokens such as `retry` or
+  `status` would fire on far more edits than they serve. The core's signals
+  stay as they are, and the skill's own Read-now lists cover the gap. No gate,
+  closeout item or contract text changes, so no conformance scenario is due.
+- **`writing-plans`: none.** The rerunnable-tool and check-per-unit rules
+  change what a plan contains, not when the skill loads, and a plan's content
+  is not a tool event the core can judge.
+- **`code-refinement`: none.** The constraint-comment rule is a move inside
+  an existing refinement; triggers, route place and loading are unchanged.
+
 ## Blocked By
 
 - None.

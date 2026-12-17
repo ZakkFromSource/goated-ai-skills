@@ -1,8 +1,8 @@
 # Complexity And Modules
 
-Read this when deciding where a module boundary goes, what an interface should expose, whether to split or merge code, whether to add a layer or parameter, or when a term in this skill is unfamiliar.
+Read this when deciding where a module boundary goes, what an interface should expose, whether to split or merge code, whether to add a layer or parameter, how to hold domain state, or when a term in this skill is unfamiliar.
 
-These are guidelines for judgement. Project instructions, a project's own standards, and the user's requests take priority. `[PP ...]` and `[APoSD ...]` mark which book an idea comes from.
+These are guidelines for judgement. Project instructions, a project's own standards, and the user's requests take priority. `[PP ...]` and `[APoSD ...]` mark which book an idea comes from; `[field practice]` marks an idea from neither.
 
 ## Contents
 
@@ -20,6 +20,7 @@ These are guidelines for judgement. Project instructions, a project's own standa
   - `#pull-down` Pull complexity downward
   - `#together-apart` Together or apart?
   - `#what-matters` Decide what matters
+  - `#domain-state` Encode domain state as a machine or table
 - [Glossary](#glossary)
 
 <!-- id: #complexity -->
@@ -220,6 +221,21 @@ Long enough to do one thing completely. A long function with a simple signature 
 - Look for **leverage**: one mechanism that solves many problems, or one fact that explains many behaviours.
 - Shrink the list. Fewer required parameters, fewer settings, fewer places where each important thing is visible.
 - Check that the most visible parts of your interface are the most important ones.
+
+<!-- id: #domain-state -->
+
+### Encode domain state as a machine or table [field practice]
+
+**Rule:** When something moves through states, such as an order, a job or a document under review, write the states and the moves allowed between them in one place, as a state machine or a table. Do not scatter `if status == ...` checks through the code.
+
+- One definition lists every state, every event, and where each event leads from each state. The rest of the code asks it.
+- A move the definition does not list is refused loudly (`errors.md#crash-early`), not ignored.
+- Hold the state in one field with named values, not in flags that must agree (`errors.md#illegal-states`).
+- Rules that vary by case, such as a fee per country or a limit per plan, belong in a table of data beside the code that reads it, not in a chain of conditionals.
+
+Scattered conditionals are information leakage (`#information-hiding`): each one knows a piece of the lifecycle, adding a state means finding them all, and nothing shows a case that was missed.
+
+> **Do not overdo it.** Two states and one move are a boolean. Reach for a machine or table when there are several states, moves that are legal only from some of them, or the same status check in more than one place.
 
 <!-- id: #glossary -->
 
