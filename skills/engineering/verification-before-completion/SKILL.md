@@ -154,5 +154,5 @@ sequentially without delegation.
 
 ## References
 
-Read [Evidence Map](references/evidence-map.md) at Step 3, and
-[Shipping](references/shipping.md) only in `autonomous` mode.
+[Evidence Map](references/evidence-map.md): Step 3.
+[Shipping](references/shipping.md): `autonomous` mode only.

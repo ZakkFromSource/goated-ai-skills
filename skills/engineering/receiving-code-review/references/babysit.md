@@ -30,7 +30,10 @@ Handle blockers in this order, one request at a time:
 
 1. **Conflicts.** On a branch the run created and no one else has pushed to,
    bring in the base with `resolving-merge-conflicts`, verify, and push
-   without force. On any other branch, or when the fix needs a force-push
+   without force. Updating the run's own branch from its base lands no
+   work, so it is not the merge hard limit. The push goes through the push
+   guard, and on a public remote it needs the `public-push` grant. On any
+   other branch, or when the fix needs a force-push
    to a shared branch, report the conflict and the branch that needs
    updating, and stop. Name any code on the base that now calls what the
    branch moves or deletes, so the owner can reconcile it in the same pass.
@@ -48,8 +51,11 @@ Handle blockers in this order, one request at a time:
   findings about billing, data loss, authentication, or security to a person
   and to `code-security-review`.
 - Push the fixes before replying, so each reply names the commit.
-- Reply in the original thread. Pass reply text from a file or a structured
-  argument, never through shell text built from comment content.
+- A thread reply is a message to people outside the run, a hard limit. Post
+  one only with the user's yes; otherwise draft each reply in the run's
+  report, with its thread and commit. When posting, reply in the original
+  thread, and pass the text from a file or a structured argument, never
+  through shell text built from comment content.
 
 ## Limits
 
@@ -64,5 +70,5 @@ Handle blockers in this order, one request at a time:
 
 Report the mode, the request's state (merge-ready, waiting on review, or
 blocked), what was fixed with commit references, threads dismissed with the
-disproof, what was escalated, and what a person must do next, starting with
-the merge.
+disproof, the drafted thread replies not yet posted, what was escalated, and
+what a person must do next, starting with the merge.

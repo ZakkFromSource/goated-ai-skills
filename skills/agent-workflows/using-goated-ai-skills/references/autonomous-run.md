@@ -61,8 +61,9 @@ Stop and ask, or report and pause, for:
 
 - a hard limit: a merge, a force-push to a shared branch, a push to or
   rewrite of a protected branch, a deploy, credentials, a destructive
-  operation, or a message to people outside the run. No project grant
-  covers one;
+  operation, or a message to people outside the run, such as a reply on a
+  review thread. No project grant covers one; draft the message in the
+  report and post it only with the user's yes;
 - an external action with no project grant, such as a tracker change;
 - a product or preference decision that no experiment can settle;
 - a material change of scope or action reach;

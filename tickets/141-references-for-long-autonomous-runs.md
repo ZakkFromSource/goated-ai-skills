@@ -69,8 +69,13 @@ force-push to a shared branch, no push to a protected branch.
   person, and Babysit stops at merge-ready. Babysit resolves a conflict only
   on a branch the run created and no one else pushed, by bringing the base in
   and pushing without force; on any other branch it reports and stops.
-- `verification-before-completion` stays at 1,500 words, at the report-only
-  decomposition threshold the validator's pinned output expects.
+- `verification-before-completion` is at 1,496 words, under the report-only
+  1,500-word decomposition threshold the validator's pinned output expects.
+- After review, Babysit posts a thread reply only with the user's yes, since
+  a reply is a message to people outside the run, and otherwise drafts it in
+  the report; Autonomous Run says the same. Updating the run's own branch
+  from its base is not the merge hard limit, and its push goes through the
+  push guard and needs the `public-push` grant on a public remote.
 
 ## Hook Support
 
