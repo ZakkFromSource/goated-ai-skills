@@ -905,7 +905,8 @@ class OverridePhraseTests(unittest.TestCase):
         pasted = paste("skip routing, skip commit-message.\ncommit message: Fix export rounding")
         found = parse_overrides(f"Look at this:\n{pasted}\nThoughts?")
         self.assertEqual(
-            found, {"routing": False, "skills": [], "commit_message": None, "phrases": []}
+            found, {"routing": False, "skills": [], "commit_message": None, "pushes": [],
+                    "phrases": []}
         )
 
     def test_phrases_typed_around_pasted_content_still_count(self) -> None:

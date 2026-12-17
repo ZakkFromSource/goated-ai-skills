@@ -533,6 +533,15 @@ def git_branch_with_change(
         git("checkout", "-q", base)
 
 
+def record_remote_branch(project: Path, branch: str) -> None:
+    """Record `origin/<branch>` at the checkout's `HEAD`, as a push or a fetch
+    does, without reaching any remote: a scenario's `remote_branch` step
+    (Ticket 140)."""
+
+    subprocess.run(["git", "update-ref", f"refs/remotes/origin/{branch}", "HEAD"],
+                   cwd=project, check=True, capture_output=True)
+
+
 def grow_branch(project: Path, changed_lines: int) -> None:
     """Add `changed_lines` changed lines of non-test code to the checkout at
     `project`, as a new untracked code file, which the branch measure counts:

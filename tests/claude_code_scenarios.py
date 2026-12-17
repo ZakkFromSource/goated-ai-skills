@@ -20,7 +20,7 @@ from typing import NamedTuple
 from unittest import mock
 
 from claude_code_adapter_support import (
-    REPO_ROOT, Session, git_branch_with_change, grow_branch, parse, reason,
+    REPO_ROOT, Session, git_branch_with_change, grow_branch, parse, reason, record_remote_branch,
 )
 from enforcement_support import expectation_mismatch, item_labels
 from goated_core import wording
@@ -83,8 +83,10 @@ class _Run:
             folder.mkdir(parents=True, exist_ok=True)
             (folder / "SKILL.md").write_text(f"---\nname: {skill}\n---\n", encoding="utf-8")
         if "branch_changed_lines" in setup:
+            remote = tuple(setup.get("remote_branches", ()))
             git_branch_with_change(self.s.project, setup["branch_changed_lines"],
-                                   origin_url=setup.get("origin_url"))
+                                   origin_url=setup.get("origin_url"),
+                                   remote_branches=remote, remote_head="main" in remote)
         # In a subagent, Claude Code runs no prompt hook, and each call's hook
         # input names the agent; its entries go to its own transcript.
         self.in_subagent = setup.get("agent") == "subagent"
@@ -126,6 +128,8 @@ class _Run:
                 self._compaction()
             elif "branch_grows" in step:
                 grow_branch(self.s.project, step["branch_grows"])
+            elif "remote_branch" in step:
+                record_remote_branch(self.s.project, step["remote_branch"])
             elif "turn_end" in step:
                 self._turn_end(step)
             elif "session_start" in step:

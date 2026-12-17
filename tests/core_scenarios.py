@@ -83,8 +83,10 @@ class _Run:
         if "branch_changed_lines" in setup:
             # A git helper, not a harness's: it builds the checkout.
             from claude_code_adapter_support import git_branch_with_change
+            remote = tuple(setup.get("remote_branches", ()))
             git_branch_with_change(self.project, setup["branch_changed_lines"],
-                                   origin_url=setup.get("origin_url"))
+                                   origin_url=setup.get("origin_url"),
+                                   remote_branches=remote, remote_head="main" in remote)
         self.installed = list(setup.get("installed_skills", []))
         self.agent = ({"role": "subagent", "id": SUBAGENT_ID}
                       if setup.get("agent") == "subagent" else {"role": "main"})
@@ -119,6 +121,9 @@ class _Run:
             elif "branch_grows" in step:
                 from claude_code_adapter_support import grow_branch
                 grow_branch(self.project, step["branch_grows"])
+            elif "remote_branch" in step:
+                from claude_code_adapter_support import record_remote_branch
+                record_remote_branch(self.project, step["remote_branch"])
             elif "turn_end" in step:
                 decision = self._judged(step.get("expect", {"decision": "allow"}),
                                         {"type": "turn_end"})

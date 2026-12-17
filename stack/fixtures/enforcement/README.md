@@ -32,7 +32,10 @@ Rules for every scenario:
 - **Setup** describes the project, not the harness: skills installed, a
   branch of a given size, or a subagent as the agent that acts. A
   `branch_grows: <lines>` step grows that branch later, by a new untracked
-  code file the runner writes; the adapter sees no event for it.
+  code file the runner writes; the adapter sees no event for it. A
+  `remote_branches` setup records remote-tracking branches, and a
+  `remote_branch: <name>` step records one later, as a push or fetch does;
+  no remote is ever reached.
 
 The repo proves every scenario against the Claude Code adapter through
 `tests/claude_code_scenarios.py`, which translates each step into that
@@ -52,4 +55,5 @@ translation, with the conformance runner `scripts/run_conformance.py`, as
 | [`routing.yaml`](routing.yaml) | `router-first`, `route-line`, `pipeline` (with a briefed session's orientation), a joint hold |
 | [`handing-on.yaml`](handing-on.yaml) | `commit`, `pull-request`, `pr-review` (with `pull-request` in one hold), `spawn` |
 | [`writes.yaml`](writes.yaml) | `design` and `design-reads` (by file edit tools and shell writes), `reference-reads`, `review-intake`, `security`, `scripted-edit`, `conflict-resolution`, `repeated-failure`, and a joint message of three holds lines can clear |
+| [`pushes.yaml`](pushes.yaml) | `hard-limit`: a force-push to a shared branch and a push to a protected branch, each phrase that clears them, a negated phrase, and the near misses (an unprotected branch, a branch the session created, a dry run) |
 | [`closeout.yaml`](closeout.yaml) | `closeout`, at a commit (a subagent's too) and at the turn's end, every item label, and the closeout note |

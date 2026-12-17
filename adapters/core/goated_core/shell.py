@@ -232,6 +232,30 @@ class PullRequest:
         self.repository = repository
 
 
+class Push:
+    """One `git push` a shell command makes, not a dry run, as its own simple
+    command names it (Ticket 140). `remote` is the repository it names, by
+    its first positional word or `--repo`, else None; `refspecs` are the
+    words after it, as written; `force` says it forces every refspec
+    (`--force`, `-f`, `--force-with-lease`, `--mirror`); `delete` says it
+    deletes each branch it names (`--delete`, `-d`); `every` says it pushes
+    every local branch (`--all`, `--branches`, `--mirror`). `config` holds
+    each setting the command line gives git before the verb, in order, as
+    (key as written, value): `-c key=value`, `-c key` (value "true"), or
+    `--config-env=key=VAR` (value None, since the variable is not read)."""
+
+    __slots__ = ("remote", "refspecs", "force", "delete", "every", "config")
+
+    def __init__(self, remote: str | None, refspecs: list[str], force: bool, delete: bool,
+                 every: bool, config: list[tuple[str, str | None]] = ()) -> None:
+        self.remote = remote
+        self.refspecs = refspecs
+        self.force = force
+        self.delete = delete
+        self.every = every
+        self.config = list(config)
+
+
 class ShellCommand:
     """The facts the gates need about one shell command.
 
@@ -247,7 +271,8 @@ class ShellCommand:
     that commit carries it inline, else None. `pull_requests` holds a
     `PullRequest` for each `gh pr create|new` and `glab mr create|new` in it,
     in order, each read from its own simple command's options alone (spec
-    R14); `opens_pr` says there is one. `is_check` says it runs a
+    R14); `opens_pr` says there is one. `pushes` holds a `Push` for each
+    `git push` in it that is not a dry run, in order. `is_check` says it runs a
     test, lint, build, or check, not sent to the background (`pytest &` is
     a launch, whose result the command does not wait for, so it is no
     check); `non_check_writes` says some simple command
@@ -325,7 +350,7 @@ class ShellCommand:
 
     __slots__ = (
         "writes", "write_targets", "unplaced_targets", "unknown_writes", "commit",
-        "commit_message", "pull_requests", "is_check",
+        "commit_message", "pull_requests", "pushes", "is_check",
         "non_check_writes", "unchecked_targets", "unchecked_unknown_writes", "prints_changes",
         "installs_globally", "install_folders", "read_only", "only_reads_and_writes_files",
         "script_targets", "script_unknown_writes", "text_writes", "redirects_into_nul",
@@ -340,6 +365,7 @@ class ShellCommand:
         self.commit = False
         self.commit_message: str | None = None
         self.pull_requests: list[PullRequest] = []
+        self.pushes: list[Push] = []
         self.is_check = False
         self.non_check_writes = False
         self.unchecked_targets: list[str] = []
@@ -544,6 +570,11 @@ def _add_segment(result: ShellCommand, segment: "_Segment", directory: str | Non
             message = _commit_message(rest, segment.heredocs)
             if message is not None:
                 result.commit_message = message
+        if sub == "push":
+            push = _git_push(rest)
+            if push is not None:
+                push.config = _git_config_options(args)
+                result.pushes.append(push)
         if _git_prints_changes(sub, rest):
             prints = True
         if sub == "diff":
@@ -1689,6 +1720,76 @@ def _git_subcommand(args: list[str]) -> tuple[str, list[str]]:
     if index >= len(args):
         return "", []
     return args[index].lower(), args[index + 1 :]
+
+
+# `git push` long options that take the next word as their value when not
+# given as `--x=v`; the short `-o` is read in `_git_push` itself.
+GIT_PUSH_VALUE_OPTIONS = frozenset({"--repo", "--push-option", "--receive-pack", "--exec"})
+GIT_PUSH_FORCE_OPTIONS = frozenset({"--force", "--force-with-lease", "--mirror"})
+GIT_PUSH_EVERY_OPTIONS = frozenset({"--all", "--branches", "--mirror"})
+
+
+def _git_config_options(args: list[str]) -> list[tuple[str, str | None]]:
+    """The settings `git <args>` gives on its command line before the verb
+    (see `Push.config`)."""
+
+    found, index = [], 0
+    while index < len(args) and args[index].startswith("-"):
+        word = args[index]
+        if word == "-c" and index + 1 < len(args):
+            key, equals, value = args[index + 1].partition("=")
+            found.append((key, value if equals else "true"))
+        elif word.startswith("--config-env="):
+            found.append((word.removeprefix("--config-env=").partition("=")[0], None))
+        index += 2 if word in GIT_GLOBAL_WITH_VALUE else 1
+    return found
+
+
+def _git_push(rest: list[str]) -> Push | None:
+    """The `Push` that `git push <rest>` makes, or None for a dry run
+    (`--dry-run`, `-n`), which changes nothing on the remote, or for one
+    that pushes only tags."""
+
+    remote, positional = None, []
+    force = delete = every = dry_run = tags = False
+    index = 0
+    while index < len(rest):
+        word = rest[index]
+        index += 1
+        if word == "--":
+            positional += rest[index:]
+            break
+        if word.startswith("--"):
+            name, _, _ = word.partition("=")
+            if name in GIT_PUSH_VALUE_OPTIONS and "=" not in word:
+                value = rest[index] if index < len(rest) else None
+                index += 1
+            else:
+                value = word.partition("=")[2]
+            dry_run |= name == "--dry-run"
+            force |= name in GIT_PUSH_FORCE_OPTIONS
+            delete |= name == "--delete"
+            every |= name in GIT_PUSH_EVERY_OPTIONS
+            tags |= name == "--tags"
+            if name == "--repo" and value:
+                remote = value
+        elif word.startswith("-") and len(word) > 1:
+            flags = word[1:]
+            if "o" in flags:
+                # `-o` takes the rest of the word, or else the next word, as its value.
+                head, _, attached = flags.partition("o")
+                flags = head
+                index += 0 if attached else 1
+            dry_run |= "n" in flags
+            force |= "f" in flags
+            delete |= "d" in flags
+        else:
+            positional.append(word)
+    if positional:
+        remote = positional[0]
+    if dry_run or (tags and not every and not positional[1:]):
+        return None  # `--tags` alone pushes tags, no branch.
+    return Push(remote, positional[1:], force, delete, every)
 
 
 def _git_writes(sub: str, rest: list[str]) -> tuple[list[str], bool]:

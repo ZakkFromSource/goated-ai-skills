@@ -60,6 +60,36 @@ branch, a force-push to a branch the session created, and a dry run.
 - The conformance scenarios, the unit tests, and the repo checks in
   `AGENTS.md`.
 
+## Hook Support
+
+Decision: a gate, `hard-limit`, strict, in the shared core
+(`adapters/core/goated_core/pushes.py`), written over the event model: it
+reads a `shell_command`'s `git push` and the checkout's local refs, and
+names no harness, tool or file layout. It needs no new event-model field and
+no tier. No skill is added, renamed or retriggered, and no route, ticket
+order or script step changes, so there is no notice, closeout item, registry
+reference signal or usage-log entry beyond the hold itself, which the usage
+log records as it does every hold. A harness that sends pushes as calls
+other than shell commands gives the core no push to judge, so its adapter
+fails open there and documents it, as the contract's What An Adapter May
+Leave Out says; the Claude Code adapter's README notes that a push by an MCP
+tool reaches it as a commit tool. The skill-usage mod names the new hold
+(`meaning.ts`) and its adapter text fixture carries it.
+
+The gate protects the remote's default branch only. Ticket 139's trust
+config has a `protected_branches` field, but the gate does not read it yet:
+the core reads no file and takes no event-model field for it. Branches the
+trust config or the project names stay advisory until a follow-up ticket
+gives the core a way to read them.
+
+Review changes (the maintainer's phased review): the matching refspec (`:`,
+`+:`) and pushes whose refspecs come from settings (`push.default`,
+`remote.<r>.push`, `remote.<r>.mirror`, from the checkout or the command
+line's `-c`) are judged; a push to a configured remote's URL is judged as
+that remote; and a push phrase counts only as a plain request, not in shown
+text, a question, after a negation in its sentence, or after a condition
+word in its clause.
+
 ## Blocked By
 
 - `tickets/138-trust-tiers-in-the-shared-policy.md`.

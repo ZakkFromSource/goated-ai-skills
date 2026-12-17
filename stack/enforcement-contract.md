@@ -157,8 +157,8 @@ Every hold follows these rules:
   action gates for the call's kind:
   - a file write: `conflict-resolution`, `security`, `review-intake`,
     `design` or `design-reads`, `reference-reads`, `repeated-failure`;
-  - a shell command: `conflict-resolution`, `commit`, the closeout at a
-    commit, `pull-request`, `pr-review`, `security`, `review-intake`,
+  - a shell command: `hard-limit`, `conflict-resolution`, `commit`, the
+    closeout at a commit, `pull-request`, `pr-review`, `security`, `review-intake`,
     `scripted-edit`, `design` or `design-reads`, `reference-reads`,
     `repeated-failure`;
   - a `commit` call: `commit`, then the closeout; a `pull_request` call:
@@ -268,6 +268,7 @@ file (see [Holds](#holds)).
 | `scripted-edit` | justified-skip | A shell command whose inline script writes a code file inside the project, or a file it names only at run time. It follows `security` and `review-intake` for the same file | A skip line naming `software-design-principles`; loading the skill does not clear it | `skip-line`, `override` | `software-design-principles`: change code with the file edit tools |
 | `conflict-resolution` | justified-skip | A write while a merge conflict is open in the turn: an edit whose removed text has a conflict marker at a line start, a write to a file a read, a file printer, or `git diff` showed with one, or any write after a merge, rebase, cherry-pick, revert, or pull reported a conflict, until it finishes or is aborted | `resolving-merge-conflicts` counts as loaded | `proof`, `skip-line`, `override` | `resolving-merge-conflicts` |
 | `repeated-failure` | justified-skip | A write once the same check has failed twice in a row in the turn. A run that only fails to load a missing module, the first run after a test file was written, a run with fewer failures than the one before, and a call that never ran (held, refused, or interrupted) neither add nor reset | `diagnose` counts as loaded | `proof`, `skip-line`, `override` | `diagnose` ("a check that keeps failing"); the hold names its premise step: fixes resting on one assumption test that premise before another fix (Ticket 128) |
+| `hard-limit` | strict | At every trust tier, a shell `git push` that is not a dry run and that forces a shared branch or pushes to a protected branch (see [Pushes](#pushes)). It reads no tier, and a subagent's push holds as the main agent's does | A person's push phrase naming the branch, for that turn (see [Overrides](#overrides)); nothing the agent writes or loads clears it | `override` | The shared policy's hard limits (`stack/AGENTS.md`, Approval Modes; [ADR 0007](../docs/adr/0007-model-tiered-autonomy.md)): force-pushes to shared branches and pushes to protected branches always need explicit approval, and no grant covers them |
 | `closeout` | justified-skip | A commit, judged beside the `commit` gate, or the turn's end, in a turn that changed code or a security-sensitive file or setup, or landed a write owing reads, while a [closeout item](#closeout-items) is unmet | Every item is met or skipped | `proof`, `skip-line`, `override` | The shared policy's closeout and the skills each item names |
 
 ## Closeout Items
@@ -403,6 +404,19 @@ override.
 | `skip routing`, `skip the router` | Stands down `router-first`, `route-line`, and `pipeline` |
 | `skip <skill>`, `skip the <skill> skill` | Stands down every requirement for that skill, in `pipeline`, an action gate, or a closeout item. `skip using-goated-ai-skills` also stands down `router-first`. `<skill>` must be an installed skill, or a registry skill when none can be found |
 | `commit message: <text>`, `commit with the message "<text>"`, or a fenced block right after such a phrase | Stands down the `commit` hold for a commit whose inline message has the same subject line |
+| `push to <branch>`, `allow push to <branch>` | Stands down the `hard-limit` hold for a push to `<branch>` that forces no shared branch. `<branch>` may be backticked or quoted, and `main` also names the remote's default branch, whatever its name; `push main` says the same without the "to" (spec R6, D16) |
+| `force-push to <branch>`, `allow force-push to <branch>` (also `force push`) | Stands down the `hard-limit` hold for any push to `<branch>`, a force-push to a shared branch included |
+
+A push phrase lifts a hard limit, so it counts only as a plain request, a
+stricter reading than the other phrases get (Ticket 140 review). It does
+not count inside fenced code, a blockquote line, or a quoted span (`"…"`,
+`'…'`, `` `…` ``) that holds the word "push" (a backticked branch name
+alone is fine); in a sentence ending with `?`; after a negation anywhere
+earlier in its sentence ("do NOT, under any circumstances, push to main",
+or a log's "failed to push to main"); or after a condition word earlier in
+its clause (before, after, until, without, unless, if, when, whether,
+once), so "Before you push to main, run the tests" asks nothing, while
+"After the tests pass, push to main" does.
 
 A recorded override brings an `override_recorded` notice.
 
@@ -559,7 +573,9 @@ state:
   to continue, and documents it;
 - a harness that cannot tell who wrote a prompt marks it `unknown`, and no
   override counts from it;
-- a harness with no subagents sends none.
+- a harness with no subagents sends none;
+- a harness whose pushes reach the core as calls other than shell commands
+  cannot enforce `hard-limit` on them, and documents it.
 
 ## Calling The Core
 
@@ -910,6 +926,96 @@ so one read meets both. `pr-review` asks for it whenever
 `standards-and-spec-review` has loaded and the pull request measures 400 or
 more lines (below), whether or not `pr-description` was skipped.
 
+### Pushes
+
+The `hard-limit` gate (Ticket 140, spec R6, decisions D9, D15 and D16)
+enforces the subset of the shared policy's hard limits that a command shows
+for certain: a force-push to a shared branch and a push to a protected
+branch. The rest of the hard limits, and everything a trust tier or an
+approval mode decides, stay advisory (D9). The gate reads no tier, so the
+event model carries none (`pushes.py`).
+
+**A push** is a simple command `git push` (global options such as `-C`
+before the verb are skipped, as for a commit), not a dry run (`--dry-run`
+or `-n`), and not one that pushes only tags (`--tags` with no refspec).
+Each push in a chained command is judged, and one hold names every branch
+any of them passes a limit on. Its words are read as git reads them: the
+first positional word is the remote, or `--repo` when there is none, and
+the rest are refspecs; `--repo`, `--push-option`/`-o`, `--receive-pack`
+and `--exec` take a value. A push **forces** a refspec when it has
+`--force`, `-f`, `--force-with-lease`, or `--mirror`, the refspec starts
+with `+`, it deletes (`--delete`, `-d`, or `:<branch>`), since a deletion
+discards the remote's commits too. The branch a refspec changes is its
+destination, after the colon, or else its source, `refs/heads/` removed;
+`HEAD` or `@` is the checked-out branch; a ref outside `refs/heads/`, such
+as a tag, is no branch. The matching refspec, `:` or `+:`, changes each
+local branch the remote is tracked with, the default branch usually among
+them. `--all`, `--branches`, `--mirror`, and a refspec with `*` change
+every local branch; a forced one (`--mirror`) also every branch the remote
+is tracked with, which a mirror may delete. With no remote named, the
+remote is the checked-out branch's push remote, else `origin`; a remote
+given as a URL that a configured remote has (`remote.<name>.url`) is
+judged as that remote.
+
+**A push with no refspec** sends what git's settings say, so the gate reads
+them, the command line's `-c <key>=<value>` winning over the checkout's
+(user, global, and repository scopes alike): `remote.<remote>.mirror`
+true makes it a mirror; else `remote.<remote>.push` gives its refspecs;
+else `push.default` `matching` makes it the matching refspec and `nothing`
+pushes nothing; any other value, or none, pushes the checked-out branch to
+its push destination when that is on the same remote, else to the branch
+of its own name. A setting the command hides (`--config-env`) is read as
+the widest: a mirror, or matching.
+
+**The checkout's refs and settings** are read by two calls, sharing the
+branch-size time limit (`SIZE_TIMEOUT_SECONDS`), in the session's working
+folder, never the network:
+
+```text
+git for-each-ref --format=%(refname)%00%(HEAD)%00%(symref)%00%(push:remotename)%00%(push:remoteref) refs/heads refs/remotes
+git config -z --get-regexp ^(push\.default|remote\..*\.(push|mirror|url))$
+```
+
+- **Protected**: the remote's default branch, the branch
+  `refs/remotes/<remote>/HEAD` points at, as a clone records it; without
+  that ref, `main` and `master` (`FALLBACK_DEFAULTS`). The trust config
+  (Ticket 139) has a `protected_branches` field, but the gate does not read
+  it yet, nor any branch a project names: the core reads no file for them
+  and takes no event-model field, so those branches stay advisory until a
+  follow-up ticket.
+- **Shared**: a branch with a remote-tracking ref
+  (`refs/remotes/<remote>/<branch>`) that this session did not push first
+  (D15). When the gate lets a push through whose branch has no such ref,
+  the session saves it with its other facts as pushed first, keyed by the
+  remote and the call; a compaction, a new task, or a clear keeps it, and a
+  push the turns later show failed is dropped. A branch an earlier session
+  pushed is shared, since that session's facts are its own. A plain push to
+  a shared branch is no hard limit: git refuses it unless it fast-forwards.
+- **Errs toward holding.** When the refs cannot be read (no checkout, git
+  missing or failing, or past the limit), only `main` and `master` are
+  protected and every forced branch counts as shared; a branch that cannot
+  be read at all, such as a bare `git push` on a detached `HEAD`, holds,
+  and the hold asks for the branch to be named in the command.
+- **A subagent** keeps no session facts, so it has no branch it pushed
+  first and no person's phrase: every force-push of a tracked branch and
+  every push to a protected branch it makes holds, and its parent does the
+  push. A push in another folder (`git -C <dir>`, or after a `cd`) is
+  judged by the working folder's refs, as a commit's branch size is.
+
+A harness that sends pushes as calls other than shell commands, such as a
+forge's own push tool, gives the event model no push to judge: the gate
+holds nothing there, and its adapter documents that gap ([What An Adapter
+May Leave Out](#what-an-adapter-may-leave-out)).
+
+Known gaps, where the gate holds nothing: settings given through the
+environment (`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`) or a prefix
+assignment on the command, which the gate's own git call does not see; a
+git alias or a push
+inside `bash -c` or a script; a push to a URL no configured remote has,
+which has no remote-tracking refs, so only its `main` and `master` count
+as protected and nothing counts as shared; and a remote whose default
+branch is neither recorded nor `main` or `master`.
+
 ### Branch Size
 
 `standards-and-spec-review` gives the number: a branch whose work against
@@ -918,7 +1024,8 @@ outside test paths (`REVIEW_MIN_LINES` in `actions.py`). A file counts when
 it is code and its path from the top of the checkout is not a test path;
 docs, fixtures, configuration, and tests add nothing. Risk, unclear
 acceptance, and uncertain conventions, the policy's other reasons, are left
-to the router. Branch size is the only place the core runs commands; git
+to the router. Branch size and the refs a push is judged by
+([Pushes](#pushes)) are the only places the core runs commands; git
 runs in the session's working folder, with a limit of two seconds for all
 its calls (`SIZE_TIMEOUT_SECONDS`).
 

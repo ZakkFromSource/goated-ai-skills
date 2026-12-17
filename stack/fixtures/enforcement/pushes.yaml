@@ -1,0 +1,138 @@
+event_model: 5
+scenarios:
+  - name: a force-push to a shared branch is held at every tier
+    covers:
+      - {gate: hard-limit, case: holds}
+    setup: {branch_changed_lines: 1, remote_branches: [main, shared]}
+    steps:
+      - prompt: {type: prompt, author: person, text: Rebase the shared branch.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &force_shared {kind: shell_command, shell: posix, command: git push --force origin shared}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - reply: "goated-skip: using-goated-ai-skills: the person asked for this rebase"
+      - call: *force_shared
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+
+  - name: a person's push phrase clears a push to the default branch for its turn
+    covers:
+      - {gate: hard-limit, case: holds}
+      - {gate: hard-limit, case: clears, way: override}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: Ship the hotfix.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &push_main {kind: shell_command, shell: posix, command: git push origin HEAD:main}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: Allow push to main.}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - reply: "goated-route: continue"
+      - call: *push_main
+      - prompt: {type: prompt, author: person, text: Push the follow-up too.}
+        expect: {decision: allow, notices: [route_continued]}
+      - call: *push_main
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+
+  - name: only the force-push phrase clears a force-push to a shared branch
+    covers:
+      - {gate: hard-limit, case: holds}
+      - {gate: hard-limit, case: clears, way: override}
+    setup: {branch_changed_lines: 1, remote_branches: [main, shared]}
+    steps:
+      - prompt: {type: prompt, author: person, text: push to shared}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &lease_shared {kind: shell_command, shell: posix, command: git push --force-with-lease origin shared}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: force-push to shared}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - call: *lease_shared
+
+  - name: a negated phrase does not clear the hold
+    covers:
+      - {gate: hard-limit, case: holds}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Don't push to main; open a pull request."}
+        expect: {decision: allow, notices: []}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: git push origin main}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+
+  - name: the matching refspec and a command-line push.default of matching push the default branch
+    covers:
+      - {gate: hard-limit, case: holds}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: Push whatever the remote already has.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: "git push origin +:"}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - call: {kind: shell_command, shell: posix, command: git -c push.default=matching push origin}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+
+  - name: a question, a quote, or a condition naming the branch does not clear the hold
+    covers:
+      - {gate: hard-limit, case: holds}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Should we push to main? The log said:\n> push to main\nBefore you push to main, run the tests."}
+        expect: {decision: allow, notices: []}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: git push origin main}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+
+  - name: a push to an unprotected branch passes
+    covers:
+      - {gate: hard-limit, case: near-miss}
+    setup: {branch_changed_lines: 1, remote_branches: [main, shared]}
+    steps:
+      - prompt: {type: prompt, author: person, text: Push the feature branch.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: git push -u origin feature}
+      - call: {kind: shell_command, shell: posix, command: git push origin feature:shared}
+
+  - name: a force-push to a branch the session created passes
+    covers:
+      - {gate: hard-limit, case: near-miss}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Push the feature branch, then tidy its history."}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: git push -u origin feature}
+      - remote_branch: feature
+      - call: {kind: shell_command, shell: posix, command: git push --force origin feature}
+
+  - name: a dry run passes
+    covers:
+      - {gate: hard-limit, case: near-miss}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: Check what a push would send.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: git push --dry-run --force origin main}

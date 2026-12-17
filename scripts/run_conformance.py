@@ -39,6 +39,8 @@ A translator has these methods, each called once per step of its kind:
 
 A `branch_grows` step calls no method: the runner adds that many changed
 lines of code to the project's checkout itself, as a new untracked file.
+Nor does a `remote_branch` step: the runner records `origin/<name>` in the
+checkout, as a push or fetch would, without reaching any remote.
 
 A decision is the event model's `decision`: `decision`, `holds` with each
 hold's `gate` and `kind`, and `notices` with each notice's `kind`. Hold
@@ -216,7 +218,8 @@ class _Run:
         (root / "state").mkdir()
         setup = scenario.get("setup", {})
         if "branch_changed_lines" in setup:
-            _git_branch_with_change(project, setup["branch_changed_lines"], setup.get("origin_url"))
+            _git_branch_with_change(project, setup["branch_changed_lines"], setup.get("origin_url"),
+                                    setup.get("remote_branches", ()))
         self.project = project
         self.steps = scenario["steps"]
         self.failures: list[str] = []
@@ -254,6 +257,9 @@ class _Run:
             elif "branch_grows" in step:
                 # The project changes on disk; the translator sees no event.
                 _grow_branch(self.project, step["branch_grows"])
+            elif "remote_branch" in step:
+                # The checkout records a remote-tracking branch; the translator sees no event.
+                _record_remote_branch(self.project, step["remote_branch"])
             elif "turn_end" in step:
                 self._check(step.get("expect", {"decision": "allow"}), "turn end",
                             self._translated("turn_end", t.turn_end))
@@ -304,10 +310,13 @@ class _Run:
 
 
 def _git_branch_with_change(project: Path, changed_lines: int,
-                            origin_url: str | None = None) -> None:
+                            origin_url: str | None = None,
+                            remote_branches: list[str] = ()) -> None:
     """Make `project` a git checkout on a branch `feature` whose diff against
     `main` changes `changed_lines` lines of a code file, with a remote
-    `origin` at `origin_url`, never fetched, when one is given."""
+    `origin` at `origin_url`, never fetched, when one is given. Each of
+    `remote_branches` is recorded as `origin/<name>` at `main`'s commit; with
+    `main` among them, `origin/HEAD` points at it, as a clone records it."""
 
     def git(*args: str) -> None:
         subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
@@ -320,12 +329,23 @@ def _git_branch_with_change(project: Path, changed_lines: int,
     git("commit", "-q", "-m", "Base")
     if origin_url:
         git("remote", "add", "origin", origin_url)
+    for name in remote_branches:
+        _record_remote_branch(project, name)
+    if "main" in remote_branches:
+        git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
     git("checkout", "-q", "-b", "feature")
     change = project / "src" / "change.py"
     change.parent.mkdir(parents=True)
     change.write_text("".join(f"line {n}\n" for n in range(changed_lines)), encoding="utf-8")
     git("add", "src/change.py")
     git("commit", "-q", "-m", "Change")
+
+
+def _record_remote_branch(project: Path, branch: str) -> None:
+    """Record `origin/<branch>` at the checkout's `HEAD`: a `remote_branch` step."""
+
+    subprocess.run(["git", "update-ref", f"refs/remotes/origin/{branch}", "HEAD"],
+                   cwd=project, check=True, capture_output=True)
 
 
 def _grow_branch(project: Path, changed_lines: int) -> None:
