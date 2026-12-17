@@ -1,0 +1,6 @@
+Merge branch 'feature'
+
+# Conflicts:
+#	README.md
+#	docs/notes.md
+#	src/settings.py

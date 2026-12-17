@@ -514,7 +514,7 @@ skills:
   - name: resolving-merge-conflicts
     path: skills/engineering/resolving-merge-conflicts/SKILL.md
     category: engineering
-    kind: judgment
+    kind: hybrid
     aliases: []
     workflow_role: conflict-resolution
     domains: [software]
@@ -524,6 +524,11 @@ skills:
     references:
       - file: pressure-scenarios.md
         advisory: Pressure and skill evaluation are not visible in a tool call.
+    scripts:
+      - path: scripts/inventory_conflicts.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/resolving-merge-conflicts/inventory-conflicts
 
   - name: source-grounded-research
     path: skills/engineering/source-grounded-research/SKILL.md

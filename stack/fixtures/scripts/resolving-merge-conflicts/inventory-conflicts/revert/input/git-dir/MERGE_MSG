@@ -1,0 +1,6 @@
+Revert "Raise the timeout for large uploads"
+
+This reverts commit 9b32cc02e3933b2d77f652bc80bd27727b8574f5.
+
+# Conflicts:
+#	src/settings.py

@@ -1,0 +1,14 @@
+operation: rebase
+rebasing: feature
+current: HEAD e3c742b0aaed Add notes for release 1.1 (detached)
+incoming: REBASE_HEAD 530044df0246 Fail fast on stalled uploads
+sides: current is the history being built on (HEAD); incoming is what the operation applies. Git's ours and theirs swap meaning during a rebase.
+conflicted files: 1
+
+src/settings.py: both modified, 2 hunks
+  hunk 1: lines 2-6 (current 1, incoming 1)
+  hunk 2: lines 11-15 (current 1, incoming 1)
+  current commits:
+    9b32cc02e393 Raise the timeout for large uploads
+  incoming commits:
+    530044df0246 Fail fast on stalled uploads
