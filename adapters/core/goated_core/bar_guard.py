@@ -62,24 +62,48 @@ SUPPRESSIONS: tuple[tuple[str, re.Pattern], ...] = tuple(
         ("shellcheck disable", r"shellcheck\s+disable\b"),
     )
 )
+# When a skip marker counts. An unconditional skip or an expected failure
+# always does (`ALWAYS`). A skip that names its own condition, such as
+# `skipIf(os.name == "nt", ...)`, counts only when that condition is a bare
+# literal such as `True` (`UNLESS_CONDITION`): a real condition is the
+# environment's, such as a platform or a missing tool. A skip call counts
+# unless an `if` or `except` around it, or before it on its line, tests the
+# environment (`UNLESS_ENVIRONMENT`, `ENVIRONMENT_RE`).
+ALWAYS, UNLESS_CONDITION, UNLESS_ENVIRONMENT = "always", "unless-condition", "unless-environment"
 # A skip marker makes a test runner pass over a test, or count its failure
-# as expected, read in code. A `.todo` test or `.only` is not one.
-SKIPS: tuple[tuple[str, re.Pattern], ...] = tuple(
-    (name, re.compile(pattern)) for name, pattern in (
-        ("@pytest.mark.skip", r"@pytest\.mark\.skip(?:if)?\b"),
-        ("@pytest.mark.xfail", r"@pytest\.mark\.xfail\b"),
-        ("pytest.skip(", r"\bpytest\.(?:skip|xfail)\s*\("),
-        ("@unittest.skip", r"@(?:unittest\.)?skip(?:If|Unless)?\s*\("),
-        ("@expectedFailure", r"@(?:unittest\.)?expectedFailure\b"),
-        ("skipTest(", r"\.skipTest\s*\("),
-        ("SkipTest", r"\braise\s+(?:unittest\.)?SkipTest\b"),
-        (".skip(", r"\b(?:it|test|describe|context|suite|bench)\.skip(?:If)?\s*\("),
-        ("xit(", r"(?<![\w.$])x(?:it|test|describe|context)\s*\("),
-        ("t.Skip(", r"\b[tb]\.Skip(?:f|Now)?\s*\("),
-        ("@Disabled", r"@(?:Disabled|Ignore)\b"),
-        ("#[ignore]", r"#\[ignore\b"),
+# as expected, read in code. A `.todo` test or `.only` is not one, nor is a
+# JUnit `@DisabledOnOs`.
+SKIPS: tuple[tuple[str, str, re.Pattern], ...] = tuple(
+    (name, rule, re.compile(pattern)) for name, rule, pattern in (
+        ("@pytest.mark.skip", ALWAYS, r"@pytest\.mark\.skip\b"),
+        ("@pytest.mark.skipif", UNLESS_CONDITION, r"@pytest\.mark\.skipif\s*\("),
+        ("@pytest.mark.xfail", ALWAYS, r"@pytest\.mark\.xfail\b"),
+        ("pytest.skip(", UNLESS_ENVIRONMENT, r"\bpytest\.skip\s*\("),
+        ("pytest.xfail(", ALWAYS, r"\bpytest\.xfail\s*\("),
+        ("@unittest.skip", ALWAYS, r"@(?:unittest\.)?skip\s*\("),
+        ("@unittest.skipIf", UNLESS_CONDITION, r"@(?:unittest\.)?skip(?:If|Unless)\s*\("),
+        ("@expectedFailure", ALWAYS, r"@(?:unittest\.)?expectedFailure\b"),
+        ("skipTest(", UNLESS_ENVIRONMENT, r"\.skipTest\s*\("),
+        ("SkipTest", UNLESS_ENVIRONMENT, r"\braise\s+(?:unittest\.)?SkipTest\b"),
+        (".skip(", ALWAYS, r"\b(?:it|test|describe|context|suite|bench)\.skip\s*\("),
+        (".skipIf(", UNLESS_CONDITION, r"\b(?:it|test|describe|context|suite|bench)\.skipIf\s*\("),
+        ("xit(", ALWAYS, r"(?<![\w.$])x(?:it|test|describe|context)\s*\("),
+        ("t.Skip(", UNLESS_ENVIRONMENT, r"\b[tb]\.Skip(?:f|Now)?\s*\("),
+        ("@Disabled", ALWAYS, r"@(?:Disabled|Ignore)\b"),
+        ("#[ignore]", ALWAYS, r"#\[ignore\b"),
     )
 )
+# A condition on the environment: the platform, the interpreter, an
+# environment variable, or whether a tool or module is there.
+ENVIRONMENT_RE = re.compile(
+    r"\b(?:sys\.platform|os\.name|platform\.\w+|os\.environ|os\.getenv|getenv|shutil\.which"
+    r"|which|find_spec|importlib|sys\.version_info|runtime\.GOOS|runtime\.GOARCH"
+    r"|testing\.Short|exec\.LookPath|process\.platform|process\.env|os\.platform"
+    r"|ImportError|ModuleNotFoundError)\b"
+)
+# A line that opens a condition: an `if`, `elif` or `else if`, or an `except`.
+_CONDITION_START_RE = re.compile(r"^\s*(?:\}\s*)?(?:if|elif|else\s+if|except)\b")
+_LITERAL_CONDITIONS = frozenset({"True", "False", "true", "false", "1", "0"})
 
 # Line comment markers by file extension: the design reads' table, with the
 # `--` of SQL and Lua. A file of another language may use any of these.
@@ -121,22 +145,68 @@ def lowered(path: str, write: Call, *, is_test: bool, cwd: str | None) -> list[L
     for old, new in design_reads.replaced_texts(path, write, cwd):
         before += _markers(old, extension)
         after += _markers(new, extension)
-    added = lambda kind, table: [Lowering(kind, name) for name, _ in table
-                                 if after[kind, name] > before[kind, name]]
+    added = lambda kind, table: [Lowering(kind, entry[0]) for entry in table
+                                 if after[kind, entry[0]] > before[kind, entry[0]]]
     return added(SUPPRESSION, SUPPRESSIONS) + (added(SKIP, SKIPS) if is_test else [])
 
 
 def _markers(text: str, extension: str) -> Counter:
     """How many times `text` holds each marker where its tool reads it, by
-    (kind, name): a suppression in a comment, a skip in code."""
+    (kind, name): a suppression in a comment, a skip in code that its rule
+    counts (`ALWAYS`, `UNLESS_CONDITION`, `UNLESS_ENVIRONMENT`)."""
 
     found: Counter = Counter()
-    for code, comments in _read(text, extension):
+    lines = _read(text, extension)
+    codes = [code for code, _ in lines]
+    for index, (code, comments) in enumerate(lines):
         for comment in comments:
             found.update((SUPPRESSION, name) for name, pattern in SUPPRESSIONS
                          if pattern.search(comment))
-        found.update((SKIP, name) for name, pattern in SKIPS if pattern.search(code))
+        for name, rule, pattern in SKIPS:
+            for match in pattern.finditer(code):
+                if rule == UNLESS_CONDITION and _first_argument(code, match.end()) \
+                        not in _LITERAL_CONDITIONS:
+                    continue
+                if rule == UNLESS_ENVIRONMENT and _under_environment(codes, index, match.start()):
+                    continue
+                found[SKIP, name] += 1
     return found
+
+
+def _first_argument(code: str, start: int) -> str:
+    """The first argument of the call whose `(` ends just before `start` in
+    `code`, stripped: the text up to its first top-level `,` or `)`."""
+
+    depth = 0
+    for i in range(start, len(code)):
+        if code[i] in "([{":
+            depth += 1
+        elif code[i] in ")]}" and depth:
+            depth -= 1
+        elif code[i] in ",)" and not depth:
+            return code[start:i].strip()
+    return code[start:].strip()
+
+
+def _under_environment(codes: list[str], index: int, column: int) -> bool:
+    """Whether the skip call at `column` of line `index` of `codes` runs
+    under a condition on the environment: one before it on its own line, or
+    the condition that opens the nearest less indented line above it. Only
+    the lines the text shows are read, so a condition the write does not
+    show leaves the skip counted."""
+
+    before = codes[index][:column]
+    if _CONDITION_START_RE.match(before) and ENVIRONMENT_RE.search(before):
+        return True
+    indent = _indent(codes[index])
+    for code in reversed(codes[:index]):
+        if code.strip() and _indent(code) < indent:
+            return bool(_CONDITION_START_RE.match(code) and ENVIRONMENT_RE.search(code))
+    return False
+
+
+def _indent(code: str) -> int:
+    return len(code) - len(code.lstrip())
 
 
 def _read(text: str, extension: str) -> list[tuple[str, list[str]]]:

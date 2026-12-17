@@ -74,23 +74,9 @@ Fallback: If companion skills are unavailable, inspect minimal project files and
    - **review-enforced**: documented or strongly expected, but dependent on human or agent review.
    - **preference-only**: user-confirmed or locally preferred behavior with little or no project evidence.
    - Mark a rule tooling-enforced only when a specific tool, command, config, check, or test supports it.
-   - Rank each check by circularity, asking whether an agent could make it
-     pass with code that does not work:
-     - **external**: judged by a source the project does not write, such as
-       a vulnerability database, an accessibility standard's checker, or a
-       real browser;
-     - **project**: rules a person owns in a project file, such as lint
-       configuration or layer boundaries;
-     - **suite**: the project's own tests, the only circular rank, since one
-       wrong assumption can sit in both the code and its test.
-     When no check is external, record that as an unresolved question.
-   - Record a ratchet for a measured value with no agreed target, such as
-     coverage, a warning count, or a bundle size: today's value, the
-     direction it must hold ("must not fall" or "must not grow"), and the
-     command that measures it. Checks compare against the recorded value,
-     not an aspiration; raise it when the value improves, and treat a drop
-     as a finding. Never record a target the project fails today as
-     enforced.
+   - Read [Ratchets And Circularity](references/ratchets-and-circularity.md),
+     then rank each check `external`, `project`, or `suite`, and record a
+     ratchet for each measured value with no agreed target.
 
 6. Ask only about non-discoverable preferences:
    - Ask after the documented standards, tooling, and inferred convention evidence pass, not before.
@@ -205,3 +191,7 @@ never promote unevidenced summaries into standards.
 - Keep credentials, client data, and private or ignored notes out of the standards profile unless the user explicitly requests a private artifact.
 - Keep the profile to applicable standards, not a broad architecture essay, exhaustive command catalog, style lecture, or review of a specific diff.
 - Prefer "unknown", "not found in this pass", or an unresolved question over guessing.
+
+## References
+
+Linked support file, read at the workflow gate above: [Ratchets And Circularity](references/ratchets-and-circularity.md).

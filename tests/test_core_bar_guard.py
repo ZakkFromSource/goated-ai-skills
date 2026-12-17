@@ -58,6 +58,13 @@ class SuppressionTests(unittest.TestCase):
             markers("src/export.py", edit("x = 1", "# Read why eslint-disable is banned.\nx = 1")),
             [])
 
+    def test_a_fragment_inside_a_long_string_reads_as_code_a_known_false_hold(self) -> None:
+        # Pinned, accepted: an edit's text is read as starting outside any string,
+        # so a "# noqa" line added inside a long string it does not open reads as
+        # a comment. One skip line clears the hold.
+        self.assertEqual(markers("src/export.py", edit("SELECT 1", "SELECT 1\n# noqa")),
+                         [("suppression", "noqa")])
+
     def test_rewording_a_line_that_kept_its_marker_adds_none(self) -> None:
         self.assertEqual(markers("src/export.py",
                                  edit("x = f(a)  # noqa: E501", "x = f(b)  # noqa: E501")), [])
@@ -92,6 +99,45 @@ class SkipTests(unittest.TestCase):
 
     def test_a_skip_marker_outside_a_test_file_is_not_judged(self) -> None:
         self.assertEqual(markers("src/export.py", edit("x = 1", "pytest.skip('no db')")), [])
+
+    def test_a_skip_decorator_on_an_environment_condition_is_no_skip(self) -> None:
+        added = ('@unittest.skipIf(os.name == "nt", "no symlinks")\n'
+                 '@unittest.skipUnless(shutil.which("git"), "needs git")\n'
+                 '@pytest.mark.skipif(sys.platform == "win32", reason="posix")\n'
+                 "def test_link():")
+        self.assertEqual(markers("tests/test_link.py", edit("def test_link():", added),
+                                 is_test=True), [])
+
+    def test_a_skip_decorator_whose_condition_is_a_literal_is_a_skip(self) -> None:
+        added = '@unittest.skipIf(True, "flaky")\ndef test_link():'
+        self.assertEqual(markers("tests/test_link.py", edit("def test_link():", added),
+                                 is_test=True), [("skip", "@unittest.skipIf")])
+
+    def test_a_skip_call_under_an_environment_condition_is_no_skip(self) -> None:
+        python = ("def test_link(self):\n"
+                  '    if shutil.which("git") is None:\n'
+                  '        self.skipTest("git missing")\n'
+                  "    run()")
+        go = ('func TestLink(t *testing.T) {\n\tif runtime.GOOS == "windows" {\n'
+              '\t\tt.Skip("posix only")\n\t}\n\trun()')
+        self.assertEqual(markers("tests/test_link.py",
+                                 edit("def test_link(self):\n    run()", python), is_test=True), [])
+        self.assertEqual(markers("link_test.go", Call(FILE_WRITE, path="link_test.go", edits=(
+            Edit("func TestLink(t *testing.T) {\n\trun()", go),)), is_test=True), [])
+
+    def test_an_unconditional_skip_call_or_one_on_another_condition_is_a_skip(self) -> None:
+        bare = 'def test_link(self):\n    self.skipTest("flaky")'
+        flaky = 'def test_link(self):\n    if FLAKY:\n        self.skipTest("flaky")'
+        for added in (bare, flaky):
+            with self.subTest(added=added):
+                self.assertEqual(markers("tests/test_link.py",
+                                         edit("def test_link(self):", added), is_test=True),
+                                 [("skip", "skipTest(")])
+
+    def test_an_expected_failure_is_a_skip_whatever_its_condition(self) -> None:
+        added = '@pytest.mark.xfail(sys.platform == "win32", reason="posix")\ndef test_link():'
+        self.assertEqual(markers("tests/test_link.py", edit("def test_link():", added),
+                                 is_test=True), [("skip", "@pytest.mark.xfail")])
 
     def test_a_skip_marker_inside_a_string_or_comment_is_no_skip(self) -> None:
         added = "# @pytest.mark.skip was here\nNOTE = '@pytest.mark.skip'"

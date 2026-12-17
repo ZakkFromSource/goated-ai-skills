@@ -121,6 +121,9 @@ skills:
     profile_eligibility: [standard, full]
     accepts_signals: [evidence-stale]
     emits_signals: [documentation-impact]
+    references:
+      - file: ratchets-and-circularity.md
+        advisory: Classifying a check's enforcement is a judgment made by reading the project; no tool call shows it.
 
   - name: session-start-progressive-disclosure
     path: skills/agent-workflows/session-start-progressive-disclosure/SKILL.md
@@ -522,6 +525,9 @@ skills:
     profile_eligibility: [standard, full]
     accepts_signals: [scope-changed, evidence-stale]
     emits_signals: [scope-changed, documentation-impact, refinement-debt]
+    references:
+      - file: bar-guard.md
+        advisory: Read in every review's standards axis; judging a diff is done by reading, not shown by a tool call.
 
   - name: subagent-driven-development
     path: skills/engineering/subagent-driven-development/SKILL.md

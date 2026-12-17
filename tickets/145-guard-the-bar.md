@@ -56,9 +56,18 @@ and no trigger, router gate, route or ticket order, or script step changes.
   (`adapters/core/goated_core/bar_guard.py`, judged in `actions.py`),
   written over the event model. It holds a file edit tool's write to a
   project code file that adds a suppression comment, or adds a skip marker
-  to a test file. It clears by a skip line naming
-  `standards-and-spec-review`, for the turn, or by a person's skip of that
-  skill; loading the skill does not clear it, as for `scripted-edit`.
+  to a test file. It clears by a skip line naming the gate,
+  `goated-skip: bar-guard: <reason>`, for the turn, or by a person's
+  `skip standards-and-spec-review`; loading the skill does not clear it,
+  as for `scripted-edit`. The skip line names the gate, not the review
+  skill, so it records no review and waives neither `pr-review` nor the
+  closeout's Review item (maintainer decision at review, 2026-12-17).
+- **Environment skips are exempt** (maintainer decision at review): a
+  `skipIf`, `skipUnless`, or `skipif` counts only on a literal condition,
+  and a skip call only outside an `if` or `except` that tests the
+  platform, a tool, a module, or the environment. Unconditional skips and
+  expected failures still hold. A `# noqa: E402` or `F401` import-path
+  shim still holds, listed in the contract as a known false hold.
 - **Why a gate and not a notice.** A notice is read and passed over; the
   point of the guard is that loosening the bar is loud, and a skip line
   makes the agent say who agreed or why the check is wrong, in the
@@ -82,9 +91,11 @@ and no trigger, router gate, route or ticket order, or script step changes.
   Detection Detail section with both marker tables. Scenarios in
   `stack/fixtures/enforcement/bar-guard.yaml`: the suppression and the skip
   signals each hold and clear by skip line and by a person's skip; loading
-  the skill does not clear; near misses for a marker in a string, a comment
-  that mentions one, a doc, a skip outside tests, and a line or file that
-  already carried its marker. One existing closeout scenario that adds
+  the skill, or a skip line naming it, does not clear; the gate's skip line
+  waives neither `pr-review` nor the Review item; near misses for a marker
+  in a string, a comment that mentions one, a doc, a skip outside tests, a
+  skip on the environment, and a line or file that already carried its
+  marker. One existing closeout scenario that adds
   `# type: ignore` at the person's request now carries the skip line.
 - **Elsewhere.** No notice, closeout item, registry reference signal, or
   usage-log entry beyond the hold itself, which the usage log records as it
@@ -93,14 +104,19 @@ and no trigger, router gate, route or ticket order, or script step changes.
 
 ## Implementation Notes
 
-- **Word budget.** `standards-and-spec-review` (1,663 words) and
-  `project-standards-calibration` (1,620) now pass the 1,500-word
-  decomposition threshold the validator reports. Kept whole on purpose: the
-  bar guard is part of every standards review, and the ratchet and
-  circularity rules are part of every enforcement classification, so a
-  reference would be read each time anyway, and it would add a registry
-  `references` entry while other Wave 25 tickets edit the registry. Both stay
-  well under the 300-line cap (176 and 207 lines).
+- **Word budget.** The bar guard's five patterns live in
+  `standards-and-spec-review/references/bar-guard.md`, and the circularity
+  ranks and ratchets in
+  `project-standards-calibration/references/ratchets-and-circularity.md`,
+  each linked from a short step in `SKILL.md` and declared in the registry
+  with an advisory reason (maintainer decision at review). Both skills stay
+  under the 1,500-word decomposition threshold, so neither joins the list
+  the validator reports.
+- **Attribution (AC4).** Both references restate agent-skills'
+  `constraint-driven-development` (commit `e997ac5`, MIT) in GOATED's own
+  words and say so in a Source line. Compared against that source, no
+  sentence is copied: the passages that first tracked it closely were
+  rewritten, so no MIT notice is carried.
 - **Shared text owner.** `design_reads.replaced_texts` now owns "the text a
   write replaces" (an edit's replaced text, or the file on disk for a
   whole-file write); the design signals and the bar guard both read it.
@@ -117,13 +133,12 @@ and no trigger, router gate, route or ticket order, or script step changes.
   also edits the file list `tests/test_adapter_conformance.py` asserts;
   keep every name, in sorted order.
 - `tests/test_validator_compatibility.py` pins the validator's output: this
-  branch makes the review-and-verification count 14 and adds both touched
-  skills to the list above the 1,500-word threshold. Another branch that
+  branch makes the review-and-verification count 14. Another branch that
   adds fixtures or grows a skill edits the same lines; keep both, and rerun
   that test after the merge.
 - An existing adapter test (`test_near_miss_an_edit_of_a_directive_comment_needs_proof`)
   and closeout scenario add suppression comments to test the Proof item;
-  both now carry a `standards-and-spec-review` skip line first.
+  both now carry a `bar-guard` skip line first.
 
 ## Blocked By
 

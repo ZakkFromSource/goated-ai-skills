@@ -127,9 +127,10 @@ clears it. In particular:
   loading that skill does not follow it; the main agent's next code-file
   edit by a file edit tool does, whichever file it is.
 - A `bar-guard` hold, on an edit that adds a suppression comment or a test
-  skip marker, offers `standards-and-spec-review` only as a skip line, so
-  loading that skill does not follow it, and a skip line naming it declines
-  it.
+  skip marker, asks for a skip line naming the gate itself
+  (`goated-skip: bar-guard: <reason>`), so loading a skill does not follow
+  it and that skip line declines it. Your typed
+  `skip standards-and-spec-review` stands it down.
 - A `pipeline` hold also counts as followed for a skill that a corrected route
   line drops, as the hold tells the agent to do. The orientation a session
   started from a brief owes, whose skill its route line never names, counts

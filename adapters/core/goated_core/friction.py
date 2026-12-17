@@ -246,4 +246,7 @@ def _stood_down(hold: dict, overrides: dict) -> bool:
     named = set(hold["skills"]) | set(hold["skippable"])
     if hold["gate"] == "router-first":
         named.add(ROUTER_SKILL)
+    # Its skip line names the gate; a person stands it down by skipping the review skill.
+    if hold["gate"] == "bar-guard":
+        named.add("standards-and-spec-review")
     return bool(skipped & named)

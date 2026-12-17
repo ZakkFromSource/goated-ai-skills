@@ -66,7 +66,8 @@ const COMMIT_MESSAGE = /^commit\b.*\bmessage\b/
 /**
  * Whether an override phrase you typed, as the adapter recorded it, stands down an ask, as the adapter's override
  * table says: `skip routing` the routing gates, `skip <skill>` every ask for that skill (and `router-first` for the
- * router), and a typed commit message the `commit` hold.
+ * router; `bar-guard`, whose skip line names the gate, for the review skill), and a typed commit message the `commit`
+ * hold.
  */
 function standsDown(phrase: string, n: { hook: string; anyOf: readonly string[] }): boolean {
   const p = phrase.trim().toLowerCase()
@@ -75,6 +76,7 @@ function standsDown(phrase: string, n: { hook: string; anyOf: readonly string[] 
   const skill = SKIP_SKILL.exec(p)?.[1]
   if (!skill) return false
   return n.anyOf.includes(skill) || (n.hook === 'router-first' && skill === 'using-goated-ai-skills')
+    || (n.hook === 'bar-guard' && skill === 'standards-and-spec-review')
 }
 
 /** The longest skip reason kept: a longer one is cut to this many characters, its last an ellipsis. */

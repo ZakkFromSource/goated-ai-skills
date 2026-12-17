@@ -20,8 +20,49 @@ scenarios:
         expect:
           decision: hold
           holds: [{gate: bar-guard, kind: justified-skip}]
-      - reply: "goated-skip: standards-and-spec-review: the import registers a plugin on load"
+      - reply: "goated-skip: bar-guard: the import registers a plugin on load"
       - call: *noqa
+
+  - name: a skip line naming the review skill does not clear the bar-guard hold
+    covers:
+      - {gate: bar-guard, case: holds}
+    steps:
+      - prompt: {type: prompt, author: person, text: Make the export check pass.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - reply: "goated-skip: standards-and-spec-review: a one-line change needs no review"
+      - call: *noqa
+        expect:
+          decision: hold
+          holds: [{gate: bar-guard, kind: justified-skip}]
+
+  - name: the bar-guard skip line waives neither the pull-request review nor the closeout's Review item
+    covers:
+      - {gate: bar-guard, case: clears, way: skip-line}
+      - {gate: pr-review, case: holds}
+      - {gate: closeout, case: holds}
+    setup: {branch_changed_lines: 450}
+    steps:
+      - prompt: {type: prompt, author: person, text: Make the export check pass and open the pull request.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *noqa
+        expect:
+          decision: hold
+          holds: [{gate: bar-guard, kind: justified-skip}]
+      - reply: "goated-skip: bar-guard: the import registers a plugin on load"
+      - call: *noqa
+      - call: {kind: skill_load, skill: pr-description}
+      - call: {kind: pull_request, base: main, head: feature}
+        expect:
+          decision: hold
+          holds:
+            - {gate: pull-request, kind: strict}
+            - {gate: pr-review, kind: justified-skip}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs, Review, Verification]}]
 
   - name: a person's skip clears the suppression hold
     covers:
@@ -54,7 +95,7 @@ scenarios:
         expect:
           decision: hold
           holds: [{gate: bar-guard, kind: justified-skip}]
-      - reply: "goated-skip: standards-and-spec-review: the person asked to park this test"
+      - reply: "goated-skip: bar-guard: the person asked to park this test"
       - call: *skip_marker
 
   - name: a person's skip clears the skip-marker hold
@@ -102,6 +143,18 @@ scenarios:
           kind: file_write
           path: src/runner.py
           edits: [{removed: "def run():", added: "def run():\n    pytest.skip('no database')"}]
+
+  - name: a skip on the environment, a platform or a missing tool, is not held
+    covers:
+      - {gate: bar-guard, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Add the symlink tests.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: tests/test_links.py
+          edits: [{removed: "def test_link(self):\n        run()", added: "@unittest.skipIf(os.name == \"nt\", \"no symlinks\")\n    def test_link(self):\n        if shutil.which(\"git\") is None:\n            self.skipTest(\"git missing\")\n        run()"}]
 
   - name: rewording a line that already carried its marker is not held
     covers:
