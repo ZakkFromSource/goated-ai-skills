@@ -221,6 +221,11 @@ def _adapter_texts() -> dict[str, str]:
         git_branch_with_change(pushing.project, 1, remote_head=True)
         texts["hardLimit"] = reason(pushing.call("Bash", {"command": "git push origin main"}))
 
+        # A suppression comment lowers the bar: a skip line must say why (Ticket 145).
+        texts["barGuard"] = reason(routed("bar-guard").call(
+            "Edit", {"file_path": "src/export.py", "old_string": "import os",
+                     "new_string": "import os  # noqa: F401"}))
+
         # One write that meets three gates: one message carries the three holds (Ticket 095).
         # It is a short shell write, since the read gates let a file edit land (Ticket 118):
         # a settings file selects a design reference, and a spec a registry one.
@@ -397,6 +402,7 @@ class SkillUsageModFixtureTests(unittest.TestCase):
             "shellWrite": "security | justified-skip",
             "repeatedFailure": "repeated-failure | justified-skip",
             "hardLimit": "hard-limit | strict",
+            "barGuard": "bar-guard | justified-skip",
             "scriptedEdit": "scripted-edit | justified-skip",
             "closeout": "closeout | justified-skip",
             "closeoutUnfinished": "closeout | justified-skip",

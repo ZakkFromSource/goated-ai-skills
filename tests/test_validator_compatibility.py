@@ -120,7 +120,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         ),
         "Behavior-proof fixture validation passed for 24 scenarios.",
         "Merge-conflict fixture validation passed for 5 scenarios.",
-        "Review-and-verification fixture validation passed for 8 scenarios.",
+        "Review-and-verification fixture validation passed for 14 scenarios.",
         "Output-and-communication fixture validation passed for 13 scenarios.",
         "Knowledge-retrieval fixture validation passed for 7 scenarios.",
         "Source-grounded-research fixture validation passed for 6 scenarios.",
@@ -134,6 +134,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         ),
         (
             "Skills above the 1,500-word decomposition threshold: "
+            "skills/agent-workflows/project-standards-calibration/SKILL.md, "
             "skills/engineering/architecture-design-map/SKILL.md, "
             "skills/engineering/code-refinement/SKILL.md, "
             "skills/engineering/code-security-review/SKILL.md, "
@@ -141,6 +142,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
             "skills/engineering/grill-with-docs/SKILL.md, "
             "skills/engineering/software-design-principles/SKILL.md, "
             "skills/engineering/receiving-code-review/SKILL.md, "
+            "skills/engineering/standards-and-spec-review/SKILL.md, "
             "skills/engineering/tdd/SKILL.md"
         ),
         (

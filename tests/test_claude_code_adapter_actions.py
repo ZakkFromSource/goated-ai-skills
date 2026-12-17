@@ -4841,6 +4841,8 @@ class CommentOnlyEditTests(AdapterTestCase):
             with self.subTest(new=new):
                 self.session = self.fresh()
                 s = self.checked()
+                # A suppression meets the bar-guard gate (Ticket 145); this test is about Proof.
+                s.say("goated-skip: standards-and-spec-review: the person asked for the directive")
                 s.call("Edit", {"file_path": path, "old_string": old, "new_string": new})
                 self.assertIn("- Proof:", stop(s)["reason"])
 

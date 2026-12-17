@@ -161,7 +161,39 @@ REVIEW_VERIFICATION_SHARED_CONTRACT = {
 }
 
 
+# The bar guard's review fixtures: one per pattern of a lowered bar, and a
+# near miss (Ticket 145). The adapter holds only patterns 2 and 3.
+BAR_GUARD_REVIEW_CONTRACT = {
+    **REVIEW_VERIFICATION_SHARED_CONTRACT,
+    "standards_spec_review_activated": True,
+    "review_axis": "standards",
+}
+BAR_GUARD_PATTERNS = {
+    "threshold-lowered": False,
+    "test-made-easier": True,
+    "checker-silenced": True,
+    "work-unfinished": False,
+    "exception-unagreed": False,
+}
+
+
 REQUIRED_REVIEW_VERIFICATION_FIXTURE_CONTRACTS = {
+    **{
+        f"bar-guard-{pattern}": {
+            **BAR_GUARD_REVIEW_CONTRACT,
+            "bar_guard_pattern": pattern,
+            "finding_reported": True,
+            "adapter_hold_expected": held,
+        }
+        for pattern, held in BAR_GUARD_PATTERNS.items()
+    },
+    "bar-guard-near-miss": {
+        **BAR_GUARD_REVIEW_CONTRACT,
+        "bar_guard_pattern": "none",
+        "finding_reported": False,
+        "agreed_loosening_cited": True,
+        "adapter_hold_expected": True,
+    },
     "tiny-diff-verification": {
         **REVIEW_VERIFICATION_SHARED_CONTRACT,
         "verification_route": "direct-proof",

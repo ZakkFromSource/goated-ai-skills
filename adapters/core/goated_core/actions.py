@@ -61,7 +61,7 @@ import subprocess
 import time
 from stat import S_ISLNK, S_ISREG
 
-from . import contracts, design_reads, events, pushes, reference_reads, shell
+from . import bar_guard, contracts, design_reads, events, pushes, reference_reads, shell
 from .events import Call, Turn
 from .gates import (
     CHAINED_STEPS, CHANGE_READ, SKIP_LINE_RULE, STRICT, UNFINISHED_READ, Hold, ask_purpose,
@@ -786,6 +786,7 @@ def check_action(call: Call, turn: Turn, overrides: dict,
             # A scratch file elsewhere is not the project's design or security.
             holds.add(lambda: _security_hold([path], proof, project))
             holds.add(lambda: reviewed(path))
+            holds.add(lambda: _bar_guard_hold(path, call, proof, project))
             holds.add(lambda: _design_hold({path: _small_edit(call)}, call, proof,
                                            project, references, landable))
             holds.add(lambda: _reference_reads_hold([path], call, proof, project,
@@ -1413,6 +1414,46 @@ def _security_hold(paths: list[str], proof: _Proof, project: Project | None) -> 
         f"`goated-skip: {SECURITY_SKILL}: <reason>` on its own line instead. This edit "
         "was not applied. " + unseen_line_advice("skip line", f"skip {SECURITY_SKILL}"),
         _load_or_skip(SECURITY_SKILL, f"a review of {surfaces}"),
+    )
+
+
+def _bar_guard_hold(path: str, write: Call, proof: _Proof,
+                    project: Project | None) -> Hold | None:
+    """Hold a file write to the project code file `path` that adds a
+    suppression comment, or a skip marker to a test file (`bar_guard.lowered`;
+    Ticket 145), until a skip line naming `standards-and-spec-review` says
+    why, or a person skips that skill. Loading the skill does not clear it:
+    the hold asks that a loosening be said aloud, which a load does not do.
+    So the text names the skill only in its skip line, as `scripted-edit`
+    does, since a bare backticked name reads as a skill to load
+    (`friction.py`)."""
+
+    if not is_code(path) or proof.skipped(REVIEW_SKILL):
+        return None
+    found = bar_guard.lowered(path, write, is_test=is_test(path, project),
+                              cwd=project.cwd if project else None)
+    if not found:
+        return None
+
+    def named(kind: str, what: str) -> str | None:
+        # Quoted, not backticked: a backticked `noqa` would read as a skill to load.
+        markers = [f'"{f.marker}"' for f in found if f.kind == kind]
+        return f"{what} ({', '.join(markers)})" if markers else None
+
+    what = " and ".join(filter(None, (
+        named(bar_guard.SUPPRESSION, "a suppression comment"),
+        named(bar_guard.SKIP, "a test skip marker"))))
+    return Hold(
+        "bar-guard", JUSTIFIED_SKIP,
+        f"Fix what the check found instead of silencing it: this edit to \"{_file_name(path)}\" "
+        f"adds {what}, which turns a red check green without meeting it. If the person "
+        "agreed to it, or the check is wrong for this line, write "
+        f"`goated-skip: {REVIEW_SKILL}: <reason>` on its own line instead, saying who agreed "
+        "or why it does not apply. Loading the skill does not clear this hold. This edit "
+        "was not applied. " + unseen_line_advice("skip line", f"skip {REVIEW_SKILL}"),
+        short_form(f"\"{_file_name(path)}\" adds {what}",
+                   f"Fix what the check found, or write `goated-skip: {REVIEW_SKILL}: <reason>`. "
+                   + short_advice("skip line", f"skip {REVIEW_SKILL}")),
     )
 
 

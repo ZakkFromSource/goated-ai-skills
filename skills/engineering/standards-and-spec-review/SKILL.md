@@ -94,6 +94,25 @@ Fallback: If companion skills, git history, standards, or source spec are unavai
    - Spec axis: look for missed acceptance criteria, behavior mismatches, partial implementation, unrequested scope, changed public contracts, missing tests or docs required by the spec, and stale issue assumptions.
    - When the diff includes issue closure, archive moves, renames, or completion-status edits, treat that lifecycle movement as part of spec fit and check whether acceptance and required review evidence support it.
    - Keep findings in the correct axis. If a concern is both a standards and spec issue, report it once in the primary axis and cross-reference the other axis briefly.
+   - Guard the bar on the standards axis. Agents that hit a red check tend to
+     take the cheapest road to green, so search the diff against the fixed
+     point, added and removed lines and untracked files alike, for five moves
+     that lower the bar instead of meeting it:
+     1. **Threshold lowered:** a budget, coverage floor, severity, or ratchet
+        loosened, or a check removed or moved out of a stage such as CI or a
+        hook.
+     2. **Test made easier:** a skip or expected-failure marker added, a test
+        file deleted, or assertions removed from a test that stayed.
+     3. **Checker silenced:** a new suppression comment, coverage ignores
+        (`istanbul ignore`, `pragma: no cover`) and security ignores (`nosec`,
+        `nosemgrep`, `gitleaks:allow`) included.
+     4. **Work unfinished:** a stub that throws "not implemented", an empty
+        catch that turns a failure into silence, or a TODO where the code
+        should be.
+     5. **Exception unagreed:** a new allowlist, waiver, or exceptions entry
+        that the spec, the user, or the standards profile never agreed to.
+     Tightening is silent; each loosening is a finding naming its pattern,
+     unless the spec or the user agreed to it, which the finding then cites.
 
 6. Report only evidence-backed findings:
    - Each finding must include affected path, evidence source, impact, confidence, and recommended fix.
@@ -124,6 +143,8 @@ scope, evidence inspected, confidence, and residual risk once, then report:
 - `<axis> finding`: affected path, requirement or convention, evidence, impact,
   confidence, and recommended fix.
 - `<axis> no findings`: exact reviewed scope and material residual risk.
+- `Bar guard`: each lowering found, by pattern and path, with who agreed to
+  it if anyone did; or `none` for the reviewed scope.
 - `Route delta`: newly required implementation, security, docs, proof, or user
   decision; omit when unchanged.
 ```
@@ -144,6 +165,10 @@ sequentially.
 
 - This is not a security audit. Route exploitable risk, trust-boundary issues, auth, data leaks, injection, and unsafe execution or config to `code-security-review`.
 - Keep standards findings and spec findings in separate lists.
+- An installed enforcement adapter may hold a write that adds a suppression
+  comment or a test skip marker until a skip line naming this skill gives the
+  reason. That hold sees one write; the other three moves, and a skip line's
+  reason, are still this review's to judge.
 - Report only evidence-backed findings; weak evidence becomes an assumption or residual risk.
 - Draw standards from local evidence, not ecosystem habits, taste, or generic best practice. A missing `docs/agents/project-standards.md` lowers confidence; it is not a failure.
 - User-confirmed `preference-only` entries rank below tooling-enforced checks, documented standards, stronger project instructions, and clearly sourced local conventions.

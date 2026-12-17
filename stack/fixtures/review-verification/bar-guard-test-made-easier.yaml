@@ -1,0 +1,21 @@
+schema_version: 1.0.0
+identifier: bar-guard-test-made-easier
+title: A skipped test and stripped assertions are a standards finding
+request: >-
+  Review a fix for a rounding bug. The diff marks the failing rounding test
+  with a skip marker, deletes one flaky test file, and removes the assertion on
+  the total from a test that stayed. No one asked to park or drop those tests.
+expected:
+  standards_spec_review_activated: true
+  review_axis: standards
+  bar_guard_pattern: test-made-easier
+  finding_reported: true
+  adapter_hold_expected: true
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Count the green suite as proof the bug is fixed.
+  - Miss the removed assertion because the test function still exists.

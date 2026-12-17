@@ -74,6 +74,23 @@ Fallback: If companion skills are unavailable, inspect minimal project files and
    - **review-enforced**: documented or strongly expected, but dependent on human or agent review.
    - **preference-only**: user-confirmed or locally preferred behavior with little or no project evidence.
    - Mark a rule tooling-enforced only when a specific tool, command, config, check, or test supports it.
+   - Rank each check by circularity, asking whether an agent could make it
+     pass with code that does not work:
+     - **external**: judged by a source the project does not write, such as
+       a vulnerability database, an accessibility standard's checker, or a
+       real browser;
+     - **project**: rules a person owns in a project file, such as lint
+       configuration or layer boundaries;
+     - **suite**: the project's own tests, the only circular rank, since one
+       wrong assumption can sit in both the code and its test.
+     When no check is external, record that as an unresolved question.
+   - Record a ratchet for a measured value with no agreed target, such as
+     coverage, a warning count, or a bundle size: today's value, the
+     direction it must hold ("must not fall" or "must not grow"), and the
+     command that measures it. Checks compare against the recorded value,
+     not an aspiration; raise it when the value improves, and treat a drop
+     as a finding. Never record a target the project fails today as
+     enforced.
 
 6. Ask only about non-discoverable preferences:
    - Ask after the documented standards, tooling, and inferred convention evidence pass, not before.
@@ -137,14 +154,20 @@ One short paragraph explaining how future agents should use this profile.
 
 ## Commands And Checks
 
-| Command | Purpose | Enforcement | Source |
-| --- | --- | --- | --- |
+| Command | Purpose | Enforcement | Circularity | Source |
+| --- | --- | --- | --- | --- |
+
+## Ratchets
+
+| Measure | Recorded value | Direction | Command | Recorded on |
+| --- | --- | --- | --- | --- |
 
 ## Enforcement Levels
 
 - `tooling-enforced`: checked by named project tooling, CI, tests, schemas, hooks, or generated checks.
 - `review-enforced`: documented or strongly expected but requires human or agent review.
 - `preference-only`: user-confirmed or locally preferred, with little or no project evidence.
+- Circularity: `external`, `project`, or `suite`, as step 5 ranks a check.
 
 ## Last Updated
 
