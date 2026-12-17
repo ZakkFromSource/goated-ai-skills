@@ -9,35 +9,55 @@ replaces waves 5 to 10 of
 
 1. `tickets/archive/079-enforcement-contract-and-event-model.md`
    - Status: Completed, merged and archived on 2026-11-18.
-   - Blocked by: 065, 068, 069, 070, 072, 073, 077, and 086 to 096
+   - Blocked by: `tickets/archive/065-adapter-loads-count-until-compaction.md`,
+     `tickets/archive/068-adapter-reference-reads-turn-signals.md`,
+     `tickets/archive/069-adapter-closeout-review-and-verification.md`,
+     `tickets/archive/070-adapter-review-intake-hold.md`,
+     `tickets/archive/072-orientation-and-plans-in-routes.md`,
+     `tickets/archive/073-notices-for-retrospective-and-onboarding.md`,
+     `tickets/archive/077-undocumented-override-phrases.md`,
+     `tickets/archive/086-adapter-repeated-failure-red-runs.md`,
+     `tickets/archive/087-adapter-routing-orientation-by-reads-and-outside-writes.md`,
+     `tickets/archive/088-adapter-wider-plain-reads.md`,
+     `tickets/archive/089-adapter-design-holds-without-written-text.md`,
+     `tickets/archive/090-adapter-test-edit-reference-thresholds.md`,
+     `tickets/archive/091-adapter-review-size-and-installs.md`,
+     `tickets/archive/092-adapter-whole-reads-and-read-order.md`,
+     `tickets/archive/093-adapter-inline-script-writes.md`,
+     `tickets/archive/094-adapter-own-subagent-reports-continue-the-turn.md`,
+     `tickets/archive/095-adapter-joint-holds-in-one-message.md`,
+     `tickets/archive/096-adapter-early-closeout-note.md`
    - Enables: a harness-neutral statement of the rules, and scenarios any
      adapter can be checked against.
 2. `tickets/archive/098-adapter-contract-gaps.md`
    - Status: Completed, merged and archived on 2026-11-18.
-   - Blocked by: 079
+   - Blocked by: `tickets/archive/079-enforcement-contract-and-event-model.md`
    - Enables: an adapter as strict as the contract it enforces, before its
      code moves.
 3. `tickets/archive/080-adapter-rules-read-the-event-model.md`
    - Status: Completed, merged and archived on 2026-11-18.
-   - Blocked by: 079, 098
+   - Blocked by: `tickets/archive/079-enforcement-contract-and-event-model.md`,
+     `tickets/archive/098-adapter-contract-gaps.md`
    - Enables: rules that no longer know which harness they run in.
 4. `tickets/archive/081-shared-enforcement-core.md`
    - Status: Completed, merged and archived on 2026-11-18.
-   - Blocked by: 080
+   - Blocked by: `tickets/archive/080-adapter-rules-read-the-event-model.md`
    - Enables: one core, callable by import or by a JSON command.
 5. `tickets/archive/082-neutral-usage-log-and-report.md`
    - Status: Completed, merged and archived on 2026-11-18.
-   - Blocked by: 081, `tickets/archive/078-skill-usage-reference-counts.md`
+   - Blocked by: `tickets/archive/081-shared-enforcement-core.md`,
+     `tickets/archive/078-skill-usage-reference-counts.md`
    - Enables: the same measurement in every harness.
 6. `tickets/archive/083-adapter-guide-and-worked-example.md`
    - Status: Completed, merged and archived on 2026-11-18.
-   - Blocked by: 081
+   - Blocked by: `tickets/archive/081-shared-enforcement-core.md`
    - Enables: adapters written by anyone, checked by the scenarios.
 7. `tickets/084-pi-agent-adapter.md`
-   - Blocked by: 083, 082
+   - Blocked by: `tickets/archive/083-adapter-guide-and-worked-example.md`,
+     `tickets/archive/082-neutral-usage-log-and-report.md`
    - Enables: the enforced workflow in Pi Agent.
 8. `tickets/085-opencode-adapter.md`
-   - Blocked by: 084
+   - Blocked by: `tickets/084-pi-agent-adapter.md`
    - Enables: the enforced workflow in OpenCode.
 
 The extraction is two tickets. Ticket 080 is the prefactoring: it makes
@@ -72,8 +92,9 @@ the cost of some duplicated translation code.
 
 ## Ready Frontier
 
+- `tickets/084-pi-agent-adapter.md`
+
 Tickets 079, 098, 080, 081, 082 and 083 are completed and archived.
-Ticket 084 is ready.
 
 ## Coverage
 

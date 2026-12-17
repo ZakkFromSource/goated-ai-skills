@@ -15,21 +15,21 @@ spec's shared-policy line.
    - Overlaps: none.
    - Enables: every other ticket in this order.
 2. `tickets/139-the-trust-config-and-tier-resolution.md`
-   - Blocked by: Ticket 138.
+   - Blocked by: `tickets/138-trust-tiers-in-the-shared-policy.md`
    - Overlaps: `docs/install.md` with Pstack Ticket 131 in the same wave.
    - Enables: Tickets 141 and 142.
 3. `tickets/140-a-hold-on-pushes-past-the-hard-limits.md`
-   - Blocked by: Ticket 138.
+   - Blocked by: `tickets/138-trust-tiers-in-the-shared-policy.md`
    - Overlaps: the shared core, the contract and the scenario files with
      Pstack Ticket 131, if its `deslop` content check changes the core.
    - Enables: enforced hard limits at every tier.
 4. `tickets/141-references-for-long-autonomous-runs.md`
-   - Blocked by: Ticket 139.
+   - Blocked by: `tickets/139-the-trust-config-and-tier-resolution.md`
    - Overlaps: `handoff` with Pstack Ticket 131, merged by then, and with
      Pstack Ticket 136, which follows it.
    - Enables: final delivery.
 5. `tickets/142-add-automate-me.md`
-   - Blocked by: Ticket 139 and `tickets/150-script-foundation.md`.
+   - Blocked by: `tickets/139-the-trust-config-and-tier-resolution.md`, `tickets/150-script-foundation.md`
    - Overlaps: the registry and catalogs with any Pstack ticket adding a
      skill in the same wave.
    - Enables: final delivery.

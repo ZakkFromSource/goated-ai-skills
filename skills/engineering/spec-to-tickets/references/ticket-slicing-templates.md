@@ -50,6 +50,13 @@ Order file: `tickets/<spec-slug>-order.md` or `Skipped — single ticket`
 
 ## Delivery Ticket
 
+Required sections: Parent Spec, Type, What To Build, Recommended First Reads,
+Acceptance Criteria, Expected Proof, Blocked By, and Scope Exclusions. The
+others are optional, and a ticket may add its own. `scripts/check_tickets.py`
+checks the required list, which this paragraph owns. Name each blocker by its
+ticket path; the check resolves each path, in the tickets folder or its
+`archive/`.
+
 ```markdown
 # Ticket NNN: <Vertical Outcome>
 
@@ -107,11 +114,11 @@ the proof that no old callers remain.>
 
 Source spec: `<path>`
 
-1. `NNN-first-ticket.md`
+1. `tickets/NNN-first-ticket.md`
    - Blocked by: None
    - Enables: <dependent outcome>
-2. `NNN-second-ticket.md`
-   - Blocked by: `NNN-first-ticket.md`
+2. `tickets/NNN-second-ticket.md`
+   - Blocked by: `tickets/NNN-first-ticket.md`, `tickets/NNN-other-spec-ticket.md`
    - Enables: <dependent outcome or final delivery>
 
 ## Ready Frontier
@@ -122,6 +129,18 @@ Source spec: `<path>`
 
 - `<spec acceptance criterion>` → `<ticket path>`
 ```
+
+Every ticket and blocker is a ticket path from the project root, in
+backticks, including a blocker listed in another spec's order file. A
+`Blocked by` line holds only such paths, separated by commas, or `None`; a
+reason or note goes on its own bullet. A wrapped line continues indented
+under it. The Ready Frontier lists one ready ticket path per bullet, or
+`- None.`, with any note naming tickets by number. A ticket is complete once
+it is under the tickets folder's `archive/`, even where a path still names
+its old place. An order file is **active** while it lists at least one
+ticket not yet archived; keep an active file in this form, and leave a
+finished one as it is. `scripts/order_frontier.py` reads this form across
+every active order file.
 
 For a wide refactor, order expand first, then evidence-bounded migrate tickets,
 then contract blocked by every migrate ticket. The order file is regenerated
