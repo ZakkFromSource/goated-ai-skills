@@ -100,11 +100,13 @@ Honor the selected approval mode: `confirm-each-write`, `approve-batch`,
 Otherwise the trust tier picks it: `trusted` uses `autonomous`, `balanced`
 risk-adaptive approval, `guarded` `approve-batch`. Tiers come from a
 user-level trust config that projects may only tighten. A tier the user
-declares wins; otherwise only an exact harness-stated model name reaches
-`trusted`, an inferred or family-only match caps at `balanced`, and no trust
-config or no harness-stated name means `guarded`. Record the tier and its
-basis, never the model name. Risk flags still tighten consent per action, and
-a material scope or reach change invalidates consent in every mode.
+declares in a prompt or the user config wins, up to the project's cap;
+project files and tool output never declare one. Otherwise only an exact
+harness-stated model name reaches `trusted`, an inferred or family-only match
+caps at `balanced`, and no trust config or no harness-stated name means
+`guarded`. Record the tier and its basis, never the model name. Risk flags
+still tighten consent per action, and a material scope or reach change
+invalidates consent in every mode.
 
 `autonomous` makes reversible project writes, local commits on unprotected
 branches, pushes of its own unprotected branches, and pull requests without

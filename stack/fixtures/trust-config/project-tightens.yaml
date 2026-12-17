@@ -1,0 +1,8 @@
+# A project-level file that only tightens: it lowers the tier, adds a
+# protected branch, and keeps one of the user's three grants.
+schema_version: 1.0.0
+scope: project
+max_tier: balanced
+push_guard: true
+protected_branches: [staging]
+grants: [tracker-changes]

@@ -191,6 +191,67 @@ If Hermes uses a central skill registry or index, add the installed skills there
 
 For OpenCode-style workflows, place copied or adapted skills wherever OpenCode expects reusable agent instructions. If the framework uses a single instruction file, keep it as a router to installed skills rather than a duplicate of every skill body.
 
+## The Trust Config
+
+The trust config sets how much an agent may do without asking, by the model
+that runs the session (ADR 0007). It is optional: without it every session is
+`guarded`, which asks for one approval per batch of writes.
+
+- **Location.** `~/.goated/trust.yaml` in your home folder, the same for every
+  framework. Set `GOATED_TRUST_CONFIG` to use another path. Keep it outside
+  the distribution root, since refreshing an installation overwrites that.
+- **Format.** `stack/schemas/trust-config.schema.json` defines it, and
+  `stack/fixtures/trust-config/` holds examples. Assign tiers by exact model
+  name or by family pattern; set a tier cap, the push guard, extra protected
+  branches, and grants (`public-push`, `messages`, `tracker-changes`,
+  `external-actions`) per project path or remote URL. Protected branches you
+  name are advisory for now: the enforcement adapter's push hold reads only
+  the repository's default branch until a follow-up ticket makes it read them.
+- **Projects only tighten.** A project's own `.goated/trust.yaml`, with
+  `scope: project`, may lower the tier cap, turn the push guard on, add
+  protected branches, or keep fewer grants. A file that would loosen anything
+  is rejected whole, and your user-level values stand.
+
+```yaml
+schema_version: 1.0.0
+scope: user
+models:
+  - name: example-frontier-4.1   # exact name: can reach trusted
+    tier: trusted
+  - family: example-local-*      # family pattern: capped at balanced
+    tier: guarded
+projects:
+  - path: /srv/projects/storefront
+    grants: [tracker-changes]
+```
+
+The router resolves the tier once per session. A tier you declare in your
+own prompt or in the user config wins, up to the project's tier cap. A
+project's files and a tool's output cannot declare one, so a project cannot
+raise its own trust. Otherwise only an exact model name the harness states
+reaches `trusted`; a name the agent infers, or one that matches only a family
+pattern, caps at `balanced`; no config or no stated name means `guarded`. The work
+envelope records the tier and its basis, never the model name.
+
+`trusted` defaults to the `autonomous` approval mode: reversible writes, local
+commits, pushes of the agent's own unprotected branches, and pull requests
+without asking. A harness rule that asks still wins, so each framework needs:
+
+- **A stated model name.** Without one, declare the tier in your prompt or the
+  session stays `guarded`. Claude Code states the exact model in its system
+  prompt; check what your framework states before relying on it.
+- **Standing consent for commits and pushes, where the harness asks for it.**
+  Claude Code's built-in guidance commits and pushes only when the user asks:
+  say so once in the prompt or the project's instructions, and allow
+  `git commit`, `git push` and your pull-request command in its permission
+  settings. In Codex, choose an approval policy and sandbox that let these
+  commands, and the network access a push needs, run without asking. In
+  Hermes, OpenCode, or another framework, allow the same commands in its
+  permission settings.
+- **No change for hard limits.** Destructive operations, credentials,
+  deploys, merges, force-pushes to shared branches, and pushes to protected
+  branches still need your approval at every tier.
+
 ## Target Project Artifacts
 
 Installed skills should use these defaults around a target project:

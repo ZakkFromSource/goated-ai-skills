@@ -1,0 +1,22 @@
+# A synthetic user-level trust config, as ~/.goated/trust.yaml would hold it.
+# Model names, paths and remotes are invented for the fixtures.
+schema_version: 1.0.0
+scope: user
+models:
+  - name: example-frontier-4.1
+    tier: trusted
+  - family: example-frontier-*
+    tier: trusted
+  - family: example-mid-*
+    tier: balanced
+  - family: example-local-*
+    tier: guarded
+projects:
+  - path: /srv/projects/storefront
+    push_guard: true
+    protected_branches: [release]
+    grants: [public-push, messages, tracker-changes]
+  - remote: git@git.example.com:example/docs-site.git
+    max_tier: balanced
+    push_guard: false
+    grants: [tracker-changes]

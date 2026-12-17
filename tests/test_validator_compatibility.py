@@ -105,7 +105,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
     (
         "GOATED skill validation passed for 40 implemented skills.",
         "Integrated registry validation passed for 40 catalog entries.",
-        "Adaptive routing fixture validation passed for 14 scenarios.",
+        "Adaptive routing fixture validation passed for 19 scenarios.",
         "End-to-end fixture validation passed for 4 scenarios.",
         "Onboarding fixture validation passed for 4 scenarios.",
         "Clarification fixture validation passed for 6 scenarios.",
@@ -124,7 +124,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         "Wayfinding fixture validation passed for 10 scenarios.",
         "Marker-line fixture validation passed for 1 scenarios.",
         (
-            "Word-budget report: shared policy 1402 words "
+            "Word-budget report: shared policy 1422 words "
             "(above 800-1,200 target)."
         ),
         (
@@ -507,7 +507,7 @@ class RegistryConcernValidationTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(catalog_count, 40)
-        self.assertEqual(policy_words, 1402)
+        self.assertEqual(policy_words, 1422)
         self.assertIn(
             "skills/engineering/tdd/SKILL.md",
             over_budget_paths,
@@ -602,9 +602,9 @@ class ReportingConcernTests(unittest.TestCase):
             exit_code = render_validation_report(report)
 
         self.assertEqual(exit_code, 0)
-        self.assertEqual(report.fixture_counts["routing"], 14)
+        self.assertEqual(report.fixture_counts["routing"], 19)
         self.assertIn(
-            "Adaptive routing fixture validation passed for 14 scenarios.",
+            "Adaptive routing fixture validation passed for 19 scenarios.",
             output.getvalue(),
         )
 
