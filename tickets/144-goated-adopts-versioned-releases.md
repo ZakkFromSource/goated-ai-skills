@@ -6,25 +6,32 @@
 
 ## Type
 
-HITL. The maintainer approves the merged-branch deletions and any tag push.
-Decisions D2 to D8 and D11.
+HITL. The maintainer approves the merged-branch deletions. Decisions D2 to
+D8, with D8 as amended on 2026-12-17, and D11.
 
 ## What To Build
 
-Apply `release-versioning` to this repository:
+Prepare this repository for `release-versioning` without cutting a release.
+Under amended D8, nothing is versioned until every active ticket has merged
+(Waves 25 to 27, everything except the held 084 and 085). That merge point
+becomes `v2.0.0`, and version tracking starts there. History before it is not
+back-filled, and there is no `v2.1.0`.
 
 - Audit the formats adapters or user configs read for an incompatible change
   since `ce43225`, as R6 lists, and record the result in the ticket's
-  Closeout.
-- Tag `ce43225` as `v2.0.0` and `fcba194` as `v2.1.0`, or `v3.0.0` if the
-  audit finds a break. Tags are created locally; pushing them waits on the
-  maintainer.
-- Add `CHANGELOG.md` with entries for those versions and an `Unreleased`
-  section holding what merged after `fcba194`.
-- Record D3 as GOATED's breaking definition in
-  `docs/agents/project-standards.md`, with `skills/`, `stack/` and
-  `adapters/` as user-facing paths.
-- Add the changelog rule to `AGENTS.md`'s Editing Rules.
+  Closeout as evidence for the first release.
+- Create no tags.
+- Add `CHANGELOG.md` with its header, a line saying the first release,
+  `v2.0.0`, is cut once the current ticket batch merges, and an empty
+  `Unreleased` section.
+- Record D3 as GOATED's breaking definition in a `Releases` section of
+  `docs/agents/project-standards.md`. Leave out the user-facing paths line,
+  which keeps the Changelog closeout item off. The change that cuts `v2.0.0`
+  adds it with `skills/`, `stack/` and `adapters/`.
+- Add the changelog rule to `AGENTS.md`'s Editing Rules, starting at
+  `v2.0.0`. A change users can observe adds its `Unreleased` line; an
+  internal change clears the closeout item with
+  `goated-skip: release-versioning: <reason>`.
 - Offer the one-off cleanup of merged branches, listing them and keeping
   `archive/` and unmerged branches; delete only after the maintainer's yes.
 
@@ -39,16 +46,19 @@ Apply `release-versioning` to this repository:
 ## Acceptance Criteria
 
 - [x] The audit result is recorded, naming each format checked.
-- [x] `CHANGELOG.md`, the standards entry and the `AGENTS.md` rule exist.
-- [ ] The two tags exist locally at the stated commits; the maintainer has
-      been asked before any push.
+- [x] `CHANGELOG.md` holds only its header, the first-release line and an
+      empty `Unreleased` section.
+- [x] The standards entry records D3 and lists no user-facing paths, so the
+      Changelog closeout item stays off until `v2.0.0`.
+- [x] The `AGENTS.md` rule exists and starts at `v2.0.0`.
+- [x] No version tag exists; `v1-baseline` is untouched.
 - [ ] Merged branches are deleted only as the maintainer approved.
-- [x] The three repo checks in `AGENTS.md` pass.
+- [x] The repo checks pass.
 
 ## Expected Proof
 
-- `git tag -l` and `git show` on each tag, the repo checks, and the
-  Closeout's audit table.
+- `git tag -l` and `git ls-remote --tags origin` showing only `v1-baseline`,
+  the repo checks, and the Closeout's audit table.
 
 ## Blocked By
 
@@ -63,7 +73,9 @@ Apply `release-versioning` to this repository:
 
 ### Format-Compatibility Audit
 
-Range `ce43225..fcba194` (453 commits), for the `v2.1.0` tag. The question
+Run before the 2026-12-17 amendment of D8, which dropped the `ce43225` and
+`fcba194` tags; kept as evidence for the first release. Range
+`ce43225..fcba194` (453 commits). The question
 for each format: does a file, config, or reader valid at `ce43225` stop
 working at `fcba194` (D3)?
 
@@ -79,25 +91,21 @@ working at `fcba194` (D3)?
 | Work envelope template `stack/templates/work-envelope.md` | `schema_version: 1.0.0` | Wording only; `profile` marked optional; same fields and version | No |
 | Shared policy `stack/AGENTS.md` | Present | Rewritten policy text, a behavior shift | No (minor) |
 
-Result: no break. `fcba194` is tagged `v2.1.0`.
+Result: no break in that range.
 
-Checked past `fcba194` for the `Unreleased` section, not for the tags:
-registry `schema_version` moves to 1.1.0 and requires a per-skill `kind`
-(Ticket 150, planned as a minor bump with a test that the core's reader
-still reads the new registry); the event model gains optional fields and a
-`remote_branch` step; `stack/schemas/trust-config.schema.json` is new;
-`settings.snippet.json` is unchanged. The `kind` requirement is recorded
-under `Changed` with its migration for a self-maintained registry. Whether
-it counts as breaking under D3 is the maintainer's call at the next release.
+Also checked from `fcba194` to `a197290`: registry `schema_version` moves to
+1.1.0 and requires a per-skill `kind` (Ticket 150, planned as a minor bump
+with a test that the core's reader still reads the new registry); the event
+model gains optional fields and a `remote_branch` step;
+`stack/schemas/trust-config.schema.json` is new; `settings.snippet.json` is
+unchanged. Since `v2.0.0` is the first release, none of this needs a
+changelog entry.
 
 ### Tags
 
-Created locally as annotated tags, not pushed:
-
-- `v2.0.0` at `ce43225` (Complete and accept V2 migration).
-- `v2.1.0` at `fcba194` (Merge the Ticket 129 expand/contract amendment).
-
-Pushing them waits on the maintainer: `git push origin v2.0.0 v2.1.0`.
+`v2.0.0` at `ce43225` and `v2.1.0` at `fcba194` were created locally, then
+deleted under amended D8 with `git tag -d`. They were never pushed:
+`git ls-remote --tags origin` lists only `v1-baseline`, which is untouched.
 
 ### Merged-Branch Cleanup (Offered, Not Run)
 
@@ -121,8 +129,8 @@ Remote branch merged into `main`, a separate ask: `origin/update/v2`.
 
 Kept:
 
-- `claude/clever-austin-029d0b` and `claude/kind-germain-70a38a`: at
-  `a197290`, live Wave 25 branches.
+- `claude/clever-austin-029d0b` and `claude/kind-germain-70a38a`: live
+  Wave 25 branches.
 - `claude/ticket-110-shell-orient-841900`: merged, but its worktree has
   uncommitted changes.
 - Every unmerged branch: `claude/determined-mclaren-8c3b85`,

@@ -22,10 +22,10 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
    - Enables: Ticket 149.
 3. `tickets/144-goated-adopts-versioned-releases.md`
    - Blocked by: `tickets/143-add-release-versioning.md`
-   - HITL: branch deletions and tag pushes.
+   - HITL: branch deletions. No tags under amended D8.
    - Overlaps: `AGENTS.md` and `docs/agents/project-standards.md` with any
      ticket editing them in the same wave.
-   - Enables: changelog lines in every later ticket.
+   - Enables: the `v2.0.0` cut after the last active ticket merges.
 4. `tickets/145-guard-the-bar.md`
    - Blocked by: `tickets/128-proof-that-can-fail-and-lessons-that-stick.md`,
      `tickets/140-a-hold-on-pushes-past-the-hard-limits.md`
@@ -70,8 +70,13 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
   fixture after merging and run the skill-usage mod's tests.
 - After each merge, sync the installed copies of the changed skills and stack
   files.
-- Once Ticket 144 merges, each later ticket adds its `Unreleased` changelog
-  line.
+- Under amended D8 (2026-12-17), no ticket adds a changelog line before
+  `v2.0.0`. After the last active ticket merges (Waves 25 to 27, everything
+  except the held 084 and 085), cut `v2.0.0` at that merge with
+  `release-versioning`, and in the same change add the user-facing paths
+  line, listing `skills/`, `stack/` and `adapters/`, to the `Releases`
+  section of `docs/agents/project-standards.md`. Every later change follows
+  the changelog rule in `AGENTS.md`.
 
 ## Ready Frontier
 
