@@ -26,7 +26,7 @@ Rules for every scenario:
   comes in a later turn, since it covers only the turn its prompt opens. A
   near miss never holds by its gate. Tests fail when a gate lacks a
   scenario that holds, one for each clear way, or a near miss, and when
-  any of the ten closeout labels is pinned by no scenario.
+  any of the eleven closeout labels is pinned by no scenario.
 - **Placeholders.** `{outside}` is a folder outside the project and any
   checkout, as a scratch file's or an installed skill's folder is.
 - **Setup** describes the project, not the harness: skills installed, a
@@ -35,7 +35,9 @@ Rules for every scenario:
   code file the runner writes; the adapter sees no event for it. A
   `remote_branches` setup records remote-tracking branches, and a
   `remote_branch: <name>` step records one later, as a push or fetch does;
-  no remote is ever reached.
+  no remote is ever reached. `files` puts files in the project before the
+  first step, such as the changelog and standards profile the Changelog item
+  reads; they are never committed.
 
 The repo proves every scenario against the Claude Code adapter through
 `tests/claude_code_scenarios.py`, which translates each step into that

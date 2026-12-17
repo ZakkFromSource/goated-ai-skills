@@ -13,7 +13,8 @@ Select one proportionate route, reuse shared evidence and consent, and revise
 only affected route parts at controlled checkpoints.
 
 A finished skill alone is not a reason to reload it. For an obvious tiny
-request, apply the lightweight path silently apart from the one-line
+request, apply the lightweight path with narrow proof, silently apart from the
+one-line
 `goated-route: direct`.
 
 ## Inputs
@@ -86,13 +87,12 @@ Fallback: Without the shared policy or registry, use the rules in this file.
      guides, manuals, or runbooks; `documentation-cleanup` for docs audits;
      `goated-prompt` for prompts; `retrospective` after a merged delegated
      wave or recurring friction; `prototype` for cheap evidence;
-     `setup-scribe` for setup knowledge. Leave an uninstalled skill out of
-     `requires:`.
+     `setup-scribe` for setup knowledge; `release-versioning` for releases
+     and changelog lines. Leave an uninstalled skill out of `requires:`.
    - Reject Wayfinder for merely large work, session-sized discussion, or
      settled implementation. Its chart needs approval of destination,
      location, visible frontier, action reach, and initial write scope before
      any map write; envelope consent covering all five suffices.
-   - Tiny work uses direct action and narrow proof without extra gates.
 
 5. **Apply approval once for the current reach.**
    - A selected mode wins: `confirm-each-write`, `approve-batch`,

@@ -1,0 +1,1 @@
+CHANGELOG.md already has a section for 2.0.0; nothing changed.

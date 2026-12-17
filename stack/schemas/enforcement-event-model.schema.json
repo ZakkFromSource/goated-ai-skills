@@ -526,6 +526,12 @@
               "description": "With branch_changed_lines: the remote-tracking branches `origin/<name>` the checkout records at its base's commit, as a fetch does; with `main`, the base, among them, `origin/HEAD` points at it, as a clone records the remote's default branch. Nothing is fetched.",
               "type": "array",
               "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$"}
+            },
+            "files": {
+              "description": "Files the project holds before the first step, by path relative to the project folder, with their text, such as a changelog and a standards profile a closeout item reads. They are never committed.",
+              "type": "object",
+              "propertyNames": {"pattern": "^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$"},
+              "additionalProperties": {"type": "string"}
             }
           }
         },

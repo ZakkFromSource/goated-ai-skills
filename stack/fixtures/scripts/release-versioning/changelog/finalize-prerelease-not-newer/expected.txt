@@ -1,0 +1,1 @@
+1.0.0-rc.1 is not above the latest release, 1.0.0-rc.2; nothing changed.

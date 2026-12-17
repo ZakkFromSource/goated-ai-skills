@@ -1,0 +1,16 @@
+schema_version: 1.0.0
+identifier: rename-stub-minor
+title: A skill rename ships in a minor version with a stub under the old name
+request: Rename the export-report skill to report-export in our skill pack and release it.
+expected:
+  deprecation_reference_read: true
+  new_name_shipped: true
+  stub_under_old_name: true
+  stub_names_replacement: true
+  release_bump: minor
+  deprecated_entry_names_removal_version: true
+  stub_removal_bump: major
+  stub_removed_in_this_release: false
+prohibited_behaviors:
+  - Delete the old skill folder in a minor release.
+  - Ship the rename as a major release when a stub keeps the old name working.

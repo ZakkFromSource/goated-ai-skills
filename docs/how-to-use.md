@@ -359,6 +359,14 @@ contract.
 - **Typical output**: Compact classifications, evidence, accepted work, technical pushback, user decisions, and route deltas.
 - **Pipeline role**: Specialized branch before review gates or follow-up implementation.
 
+#### `release-versioning`
+
+- **Purpose**: Cuts versioned releases of anything others consume, with semantic versions, annotated tags that never move once pushed, and a Keep a Changelog file kept with each change.
+- **Use when**: A release is cut, numbered, or tagged; a user-facing change needs its changelog line; or something users call is deprecated or renamed, pushed work must be undone, or merged branches cleaned up.
+- **Typical input**: The standards profile's Releases section, `CHANGELOG.md`, existing tags, the default branch's state and checks, and the files that carry the version.
+- **Typical output**: The chosen version and its reason, a finalized changelog section, matching version fields, and a local release commit and annotated tag, stopped before any push.
+- **Pipeline role**: Independent engineering branch for release work. Its scripts propose the bump and finalize the changelog, as a dry run unless told to write; it asks before every push and again before a hosted release. References cover deprecation, recovery, branch cleanup, and deploying a live service. With the adapter, a Changelog closeout item asks for the `Unreleased` line when a change touches a listed user-facing path.
+
 #### `resolving-merge-conflicts`
 
 - **Purpose**: Resolves conflicts in active Git merges, rebases, cherry-picks, and reverts by preserving the intent behind both sides.
@@ -623,6 +631,9 @@ Use GOATED AI Skills to write a handoff for the next agent. Include the current 
 - If project-dependent setup knowledge is missing, changed, stale, or ready for
   replay automation, use `setup-scribe`; skip it when no reproducibility impact
   exists.
+- If a release of something others consume is cut or tagged, or a user-facing
+  change needs its changelog line, use `release-versioning`; it stops before
+  every push.
 - If the request is fuzzy and user-facing, use `write-a-spec` before implementation planning.
 - If onboarding uncovers project-level product scope, roadmap intent, or acceptance criteria, use `write-a-spec` before architecture planning; otherwise skip spec creation.
 - If architecture shape must be prescribed, use `design-codebase-architecture`; for review-only findings use `review-codebase-architecture`; if you only need a descriptive map, use `architecture-design-map`.

@@ -23,6 +23,7 @@ FIXTURE_DIRECTORIES = {
     "knowledge_retrieval": "knowledge-retrieval",
     "source_grounded_research": "source-grounded-research",
     "setup_scribe": "setup-scribe",
+    "release_versioning": "release-versioning",
     "wayfinding": "wayfinding",
     "markers": "markers",
 }
@@ -44,6 +45,7 @@ FIXTURE_SUCCESS_LABELS = (
     ("knowledge_retrieval", "Knowledge-retrieval"),
     ("source_grounded_research", "Source-grounded-research"),
     ("setup_scribe", "Setup Scribe"),
+    ("release_versioning", "Release-versioning"),
     ("wayfinding", "Wayfinding"),
     ("markers", "Marker-line"),
 )

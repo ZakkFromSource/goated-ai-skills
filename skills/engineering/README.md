@@ -19,6 +19,7 @@ Use `verification-before-completion` as the soft final evidence gate before clai
 - `software-design-principles` - supplies design rules, checklists, and a red-flag table for designing, changing, and reviewing code; defaults yield to project standards.
 - `receiving-code-review` - handles review feedback by classifying, verifying, routing, and fixing accepted items one at a time.
 - `resolving-merge-conflicts` - resolves active Git conflicts from two-sided primary intent evidence while keeping semantic decisions and lifecycle actions under user control.
+- `release-versioning` - cuts versioned releases: semantic versions with a recorded breaking definition, annotated tags never moved once pushed, a Keep a Changelog file filled with each change, and a stop before any push or hosted release.
 - `source-grounded-research` - investigates current external questions through question-specific source hierarchies, cited findings, and optional convention-owned capture.
 - `standards-and-spec-review` - reviews changes against project standards and originating specs.
 - `code-security-review` - performs focused static security review of risky changes.

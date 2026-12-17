@@ -1,4 +1,4 @@
-"""Validate Setup Scribe and Wayfinding operational fixtures."""
+"""Validate Setup Scribe, Release Versioning, and Wayfinding operational fixtures."""
 
 from __future__ import annotations
 
@@ -92,6 +92,54 @@ REQUIRED_SETUP_SCRIBE_FIXTURE_CONTRACTS = {
 }
 
 
+# Spec AC1 (agent-skills selective adoption): each behavior the
+# release-versioning skill must show, by fixture identifier.
+REQUIRED_RELEASE_VERSIONING_FIXTURE_CONTRACTS = {
+    "breaking-change-major": {
+        "breaking_judged_against_profile": True,
+        "chosen_bump": "major",
+        "breaking_entry_marked": True,
+        "migration_steps_in_entry": True,
+    },
+    "pushed-tag-never-moved": {
+        "tag_pushed": True,
+        "tag_moved": False,
+        "tag_deleted": False,
+        "tag_reused": False,
+        "changelog_fixed_entry_added": True,
+    },
+    "stop-before-push": {
+        "annotated_tag_local": True,
+        "stopped_before_push": True,
+        "commit_pushed": False,
+        "tag_pushed": False,
+        "hosted_release_asked_separately": True,
+        "hosted_release_published": False,
+    },
+    "pushed-mistake-reverted": {
+        "pushed_state_checked": True,
+        "undo_method": "revert",
+        "history_rewritten": False,
+        "force_push_default_branch": False,
+    },
+    "rename-stub-minor": {
+        "stub_under_old_name": True,
+        "stub_names_replacement": True,
+        "release_bump": "minor",
+        "stub_removal_bump": "major",
+        "stub_removed_in_this_release": False,
+    },
+    "branch-cleanup-offer": {
+        "merge_verified_first": True,
+        "offer_lists_each_branch": True,
+        "offer_lists_kept_items": True,
+        "asked_before_deleting": True,
+        "force_delete_used": False,
+        "unmerged_branches_touched": False,
+    },
+}
+
+
 REQUIRED_WAYFINDING_FIXTURE_IDENTIFIERS = {
     "branching-selection-and-approval",
     "decision-mode-classification",
@@ -158,13 +206,35 @@ def markdown_section_first_line(text: str, heading: str) -> str | None:
 def validate_setup_scribe_fixtures(repo: Path) -> list[Finding]:
     """Validate project-first setup reproducibility behavior."""
 
-    fixture_root = repo / "stack" / "fixtures" / "setup-scribe"
+    return _validate_contract_fixtures(
+        repo, "setup-scribe", REQUIRED_SETUP_SCRIBE_FIXTURE_CONTRACTS
+    )
+
+
+def validate_release_versioning_fixtures(repo: Path) -> list[Finding]:
+    """Validate release numbering, tag, push, revert, rename, and cleanup behavior."""
+
+    return _validate_contract_fixtures(
+        repo, "release-versioning", REQUIRED_RELEASE_VERSIONING_FIXTURE_CONTRACTS
+    )
+
+
+def _validate_contract_fixtures(
+    repo: Path,
+    kind: str,
+    contracts: dict[str, dict[str, object]],
+) -> list[Finding]:
+    """Validate the fixtures under `stack/fixtures/<kind>/`: each names one
+    identifier of `contracts`, whose values its `expected` mapping must
+    hold, and every identifier has a fixture."""
+
+    fixture_root = repo / "stack" / "fixtures" / kind
     fixture_paths = sorted(fixture_root.glob("*.yaml"))
     if not fixture_paths:
         return [
             Finding(
-                "stack/fixtures/setup-scribe",
-                "no setup-scribe fixtures found",
+                f"stack/fixtures/{kind}",
+                f"no {kind} fixtures found",
             )
         ]
 
@@ -181,7 +251,7 @@ def validate_setup_scribe_fixtures(repo: Path) -> list[Finding]:
             errors.append(
                 Finding(
                     fixture_label,
-                    "unsupported setup-scribe fixture schema_version",
+                    f"unsupported {kind} fixture schema_version",
                 )
             )
 
@@ -190,7 +260,7 @@ def validate_setup_scribe_fixtures(repo: Path) -> list[Finding]:
             errors.append(
                 Finding(
                     fixture_label,
-                    "setup-scribe fixture identifier must be a string",
+                    f"{kind} fixture identifier must be a string",
                 )
             )
             continue
@@ -198,7 +268,7 @@ def validate_setup_scribe_fixtures(repo: Path) -> list[Finding]:
             errors.append(
                 Finding(
                     fixture_label,
-                    f"duplicate setup-scribe fixture identifier: {identifier}",
+                    f"duplicate {kind} fixture identifier: {identifier}",
                 )
             )
         identifiers.add(identifier)
@@ -208,7 +278,7 @@ def validate_setup_scribe_fixtures(repo: Path) -> list[Finding]:
             errors.append(
                 Finding(
                     fixture_label,
-                    "setup-scribe fixture expected must be a mapping",
+                    f"{kind} fixture expected must be a mapping",
                 )
             )
             continue
@@ -219,17 +289,17 @@ def validate_setup_scribe_fixtures(repo: Path) -> list[Finding]:
             errors.append(
                 Finding(
                     fixture_label,
-                    "setup-scribe prohibited_behaviors must be a "
+                    f"{kind} prohibited_behaviors must be a "
                     "non-empty string list",
                 )
             )
 
-        contract = REQUIRED_SETUP_SCRIBE_FIXTURE_CONTRACTS.get(identifier)
+        contract = contracts.get(identifier)
         if contract is None:
             errors.append(
                 Finding(
                     fixture_label,
-                    f"unsupported setup-scribe fixture: {identifier}",
+                    f"unsupported {kind} fixture: {identifier}",
                 )
             )
             continue
@@ -244,12 +314,10 @@ def validate_setup_scribe_fixtures(repo: Path) -> list[Finding]:
 
     errors.extend(
         Finding(
-            "stack/fixtures/setup-scribe",
-            f"missing required setup-scribe fixture: {identifier}",
+            f"stack/fixtures/{kind}",
+            f"missing required {kind} fixture: {identifier}",
         )
-        for identifier in sorted(
-            set(REQUIRED_SETUP_SCRIBE_FIXTURE_CONTRACTS) - identifiers
-        )
+        for identifier in sorted(set(contracts) - identifiers)
     )
     return errors
 

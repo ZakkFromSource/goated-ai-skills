@@ -1,0 +1,7 @@
+Latest release: 0.4.1
+Unreleased entries: Removed 1
+Breaking entries: 1
+Proposed bump: major
+Proposed version: 0.5.0
+Reason: an entry is marked breaking or sits under Removed.
+Note: before 1.0.0 a breaking change bumps the minor version; choose 1.0.0 instead when the project declares its interface stable.

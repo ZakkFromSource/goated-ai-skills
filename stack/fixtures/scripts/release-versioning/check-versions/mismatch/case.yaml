@@ -1,0 +1,2 @@
+args: [--tag, v2.0.0, package.json, Cargo.toml, plugin/plugin.json, version.py, docs/missing.yaml]
+exit: 1

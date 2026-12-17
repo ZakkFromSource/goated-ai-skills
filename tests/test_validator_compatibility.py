@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,7 @@ from scripts.validation.onboarding import (
     validate_onboarding_fixtures as validate_onboarding_fixture_concern,
 )
 from scripts.validation.operations import (
+    validate_release_versioning_fixtures as validate_release_versioning_concern,
     validate_setup_scribe_fixtures as validate_setup_scribe_concern,
     validate_wayfinding_fixtures as validate_wayfinding_concern,
 )
@@ -76,6 +78,7 @@ COMPATIBILITY_EXPORTS = (
     "validate_review_verification_fixtures",
     "validate_route_fixtures",
     "validate_setup_scribe_fixtures",
+    "validate_release_versioning_fixtures",
     "validate_source_grounded_research_fixtures",
     "validate_wayfinding_fixtures",
     "validate_marker_fixtures",
@@ -97,15 +100,16 @@ ORCHESTRATED_VALIDATORS = (
     "validate_knowledge_retrieval_fixtures",
     "validate_source_grounded_research_fixtures",
     "validate_setup_scribe_fixtures",
+    "validate_release_versioning_fixtures",
     "validate_wayfinding_fixtures",
     "validate_marker_fixtures",
 )
 
 EXPECTED_SUCCESS_OUTPUT = "\n".join(
     (
-        "GOATED skill validation passed for 41 implemented skills.",
-        "Integrated registry validation passed for 41 catalog entries.",
-        "Adaptive routing fixture validation passed for 20 scenarios.",
+        "GOATED skill validation passed for 42 implemented skills.",
+        "Integrated registry validation passed for 42 catalog entries.",
+        "Adaptive routing fixture validation passed for 21 scenarios.",
         "End-to-end fixture validation passed for 4 scenarios.",
         "Onboarding fixture validation passed for 4 scenarios.",
         "Clarification fixture validation passed for 6 scenarios.",
@@ -121,6 +125,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         "Knowledge-retrieval fixture validation passed for 7 scenarios.",
         "Source-grounded-research fixture validation passed for 6 scenarios.",
         "Setup Scribe fixture validation passed for 8 scenarios.",
+        "Release-versioning fixture validation passed for 6 scenarios.",
         "Wayfinding fixture validation passed for 10 scenarios.",
         "Marker-line fixture validation passed for 1 scenarios.",
         (
@@ -167,7 +172,7 @@ EXPECTED_EMPTY_REPOSITORY_OUTPUT = "\n".join(
     (
         "GOATED skill validation failed for 0 implemented skills.",
         "",
-        "Blocking errors: 19",
+        "Blocking errors: 20",
         "- skills: missing skills directory",
         "- stack/goated-stack.yaml: missing required file",
         (
@@ -214,6 +219,10 @@ EXPECTED_EMPTY_REPOSITORY_OUTPUT = "\n".join(
             "no source-grounded-research fixtures found"
         ),
         "- stack/fixtures/setup-scribe: no setup-scribe fixtures found",
+        (
+            "- stack/fixtures/release-versioning: "
+            "no release-versioning fixtures found"
+        ),
         "- stack/fixtures/wayfinding: no wayfinding fixtures found",
         "- stack/fixtures/markers/lines.yaml: missing required file",
         (
@@ -267,7 +276,7 @@ class ValidatorCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(review_notes, [])
-        self.assertEqual(skill_count, 41)
+        self.assertEqual(skill_count, 42)
         self.assertEqual(len(drift), 3)
         self.assertEqual(
             [finding.path for finding in drift],
@@ -506,7 +515,7 @@ class RegistryConcernValidationTests(unittest.TestCase):
         )
 
         self.assertEqual(errors, [])
-        self.assertEqual(catalog_count, 41)
+        self.assertEqual(catalog_count, 42)
         self.assertEqual(policy_words, 1422)
         self.assertIn(
             "skills/engineering/tdd/SKILL.md",
@@ -575,10 +584,40 @@ class ResearchConcernValidationTests(unittest.TestCase):
 
 
 class OperationsConcernValidationTests(unittest.TestCase):
-    """Prove Setup Scribe and Wayfinding through their concern module."""
+    """Prove Setup Scribe, Release Versioning, and Wayfinding through their
+    concern module."""
 
     def test_current_setup_scribe_fixtures_are_valid(self) -> None:
         self.assertEqual(validate_setup_scribe_concern(REPO_ROOT), [])
+
+    def test_current_release_versioning_fixtures_are_valid(self) -> None:
+        self.assertEqual(validate_release_versioning_concern(REPO_ROOT), [])
+
+    def test_a_release_versioning_fixture_breaking_its_contract_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            repo = Path(temporary_directory)
+            shutil.copytree(
+                REPO_ROOT / "stack" / "fixtures" / "release-versioning",
+                repo / "stack" / "fixtures" / "release-versioning",
+            )
+            fixture = repo / "stack" / "fixtures" / "release-versioning" / "stop-before-push.yaml"
+            fixture.write_text(
+                fixture.read_text(encoding="utf-8").replace(
+                    "tag_pushed: false", "tag_pushed: true"
+                ),
+                encoding="utf-8",
+            )
+            (repo / "stack" / "fixtures" / "release-versioning" / "rename-stub-minor.yaml").unlink()
+
+            messages = [f.message for f in validate_release_versioning_concern(repo)]
+
+        self.assertEqual(
+            messages,
+            [
+                "stop-before-push behavior requires tag_pushed=False",
+                "missing required release-versioning fixture: rename-stub-minor",
+            ],
+        )
 
     def test_current_wayfinding_fixtures_are_valid(self) -> None:
         self.assertEqual(validate_wayfinding_concern(REPO_ROOT), [])
@@ -602,9 +641,9 @@ class ReportingConcernTests(unittest.TestCase):
             exit_code = render_validation_report(report)
 
         self.assertEqual(exit_code, 0)
-        self.assertEqual(report.fixture_counts["routing"], 20)
+        self.assertEqual(report.fixture_counts["routing"], 21)
         self.assertIn(
-            "Adaptive routing fixture validation passed for 20 scenarios.",
+            "Adaptive routing fixture validation passed for 21 scenarios.",
             output.getvalue(),
         )
 

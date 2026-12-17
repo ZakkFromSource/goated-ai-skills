@@ -110,6 +110,7 @@ only the canonical folders.
 - [`subagent-driven-development`](skills/engineering/subagent-driven-development/SKILL.md): coordinate bounded implementer and reviewer agents while one main agent owns integration.
 - [`receiving-code-review`](skills/engineering/receiving-code-review/SKILL.md): handle review feedback without blindly accepting or dismissing it.
 - [`resolving-merge-conflicts`](skills/engineering/resolving-merge-conflicts/SKILL.md): resolve active merges, rebases, cherry-picks, and reverts by tracing and preserving both sides' intent without assuming Git lifecycle authority.
+- [`release-versioning`](skills/engineering/release-versioning/SKILL.md): cut versioned releases of anything others consume, with semantic versions, tags that never move, a changelog kept with each change, and a stop before every push; references cover deprecation, recovery, branch cleanup, and deploying a live service.
 - [`source-grounded-research`](skills/engineering/source-grounded-research/SKILL.md): investigate current external questions against a question-specific source hierarchy and return cited, freshness-aware findings without requiring durable capture.
 - [`standards-and-spec-review`](skills/engineering/standards-and-spec-review/SKILL.md): review changes against project standards and the originating spec as separate axes.
 - [`code-security-review`](skills/engineering/code-security-review/SKILL.md): inspect risky diffs and trust boundaries for high-evidence security issues.

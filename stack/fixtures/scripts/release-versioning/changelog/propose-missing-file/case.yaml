@@ -1,0 +1,2 @@
+args: [propose, --changelog, no-such-file.md]
+exit: 2

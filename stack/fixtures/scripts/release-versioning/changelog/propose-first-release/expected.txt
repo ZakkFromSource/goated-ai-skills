@@ -1,0 +1,7 @@
+Latest release: none
+Unreleased entries: Added 1
+Breaking entries: 0
+Proposed bump: minor
+Proposed version: 0.1.0
+Reason: an entry adds, changes or deprecates something, and none is breaking.
+Note: no release yet; choose 1.0.0 instead when the first release declares a stable interface.

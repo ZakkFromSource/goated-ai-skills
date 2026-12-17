@@ -1,0 +1,2 @@
+Latest release: 1.4.2
+Unreleased has no entries, so there is nothing to release.
