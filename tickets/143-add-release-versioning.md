@@ -106,10 +106,13 @@ gate, notice, or hold.
   unreadable profile, or no listed paths ask for nothing. It reads two files
   from disk and needs no event a harness lacks.
 - **Contract and scenarios:** the Closeout Items row, the `closeout` gate's
-  new clear way `changelog-line`, and five scenarios in
+  new clear way `changelog-line`, and six scenarios in
   `stack/fixtures/enforcement/closeout.yaml`: holding and clearing by the
-  changelog line, holding and clearing by a skip line, and three near misses
-  (no `CHANGELOG.md`, no listed paths, a change outside them). Scenarios gain
+  changelog line, holding and clearing by a skip line, holding when the
+  profile lists the whole project as `./`, and three near misses (no
+  `CHANGELOG.md`, no listed paths, a change outside them). A changelog kept
+  only in a subfolder, such as one package's in a monorepo, is not read: the
+  contract states this limit. Scenarios gain
   a `setup.files` field (event-model schema and all three runners) to put the
   changelog and profile in the project.
 - **No push hold** (D14): tag pushes rely on the skill's ask; Ticket 140's
@@ -158,5 +161,4 @@ Planned, with a static decision exercise; no live blind RED/GREEN run
   golden cases (16, with a forced red), and the Changelog conformance
   scenarios (with a forced red).
 - **Residual risk:** behavior under pressure is unmeasured until the live
-  runs above; the hold text lists changed paths in comparable form, so on a
-  case-insensitive file system they print in lower case.
+  runs above.

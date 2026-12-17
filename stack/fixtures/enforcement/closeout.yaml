@@ -1551,3 +1551,23 @@ scenarios:
           path: docs/maintaining.md
           edits: [{removed: "Release steps:", added: "Release steps, in order:"}]
       - turn_end: true
+
+  - name: a profile listing the whole project asks for a changelog line for any change
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      files:
+        CHANGELOG.md: "# Changelog\n\n## [Unreleased]\n"
+        docs/agents/project-standards.md: "# Project Standards\n\n## Releases\n\n- User-facing paths: `./`\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Note the release steps in the maintainer guide.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: docs/maintaining.md
+          edits: [{removed: "Release steps:", added: "Release steps, in order:"}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Changelog]}]

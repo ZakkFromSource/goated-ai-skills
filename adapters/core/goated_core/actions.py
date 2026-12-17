@@ -2761,12 +2761,13 @@ def _changelog_item(changes: "_Changes", proof: _Proof) -> _Item | None:
     if listed is None:
         return None
     root, user_facing = listed
-    places = [place for path in changes.paths
-              if (place := _place_under(path, root, changes.project)) is not None]
-    if os.path.normcase(CHANGELOG_FILE) in places:
+    places = {path: place for path in changes.paths
+              if (place := _place_under(path, root, changes.project)) is not None}
+    if os.path.normcase(CHANGELOG_FILE) in places.values():
         return None
-    touched = sorted({place.replace(os.sep, "/") for place in places
-                      if any(place == folder or place.startswith(folder + os.sep)
+    touched = sorted({_as_written(path, place) for path, place in places.items()
+                      if any(folder == os.curdir or place == folder
+                             or place.startswith(folder + os.sep)
                              for folder in user_facing)})
     if not touched:
         return None
@@ -2801,10 +2802,24 @@ def _user_facing_paths(project: Project | None) -> tuple[str, list[str]] | None:
     line = USER_FACING_LINE_RE.search(text)
     if line is None:
         return None
+    # `.`, `./` or `/` lists the whole project, which normpath leaves as `os.curdir`.
     names = re.findall(r"`([^`]+)`", line[1]) or line[1].split(",")
-    listed = [os.path.normcase(os.path.normpath(name.strip().strip("/\\")))
-              for name in names if name.strip().strip("/\\. ")]
+    listed = [os.path.normcase(os.path.normpath(name.strip().strip("/\\") or os.curdir))
+              for name in names if name.strip()]
     return (root, listed) if listed else None
+
+
+def _as_written(path: str, place: str) -> str:
+    """`place`, a path below the release root in comparable form, spelled as
+    the change wrote `path`, so a hold names it in its own case; `place`
+    itself when `path` does not end with it."""
+
+    written = path.replace("\\", "/")
+    shown = place.replace(os.sep, "/")
+    tail = written[-len(shown):]
+    if len(written) >= len(shown) and os.path.normcase(tail) == os.path.normcase(shown):
+        return tail
+    return shown
 
 
 def _place_under(path: str, root: str, project: Project | None) -> str | None:
