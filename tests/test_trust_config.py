@@ -194,9 +194,13 @@ class TierResolutionTests(unittest.TestCase):
             self.resolve(self.user, harness_model="example-frontier-4.1", max_tier="balanced"),
             ("balanced", "harness-stated"))
 
-    def test_the_project_cap_does_not_override_a_declared_tier(self) -> None:
-        self.assertEqual(self.resolve(self.user, declared_tier="trusted", max_tier="guarded"),
-                         ("trusted", "declared"))
+    def test_the_project_cap_holds_over_a_declared_tier(self) -> None:
+        self.assertEqual(self.resolve(self.user, declared_tier="trusted", max_tier="balanced"),
+                         ("balanced", "declared"))
+
+    def test_a_declared_tier_under_the_project_cap_stands(self) -> None:
+        self.assertEqual(self.resolve(self.user, declared_tier="guarded", max_tier="balanced"),
+                         ("guarded", "declared"))
 
 
 class RoutingFixtureTests(unittest.TestCase):

@@ -86,16 +86,25 @@ or renamed.
     is rejected whole, so its tightening parts are dropped too.
   - When several user-config entries match a project (by path and by
     remote), the tightest value of each wins.
-  - A declared tier wins over a project's tier cap, since the user declares
-    it.
+  - Only the user's own prompt or the user-level config may declare a tier,
+    never a project file or tool output, and a declared tier is lowered to
+    the project's tier cap like a looked-up one, so a project cannot raise
+    its own trust (review fix, 2026-12-17). The project-level file's
+    location is named in the schema and the router, so a router installed
+    alone can find it.
+  - Protected branches named in the config are advisory until a follow-up
+    ticket makes the shared core's push hold read them; Ticket 140's gate
+    reads only the default branch.
 - **Word-count trims.** The router's tier text is paid for so it stays at
-  1,419 words, below its earlier 1,425 and the product-idea route's 10%
-  reduction target. Inputs merged into three bullets; the orientation and
+  1,426 words, within the product-idea route's 10% reduction target with no
+  words to spare. Inputs merged into three bullets; the orientation and
   Wayfinder soft dependencies merged into the gates line; the fallback names
-  "the rules in this file"; the Wayfinder bullet leaves its five chart
-  approvals to `wayfinder`; the evidence bullets, the specialist triggers,
-  the checkpoint signal list, the deltas, closeout and Delegation sentences,
-  and the knowledge-retrieval gate row were shortened.
+  "the rules in this file"; the Purpose drops its rerun sentence, which
+  Step 7 covers; the evidence bullets, the specialist triggers, the
+  checkpoint and consent sentences, the deltas, closeout and Delegation
+  sentences, the guardrail on missing skills, and two gate rows were
+  shortened. The Wayfinder line keeps its five chart approvals and "before
+  any map write".
 
 ## Recommended First Reads
 

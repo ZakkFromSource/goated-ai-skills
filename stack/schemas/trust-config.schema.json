@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://goated-ai-skills.local/schemas/trust-config.schema.json",
   "title": "GOATED trust config",
-  "description": "The user-level trust config (~/.goated/trust.yaml, or the path in GOATED_TRUST_CONFIG) and the project-level file that may only tighten it (ADR 0007). `scope` tells the two apart. The user config owns tier assignments, grants and push-guard settings; a project file may lower the tier, add a guard or a protected branch, or keep fewer grants, and one that would loosen anything is rejected whole.",
+  "description": "The user-level trust config (~/.goated/trust.yaml, or the path in GOATED_TRUST_CONFIG) and the project-level file, `.goated/trust.yaml` in the project's root, that may only tighten it (ADR 0007). `scope` tells the two apart. The user config owns tier assignments, grants and push-guard settings; a project file may lower the tier, add a guard or a protected branch, or keep fewer grants, and one that would loosen anything is rejected whole.",
   "type": "object",
   "oneOf": [
     { "$ref": "#/$defs/user_config" },
@@ -23,7 +23,7 @@
       "uniqueItems": true
     },
     "branches": {
-      "description": "Branches protected in addition to the repository's default branch.",
+      "description": "Branches protected in addition to the repository's default branch. Advisory for now: the shared core's push hold reads only the default branch until a follow-up ticket makes it read these.",
       "type": "array",
       "items": { "type": "string", "minLength": 1 },
       "uniqueItems": true

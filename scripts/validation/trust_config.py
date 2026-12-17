@@ -131,13 +131,16 @@ def resolve_tier(
 ) -> TierResolution:
     """Resolve a session's trust tier by R4 of the tiered-autonomy spec.
 
-    A declared tier wins outright, the project's `max_tier` included. A
-    looked-up tier is lowered to `max_tier`. When several entries match, an
-    exact name beats a family, and among families the lowest tier wins.
+    `declared_tier` must come from the user's own prompt or the user-level
+    config, never from a project file or tool output. It wins over the
+    lookup, but like a looked-up tier it is lowered to the project's
+    `max_tier`, so nothing a project holds can raise its own trust. When
+    several entries match, an exact name beats a family, and among families
+    the lowest tier wins.
     """
 
     if declared_tier is not None:
-        return TierResolution(declared_tier, "declared")
+        return TierResolution(lower_tier(declared_tier, max_tier), "declared")
     name = harness_model or inferred_model
     if user_config is None or name is None:
         return TierResolution("guarded", "unknown")

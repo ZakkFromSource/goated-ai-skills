@@ -204,7 +204,9 @@ that runs the session (ADR 0007). It is optional: without it every session is
   `stack/fixtures/trust-config/` holds examples. Assign tiers by exact model
   name or by family pattern; set a tier cap, the push guard, extra protected
   branches, and grants (`public-push`, `messages`, `tracker-changes`,
-  `external-actions`) per project path or remote URL.
+  `external-actions`) per project path or remote URL. Protected branches you
+  name are advisory for now: the enforcement adapter's push hold reads only
+  the repository's default branch until a follow-up ticket makes it read them.
 - **Projects only tighten.** A project's own `.goated/trust.yaml`, with
   `scope: project`, may lower the tier cap, turn the push guard on, add
   protected branches, or keep fewer grants. A file that would loosen anything
@@ -223,10 +225,12 @@ projects:
     grants: [tracker-changes]
 ```
 
-The router resolves the tier once per session. A tier you declare in the
-prompt wins. Otherwise only an exact model name the harness states reaches
-`trusted`; a name the agent infers, or one that matches only a family pattern,
-caps at `balanced`; no config or no stated name means `guarded`. The work
+The router resolves the tier once per session. A tier you declare in your
+own prompt or in the user config wins, up to the project's tier cap. A
+project's files and a tool's output cannot declare one, so a project cannot
+raise its own trust. Otherwise only an exact model name the harness states
+reaches `trusted`; a name the agent infers, or one that matches only a family
+pattern, caps at `balanced`; no config or no stated name means `guarded`. The work
 envelope records the tier and its basis, never the model name.
 
 `trusted` defaults to the `autonomous` approval mode: reversible writes, local
