@@ -231,6 +231,7 @@ read.
 | `scripted-edit` | justified-skip | A shell command whose [inline script](#inline-scripts) writes code; the hold asks for the change to be made with `Edit`, `MultiEdit`, or `Write` | A skip line naming `software-design-principles`, or the typed override |
 | `conflict-resolution` | justified-skip | A [conflict](../../stack/enforcement-contract.md#conflicts) opened by an `Edit` or `MultiEdit` whose `old_string` holds a marker, a Read whose numbered lines show one, a `Bash` or `PowerShell` file printer (`cat`, `Get-Content`) or `git diff` whose output shows one, or a git command's result; a finished commit, by a shell `git commit` or a commit tool, ends it | `resolving-merge-conflicts` [counts as loaded](#loads) |
 | `repeated-failure` | justified-skip | A write once a check in a `Bash` or `PowerShell` command has [failed twice](../../stack/enforcement-contract.md#repeated-failures); a call held by the adapter or another hook, refused at a permission prompt, or interrupted never ran | `diagnose` [counts as loaded](#loads) |
+| `hard-limit` | strict | At every trust tier, a `git push` in a `Bash` or `PowerShell` command that forces a shared branch or pushes to a protected branch, as the contract's [Pushes](../../stack/enforcement-contract.md#pushes) reads them. A push by an MCP tool (such as `…__push_files`) reaches the adapter as a commit tool, not a push, so this gate does not hold it | You type `push to <branch>` or `force-push to <branch>` (with or without `allow`) in your prompt, for that turn |
 | `closeout` | justified-skip | A commit, or the `Stop` hook, in a turn that changed code, a security-sensitive file, or setup | Every item below is met or skipped |
 
 The contract's [Closeout Items](../../stack/enforcement-contract.md#closeout-items)
@@ -555,7 +556,9 @@ name. So "skip line" or "skip the first two lines" is not an override. The
 name may be wrapped in backticks, as in ``skip `tdd` ``, or carry a backtick
 on one side only. A commit-message override matches the subject line,
 whitespace aside; a commit with another message, or with none inline, is
-still held, and the skill name `commit-message` is not such a phrase.
+still held, and the skill name `commit-message` is not such a phrase. A push
+phrase (`push to <branch>`, `force-push to <branch>`) is the only way past a
+`hard-limit` hold, and only for the branch it names.
 
 Claude Code also submits prompts nobody typed in this session:
 
@@ -620,7 +623,7 @@ reads and a change read after them (see the contract's Closeout Items).
 A hook call from inside a subagent carries `agent_id`. There:
 
 - the routing gates do not apply, because the parent's brief carries the route;
-- the action gates (`commit`, `pull-request`, `pr-review`, `spawn`, `design`,
+- the action gates (`hard-limit`, `commit`, `pull-request`, `pr-review`, `spawn`, `design`,
   `design-reads`, `scripted-edit`, `security`, `conflict-resolution`,
   `repeated-failure`) apply,
   `reference-reads` and `review-intake` aside, judged from

@@ -107,7 +107,8 @@ loaded nothing, so it neither counts as a load nor answers a hold. A
 skip line names the skill in the same turn, before or after the hold; a
 `strict` hold (`router-first`, `route-line`, `pipeline`, `commit`,
 `pull-request`, `spawn`) never does, because only loading the skill clears
-it. In particular:
+it. A `hard-limit` hold asks for no skill: only your typed push phrase
+clears it. In particular:
 
 - The adapter counts a load until the next compaction, so it asks for a
   skill only when no load of it counts. A hold it shows is answered by a load

@@ -86,7 +86,7 @@ class SessionState:
         "reference_reads", "brief_routed", "brief_task", "briefed", "loads", "template_reads",
         "skill_reference_reads", "spawn_templates", "open_holds", "held_gates", "friction",
         "retrospective_notice_shown", "files_read", "files_seen", "shell", "lasting_skips", "owed_reads",
-        "review_points", "carried_notices", "closeout_noted",
+        "review_points", "carried_notices", "closeout_noted", "first_pushes",
     )
 
     def __init__(self) -> None:
@@ -150,6 +150,12 @@ class SessionState:
         # turn that gave it (round 7, R4): {"labels": [...], "turn": <turn key>},
         # or {} for none. A new task ends it.
         self.closeout_noted: dict = {}
+        # The branches this session pushed first (Ticket 140, D15), each
+        # {"remote", "branch", "call"}: no remote-tracking ref recorded it when
+        # the `hard-limit` gate let call `call` push it, so the session may
+        # force it. A fact about the session: no compaction, task, or clear ends
+        # it; a later session's state starts without it, so there it is shared.
+        self.first_pushes: list[dict] = []
         # The reads each write of one turn owes, which a read gate let land
         # (round 5, R5): {"turn": <turn key>, "edits": {<call_id>: [<owed read>]}},
         # each owed read {"gate", "skill", "kind", "reference", "path"}.
@@ -250,6 +256,28 @@ class SessionState:
 
         return [(s["gate"], s["skill"], s["kind"], s["reference"]) for s in self.lasting_skips]
 
+    def record_first_pushes(self, call_id: str, branches) -> None:
+        """Keep the (remote, branch) pairs that call `call_id`, let through, pushes first."""
+
+        known = set(self.first_push_keys())
+        for remote, branch in branches:
+            if (remote, branch) not in known:
+                known.add((remote, branch))
+                self.first_pushes.append({"remote": remote, "branch": branch, "call": call_id})
+
+    def forget_failed_first_pushes(self, turns) -> None:
+        """Drop for good each first push that `turns` show failed: its branch
+        never became the session's, so whoever made its remote-tracking ref
+        since shares it."""
+
+        failed = {call.id for turn in turns for call in turn.calls if call.id and not call.ok}
+        self.first_pushes = [p for p in self.first_pushes if p["call"] not in failed]
+
+    def first_push_keys(self) -> list[tuple[str, str]]:
+        """The branches the session pushed first, as (remote, branch)."""
+
+        return [(p["remote"], p["branch"]) for p in self.first_pushes]
+
     def record_spawn_templates(self, turn: str, call_id: str, templates: list[str]) -> None:
         """Keep which brief templates a spawn the spawn gate let through
         followed, for the turn's closeout; an earlier turn's spawns are dropped."""
@@ -302,6 +330,7 @@ class SessionState:
             "review_points": self.review_points,
             "carried_notices": self.carried_notices,
             "closeout_noted": self.closeout_noted,
+            "first_pushes": self.first_pushes,
         }
 
     @classmethod
@@ -335,6 +364,9 @@ class SessionState:
                                for s in _expect(data.get("lasting_skips", []), list)]
         state.owed_reads = _valid_owed_reads(data.get("owed_reads", {}))
         state.review_points = _valid_review_points(data.get("review_points", {}))
+        state.first_pushes = [
+            {key: _expect(_expect(push, dict).get(key), str) for key in ("remote", "branch", "call")}
+            for push in _expect(data.get("first_pushes", []), list)]
         state.carried_notices = [
             {key: _expect(_expect(notice, dict).get(key), str)
              for key in ("gate", "skill", "kind", "turn")}
@@ -356,6 +388,9 @@ class SessionState:
                 "routing": _expect(overrides.get("routing", False), bool),
                 "skills": _string_list(overrides.get("skills", [])),
                 "commit_message": _expect(overrides.get("commit_message"), (str, type(None))),
+                "pushes": [{"branch": _expect(_expect(push, dict).get("branch"), str),
+                            "force": _expect(push.get("force"), bool)}
+                           for push in _expect(overrides.get("pushes", []), list)],
                 "phrases": _string_list(overrides.get("phrases", [])),
             }
         return state

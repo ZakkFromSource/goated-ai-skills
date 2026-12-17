@@ -59,7 +59,7 @@ import subprocess
 import time
 from stat import S_ISLNK, S_ISREG
 
-from . import contracts, design_reads, events, reference_reads, shell
+from . import contracts, design_reads, events, pushes, reference_reads, shell
 from .events import Call, Turn
 from .gates import (
     CHAINED_STEPS, CHANGE_READ, SKIP_LINE_RULE, STRICT, UNFINISHED_READ, Hold, ask_purpose,
@@ -657,7 +657,8 @@ def check_action(call: Call, turn: Turn, overrides: dict,
                  earlier: SinceCompaction = SinceCompaction(),
                  closeout: Closeout | None = None,
                  references: Callable[[], tuple] | None = None,
-                 task_skips: TaskSkips | None = None) -> list[Hold]:
+                 task_skips: TaskSkips | None = None,
+                 first_pushes: pushes.FirstPushes | None = None) -> list[Hold]:
     """Return every action hold this call meets, in the order the gates fire,
     one per gate; the call's own entry is not yet proof.
 
@@ -687,6 +688,10 @@ def check_action(call: Call, turn: Turn, overrides: dict,
     `reference-reads` gates read and add to (`TaskSkips`), and where a write
     those gates let land (`_may_land`) records what it owes; without it,
     every skip line lasts its turn and no write lands owing reads.
+    `first_pushes` are the branches the session pushed first, which the
+    `hard-limit` gate reads and adds to (`pushes.check`); git reads the
+    checkout's refs in `cwd`. Without it, as for a subagent, a force-push to
+    any tracked branch holds.
     """
 
     proof = _Proof(turn, overrides, namespaces, earlier=earlier, task_skips=task_skips)
@@ -707,6 +712,11 @@ def check_action(call: Call, turn: Turn, overrides: dict,
     holds = _Holds()
     if call.kind == events.SHELL_COMMAND:
         command = shell.analyze(call.command, call.shell)
+        # A hard limit comes first: nothing the agent does clears it.
+        holds.add(lambda: pushes.check(
+            command.pushes, lambda args: _git(
+                args, cwd, time.monotonic() + SIZE_TIMEOUT_SECONDS) if cwd else None,
+            proof.overrides, first_pushes))
         if command.writes:
             holds.add(lambda: _conflict_hold(command.write_targets, call, proof))
         if command.commit:

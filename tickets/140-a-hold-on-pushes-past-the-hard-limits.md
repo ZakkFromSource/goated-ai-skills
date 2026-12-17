@@ -60,6 +60,27 @@ branch, a force-push to a branch the session created, and a dry run.
 - The conformance scenarios, the unit tests, and the repo checks in
   `AGENTS.md`.
 
+## Hook Support
+
+Decision: a gate, `hard-limit`, strict, in the shared core
+(`adapters/core/goated_core/pushes.py`), written over the event model: it
+reads a `shell_command`'s `git push` and the checkout's local refs, and
+names no harness, tool or file layout. It needs no new event-model field and
+no tier. No skill is added, renamed or retriggered, and no route, ticket
+order or script step changes, so there is no notice, closeout item, registry
+reference signal or usage-log entry beyond the hold itself, which the usage
+log records as it does every hold. A harness that sends pushes as calls
+other than shell commands gives the core no push to judge, so its adapter
+fails open there and documents it, as the contract's What An Adapter May
+Leave Out says; the Claude Code adapter's README notes that a push by an MCP
+tool reaches it as a commit tool. The skill-usage mod names the new hold
+(`meaning.ts`) and its adapter text fixture carries it.
+
+Protected branches are the remote's default branch only. No source names
+others yet: Ticket 139's trust-config schema has no protected-branch field,
+and the core reads no file and takes no event-model field for one. Adding
+named branches is a follow-up once a source exists.
+
 ## Blocked By
 
 - `tickets/138-trust-tiers-in-the-shared-policy.md`.

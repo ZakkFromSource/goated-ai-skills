@@ -32,6 +32,17 @@ NEGATION_RE = re.compile(
 COMMIT_MESSAGE_RE = re.compile(
     r"\bcommit\b(?!-)[^\n]{0,40}?\bmessage\b(?:[ \t]+(?:is|of))?[ \t]*[:=]?[ \t]*", re.IGNORECASE
 )
+# "push to <branch>", "allow push to <branch>", and the force-push forms
+# (spec R6, D16), and "push main", which drops the "to" for the default
+# branch alone, so "push the branch" names no branch "the". The branch may be
+# backticked or quoted; a full stop or comma after it ends the name, as git
+# forbids a name ending in one. The force form is tried at the same place
+# first, so "force-push to x" is never also read as "push to x".
+PUSH_RE = re.compile(
+    r"\b(?:allow\s+)?(?P<force>force[- ]?)?push\s+(?:to\s+[`\"']?"
+    r"(?P<branch>[A-Za-z0-9][\w./-]*?)|[`\"']?(?P<main>main))[`\"']?(?=[.,;:!?)]*(?:\s|$))",
+    re.IGNORECASE,
+)
 FENCED_RE = re.compile(r"\n?[ \t]*```[^\n]*\n(.*?)\n[ \t]*```", re.DOTALL)
 QUOTED_RES = (
     re.compile(r'"([^"\n]+)"'),
@@ -65,7 +76,9 @@ def parse_overrides(prompt: str, known_skills: frozenset[str] = GOATED_SKILLS) -
 
     The result has `routing` (stand down router-first, route-line, and pipeline
     holds), `skills` (skills whose holds stand down), `commit_message` (the
-    commit message the user supplied, or None), and `phrases` (the matched
+    commit message the user supplied, or None), `pushes` (each branch a
+    phrase allows a push to, `{"branch", "force"}`, the force form also
+    allowing a force-push; `pushes.check`), and `phrases` (the matched
     text, for the record). `skip <name>` counts only when `<name>` is in
     `known_skills`, so "skip line" or "skip the first two lines" is not an
     override. Negated phrases are ignored.
@@ -89,10 +102,20 @@ def parse_overrides(prompt: str, known_skills: frozenset[str] = GOATED_SKILLS) -
     if message is not None:
         # The phrase names the override; the message text stays out of the record.
         phrases.append("commit message")
+    pushes = []
+    for match in PUSH_RE.finditer(text):
+        if _negated(text, match.start()):
+            continue
+        push = {"branch": match.group("branch") or match.group("main"),
+                "force": bool(match.group("force"))}
+        if push not in pushes:
+            pushes.append(push)
+            phrases.append(match.group(0).replace("`", ""))
     return {
         "routing": bool(routing),
         "skills": skills,
         "commit_message": message,
+        "pushes": pushes,
         "phrases": phrases,
     }
 

@@ -50,6 +50,7 @@ export const HOOK: Record<string, string> = {
   closeout: 'closeout hold',
   // Kept apart from the earlier hooks' `diagnose` key below, so their counts stay their own.
   'repeated-failure': 'repeated-failure hold',
+  'hard-limit': 'hard-limit hold',
   'router-rule': 'GOATED router rule',
   'route-hold': 'route check',
   'design-hold': 'design check',

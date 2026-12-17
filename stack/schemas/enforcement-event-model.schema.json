@@ -521,6 +521,11 @@
               "description": "With branch_changed_lines: the URL of that checkout's remote `origin`, which is never fetched.",
               "type": "string",
               "minLength": 1
+            },
+            "remote_branches": {
+              "description": "With branch_changed_lines: the remote-tracking branches `origin/<name>` the checkout records at its base's commit, as a fetch does; with `main`, the base, among them, `origin/HEAD` points at it, as a clone records the remote's default branch. Nothing is fetched.",
+              "type": "array",
+              "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$"}
             }
           }
         },
@@ -582,6 +587,13 @@
           "additionalProperties": false,
           "required": ["branch_grows"],
           "properties": {"branch_grows": {"type": "integer", "minimum": 1}}
+        },
+        {
+          "description": "The runner, not the agent, records the remote-tracking branch `origin/<name>` at the checkout's HEAD, as a push or fetch does, so a branch the session pushed first is tracked from then on. Nothing is judged, no remote is reached, and no adapter sees it as an event.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["remote_branch"],
+          "properties": {"remote_branch": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$"}}
         },
         {
           "type": "object",

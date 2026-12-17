@@ -216,6 +216,11 @@ def _adapter_texts() -> dict[str, str]:
             failing.call("Edit", {"file_path": "src/export.py", "old_string": "a", "new_string": "b"})
         )
 
+        # A push to the default branch is a hard limit at every tier (Ticket 140).
+        pushing = routed("hard-limit")
+        git_branch_with_change(pushing.project, 1, remote_head=True)
+        texts["hardLimit"] = reason(pushing.call("Bash", {"command": "git push origin main"}))
+
         # One write that meets three gates: one message carries the three holds (Ticket 095).
         # It is a short shell write, since the read gates let a file edit land (Ticket 118):
         # a settings file selects a design reference, and a spec a registry one.
@@ -391,6 +396,7 @@ class SkillUsageModFixtureTests(unittest.TestCase):
             "security": "security | justified-skip",
             "shellWrite": "security | justified-skip",
             "repeatedFailure": "repeated-failure | justified-skip",
+            "hardLimit": "hard-limit | strict",
             "scriptedEdit": "scripted-edit | justified-skip",
             "closeout": "closeout | justified-skip",
             "closeoutUnfinished": "closeout | justified-skip",
@@ -485,7 +491,9 @@ class SkillUsageModFixtureTests(unittest.TestCase):
         # Round 6, R11: the action first, conditions and caveats after. A hold line, a closeout
         # item's `- <Label>:`, the closeout's opening line, and a short form's
         # `Still unmet: <what>.` are labels the contract fixes, so the action follows them.
-        imperatives = {"Load", "Read", "Write", "Run", "Fix", "Add", "Name", "Make", "Put", "End"}
+        # "Ask": only a person clears a hard limit (Ticket 140).
+        imperatives = {"Load", "Read", "Write", "Run", "Fix", "Add", "Name", "Make", "Put", "End",
+                       "Ask"}
         for key, text in _adapter_texts().items():
             if not text.startswith("goated-hold: "):
                 continue

@@ -253,7 +253,7 @@ class RunnerCommandTests(unittest.TestCase):
         done = self.run_command(str(EXAMPLE_TRANSLATOR), "--file", "nonexistent")
         self.assertEqual(done.returncode, 2)
         self.assertIn("no scenario file 'nonexistent'", done.stderr)
-        self.assertIn("closeout, handing-on, routing, writes", done.stderr)
+        self.assertIn("closeout, handing-on, pushes, routing, writes", done.stderr)
 
     def test_the_command_takes_a_scenario_file_with_its_suffix(self) -> None:
         # The near miss: `routing.yaml` names the same file as `routing`.

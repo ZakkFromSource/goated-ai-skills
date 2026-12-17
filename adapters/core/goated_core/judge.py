@@ -22,7 +22,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
-from . import actions, events, friction, gates, reference_reads
+from . import actions, events, friction, gates, pushes, reference_reads
 from . import usage_log as usage_log_module
 from .events import Call, Result, Turn
 from .overrides import GOATED_SKILLS, parse_overrides
@@ -227,6 +227,8 @@ def judge_call(settings: Settings, situation: Situation, call: Call,
     earlier = _since_compaction(state)
     task_skips = actions.TaskSkips(state.lasting_skip_keys(), state.carried_notice_keys())
     points = actions.ReviewPoints(state.review_point_lines())
+    state.forget_failed_first_pushes(turns)
+    first_pushes = pushes.FirstPushes(state.first_push_keys())
     registry_warnings: list[str] = []
     routing = gates.check_routing(
         state, call, current, overrides,
@@ -245,9 +247,13 @@ def judge_call(settings: Settings, situation: Situation, call: Call,
                                   _owed_reads(state, current.key), points),
         references=lambda: _registry_references(settings, registry_warnings),
         task_skips=task_skips,
+        first_pushes=first_pushes,
     )
     state.record_lasting_skips(current.key, task_skips.cleared)
     state.record_review_points(current.key, points.met)
+    if not holds and call.id:
+        # A held push never ran, so it made no branch the session's.
+        state.record_first_pushes(call.id, first_pushes.new)
     if not holds:
         # A lasting skip's notice is given once per task for its gate, skill and kind.
         state.record_carried_notices(current.key, task_skips.carried)
