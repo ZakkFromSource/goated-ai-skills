@@ -268,7 +268,7 @@ file (see [Holds](#holds)).
 | `scripted-edit` | justified-skip | A shell command whose inline script writes a code file inside the project, or a file it names only at run time. It follows `security` and `review-intake` for the same file | A skip line naming `software-design-principles`; loading the skill does not clear it | `skip-line`, `override` | `software-design-principles`: change code with the file edit tools |
 | `conflict-resolution` | justified-skip | A write while a merge conflict is open in the turn: an edit whose removed text has a conflict marker at a line start, a write to a file a read, a file printer, or `git diff` showed with one, or any write after a merge, rebase, cherry-pick, revert, or pull reported a conflict, until it finishes or is aborted | `resolving-merge-conflicts` counts as loaded | `proof`, `skip-line`, `override` | `resolving-merge-conflicts` |
 | `repeated-failure` | justified-skip | A write once the same check has failed twice in a row in the turn. A run that only fails to load a missing module, the first run after a test file was written, a run with fewer failures than the one before, and a call that never ran (held, refused, or interrupted) neither add nor reset | `diagnose` counts as loaded | `proof`, `skip-line`, `override` | `diagnose` ("a check that keeps failing"); the hold names its premise step: fixes resting on one assumption test that premise before another fix (Ticket 128) |
-| `closeout` | justified-skip | A commit, judged beside the `commit` gate, or the turn's end, in a turn that changed code or a security-sensitive file or setup, or landed a write owing reads, while a [closeout item](#closeout-items) is unmet | Every item is met or skipped | `proof`, `skip-line`, `override` | The shared policy's closeout and the skills each item names |
+| `closeout` | justified-skip | A commit, judged beside the `commit` gate, or the turn's end, in a turn that changed code or a security-sensitive file or setup, changed a path the project lists as user-facing, or landed a write owing reads, while a [closeout item](#closeout-items) is unmet | Every item is met or skipped | `proof`, `changelog-line`, `skip-line`, `override` | The shared policy's closeout and the skills each item names |
 
 ## Closeout Items
 
@@ -289,6 +289,7 @@ that change is already proved.
 | `Verification` | The turn changed code or a security-sensitive file, and the route is `full`, a spawned agent changed code, a security-sensitive file changed, or the branch's work is large | `verification-before-completion` counts as loaded. When only the branch's size asks for it: the skill loads in the turn, or the task's [verification point](#review-points) holds while the branch has grown by fewer than 50 lines since it | `verification-before-completion` |
 | `Security` | `code-security-review` counts as loaded and a security-sensitive file changed | A change read after the last sensitive change | `code-security-review` |
 | `Setup` | The turn installed or added a named package or tool, or wrote an env or settings file inside the project | `setup-scribe` counts as loaded, before or after the change | `setup-scribe` |
+| `Changelog` | The project keeps `CHANGELOG.md` at its root, the first project root that holds one, and its standards profile, `docs/agents/project-standards.md` beside it, has a line `User-facing paths:` listing folders or files below that root, backticked or comma-separated; and the turn, a subagent's changes included, changed a file under one of them (agent-skills spec R7). A project without the changelog, without the line, or with a change only outside the listed paths is never asked | `CHANGELOG.md` changed in the turn, before or after the change. Loading `release-versioning` does not meet it: the Unreleased line does | `release-versioning` |
 
 A session that cannot check yet because it waits on another session's
 result, on the user, or on a check running in the background meets Proof
@@ -302,7 +303,8 @@ A commit that ends a merge conflict, one made while a git conflict is open
 in the turn or after an edit in the turn resolved one, as
 [Conflicts](#conflicts) defines it, in a session where `resolving-merge-conflicts`
 counts as loaded (a person's skip of it does not count), is not asked for
-Docs, Design, Security, Review, or Verification. It still needs its change
+Docs, Design, Security, Review, Verification, or Changelog, whose lines the
+merged sides already carry. It still needs its change
 read and the items about what the resolution itself did: Reads, Proof,
 Unfinished, and Setup (the maintainer's choice X2, 2026-11-19). The same
 commit without the load gets the full closeout, and so does the next
@@ -878,7 +880,7 @@ all of these hold:
 So removing a marker example from a doc, or one marker line from code,
 ends no conflict, and neither do markers a read or a printer only showed.
 Such a commit, with `resolving-merge-conflicts` loaded, is not asked for the Docs, Design,
-Security, Review, or Verification items; it still needs its change read and
+Security, Review, Verification, or Changelog items; it still needs its change read and
 Reads, Proof, Unfinished, and Setup (see [Closeout Items](#closeout-items)); `git merge --continue` ends the conflict
 but is not a commit, so it meets no closeout.
 

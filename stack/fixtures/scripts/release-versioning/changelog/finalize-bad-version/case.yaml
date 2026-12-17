@@ -1,0 +1,2 @@
+args: [finalize, --version, v2, --date, "2026-12-01"]
+exit: 2

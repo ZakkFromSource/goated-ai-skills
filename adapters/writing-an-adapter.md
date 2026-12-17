@@ -313,7 +313,10 @@ agent configuration folder, so pick one under `home`. The call's `result` is
 call: `compaction()` only compacts, since a scenario that restarts the
 session after a compaction has a `session_start` step of its own. A
 `branch_grows` step needs no method: the runner itself adds that many lines
-to the project's checkout, as a new untracked code file. The
+to the project's checkout, as a new untracked code file. Nor does a
+scenario's `setup.files`: the runner writes those files into `project`
+before the first step, such as the changelog and standards profile the
+Changelog closeout item reads. The
 docstring of [`scripts/run_conformance.py`](../scripts/run_conformance.py)
 defines each part.
 

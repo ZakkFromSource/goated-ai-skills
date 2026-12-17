@@ -1,0 +1,6 @@
+Latest release: 1.4.2
+Unreleased entries: Fixed 1, Security 1
+Breaking entries: 0
+Proposed bump: patch
+Proposed version: 1.4.3
+Reason: every entry is under Fixed or Security.

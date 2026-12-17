@@ -247,6 +247,7 @@ table is the authority for each item; this one adds Claude Code's detail.
 | Verification | As the contract states | `verification-before-completion` counts as loaded; when only branch size asks, its load in the turn or its [verification point](../../stack/enforcement-contract.md#review-points) under the same 50-line rule | `verification-before-completion`, the Proof item's skip line, so one line answers both |
 | Security | As the contract states | A [change read](#change-reads) | `code-security-review` |
 | Setup | A [package install or setup file](../../stack/enforcement-contract.md#package-installs-and-setup-files), such as a `settings*.json` under `.claude/` | `setup-scribe` counts as loaded | `setup-scribe` |
+| Changelog | The project keeps `CHANGELOG.md`, its standards profile lists user-facing paths, and the turn changed a file under one, as the contract states | `CHANGELOG.md` changed in the turn by an edit tool or a shell write | `release-versioning` |
 
 A subagent's installs and writes count toward the parent's closeout; that
 subagent's own `setup-scribe` load or skip line meets them, as the parent's

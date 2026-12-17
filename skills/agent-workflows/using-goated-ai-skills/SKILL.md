@@ -84,6 +84,7 @@ skill map, approval, evidence, checkpoint, and route-line rules in this file.
 | Standards/spec review | Diff size, risk, acceptance, scope, or convention uncertainty warrants specialist review | `standards-and-spec-review` |
 | Security review | A trust boundary changes or auth, permissions, secrets, private data, persistence policy, execution, dependency, deployment, or another sensitive surface is affected | `code-security-review` |
 | Documentation sync | Durable behavior, interfaces, configuration, architecture, or operator expectations may drift | `doc-sync` |
+| Release versioning | A release of something others consume is cut, numbered, or tagged; a change to a path the project lists as user-facing needs its changelog line; or users' names are deprecated, pushed work undone, or merged branches cleaned up | `release-versioning` |
 | Full verification | Work is complex, high-risk, delegated, multi-surface, or explicitly audited | `verification-before-completion` |
 | Handoff | Work is resumable, interrupted, cross-session delegated, or unfinished | `handoff` |
 

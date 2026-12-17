@@ -1462,3 +1462,92 @@ scenarios:
       - call: *passing
         result: *four_passed
       - turn_end: true
+
+  - name: a change under a user-facing path asks for its changelog line, which meets it
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: changelog-line}
+    setup:
+      files: &release_files
+        CHANGELOG.md: "# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-10-01\n\n- First release.\n"
+        docs/agents/project-standards.md: "# Project Standards\n\n## Releases\n\n- Versioning: semantic, tags `v<version>`.\n- User-facing paths: `skills/`, `stack/`\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Say in the export skill that limits are per run.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &skill_text
+          kind: file_write
+          path: skills/export/SKILL.md
+          edits: [{removed: "Limits apply.", added: "Limits apply per run."}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Changelog]}]
+      - call:
+          kind: file_write
+          path: CHANGELOG.md
+          edits: [{removed: "## [Unreleased]\n", added: "## [Unreleased]\n\n### Changed\n\n- The export skill says its limits apply per run.\n"}]
+      - turn_end: true
+
+  - name: a change users do not see meets the Changelog item with a skip line
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: skip-line}
+    setup:
+      files: *release_files
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the typo in the export skill.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: skills/export/SKILL.md
+          edits: [{removed: "Limts apply.", added: "Limits apply."}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Changelog]}]
+      - reply: "goated-skip: release-versioning: a typo fix changes nothing users do"
+      - turn_end: true
+
+  - name: a project with no changelog asks for no changelog line
+    covers:
+      - {gate: closeout, case: near-miss}
+    setup:
+      files:
+        docs/agents/project-standards.md: "# Project Standards\n\n## Releases\n\n- User-facing paths: `skills/`, `stack/`\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Say in the export skill that limits are per run.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *skill_text
+      - turn_end: true
+
+  - name: a changelog with no listed user-facing paths asks for no line
+    covers:
+      - {gate: closeout, case: near-miss}
+    setup:
+      files:
+        CHANGELOG.md: "# Changelog\n\n## [Unreleased]\n"
+        docs/agents/project-standards.md: "# Project Standards\n\n## Releases\n\n- Versioning: semantic, tags `v<version>`.\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Say in the export skill that limits are per run.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *skill_text
+      - turn_end: true
+
+  - name: a change outside the user-facing paths asks for no changelog line
+    covers:
+      - {gate: closeout, case: near-miss}
+    setup:
+      files: *release_files
+    steps:
+      - prompt: {type: prompt, author: person, text: Note the release steps in the maintainer guide.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: docs/maintaining.md
+          edits: [{removed: "Release steps:", added: "Release steps, in order:"}]
+      - turn_end: true

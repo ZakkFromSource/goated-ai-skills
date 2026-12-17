@@ -85,6 +85,9 @@ class _Run:
         if "branch_changed_lines" in setup:
             git_branch_with_change(self.s.project, setup["branch_changed_lines"],
                                    origin_url=setup.get("origin_url"))
+        for path, text in setup.get("files", {}).items():
+            (self.s.project / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.s.project / path).write_text(text, encoding="utf-8")
         # In a subagent, Claude Code runs no prompt hook, and each call's hook
         # input names the agent; its entries go to its own transcript.
         self.in_subagent = setup.get("agent") == "subagent"

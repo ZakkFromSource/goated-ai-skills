@@ -1,0 +1,4 @@
+Dry run: CHANGELOG.md is unchanged. Rerun with --write to apply.
+Would add: ## [2.0.0] - 2026-12-01
+Would move 3 entries out of Unreleased.
+Would update links: [Unreleased], [2.0.0]

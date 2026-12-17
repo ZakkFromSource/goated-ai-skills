@@ -85,6 +85,9 @@ class _Run:
             from claude_code_adapter_support import git_branch_with_change
             git_branch_with_change(self.project, setup["branch_changed_lines"],
                                    origin_url=setup.get("origin_url"))
+        for path, text in setup.get("files", {}).items():
+            (self.project / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.project / path).write_text(text, encoding="utf-8")
         self.installed = list(setup.get("installed_skills", []))
         self.agent = ({"role": "subagent", "id": SUBAGENT_ID}
                       if setup.get("agent") == "subagent" else {"role": "main"})

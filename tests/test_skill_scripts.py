@@ -65,8 +65,9 @@ class CurrentRegistryTests(unittest.TestCase):
         self.assertEqual(
             {name for name, kind in kinds.items() if kind is None}, set()
         )
-        self.assertEqual(kinds["documentation-cleanup"], "hybrid")
-        others = {kind for name, kind in kinds.items() if name != "documentation-cleanup"}
+        hybrids = {"documentation-cleanup", "release-versioning"}
+        self.assertEqual({name for name in hybrids if kinds[name] == "hybrid"}, hybrids)
+        others = {kind for name, kind in kinds.items() if name not in hybrids}
         self.assertEqual(others, {"judgment"})
 
     def test_documentation_cleanup_lists_its_script(self) -> None:

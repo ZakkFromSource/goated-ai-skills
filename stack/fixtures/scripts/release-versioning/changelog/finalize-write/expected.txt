@@ -1,0 +1,4 @@
+Updated CHANGELOG.md.
+Added: ## [2.0.0] - 2026-12-01
+Moved 3 entries out of Unreleased.
+Updated links: [Unreleased], [2.0.0]

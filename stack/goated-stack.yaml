@@ -446,6 +446,35 @@ skills:
     accepts_signals: [scope-changed, evidence-stale, security-impact, refinement-debt]
     emits_signals: [scope-changed, security-impact, refinement-debt]
 
+  - name: release-versioning
+    path: skills/engineering/release-versioning/SKILL.md
+    category: engineering
+    kind: hybrid
+    aliases: []
+    workflow_role: release-management
+    domains: [software, documentation]
+    profile_eligibility: [lightweight, standard, full]
+    accepts_signals: [scope-changed, evidence-stale, documentation-impact]
+    emits_signals: [documentation-impact, scope-changed]
+    references:
+      - file: deprecation.md
+        advisory: Whether a change retires or renames something users call is a judgment no tool call shows.
+      - file: recovery.md
+        advisory: Whether work was already pushed, and so must be reverted, is state no write shows.
+      - file: branch-cleanup.md
+        advisory: A verified merge is a judgment over checks and review, not one tool call.
+      - file: deploying-a-live-service.md
+        advisory: Whether a project deploys a running service is a project fact no tool call shows.
+    scripts:
+      - path: scripts/changelog.py
+        tier: goated
+        writes: true
+        golden: stack/fixtures/scripts/release-versioning/changelog
+      - path: scripts/check_versions.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/release-versioning/check-versions
+
   - name: resolving-merge-conflicts
     path: skills/engineering/resolving-merge-conflicts/SKILL.md
     category: engineering

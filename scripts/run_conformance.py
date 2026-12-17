@@ -217,6 +217,9 @@ class _Run:
         setup = scenario.get("setup", {})
         if "branch_changed_lines" in setup:
             _git_branch_with_change(project, setup["branch_changed_lines"], setup.get("origin_url"))
+        for path, text in setup.get("files", {}).items():
+            (project / path).parent.mkdir(parents=True, exist_ok=True)
+            (project / path).write_text(text, encoding="utf-8")
         self.project = project
         self.steps = scenario["steps"]
         self.failures: list[str] = []

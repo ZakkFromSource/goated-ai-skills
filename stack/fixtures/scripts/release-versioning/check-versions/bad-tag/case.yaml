@@ -1,0 +1,2 @@
+args: [--tag, release-2, package.json]
+exit: 2

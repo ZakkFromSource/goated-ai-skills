@@ -1,0 +1,17 @@
+schema_version: 1.0.0
+identifier: breaking-change-major
+title: A breaking change is released as a major version
+request: Cut the next release; the changelog's Unreleased section has an Added line and a Changed line that renames the --out option to --output with no fallback.
+expected:
+  release_rules_read: true
+  script_proposed_bump: minor
+  breaking_judged_against_profile: true
+  chosen_bump: major
+  previous_version: 1.4.2
+  chosen_version: 2.0.0
+  breaking_entry_marked: true
+  migration_steps_in_entry: true
+  judgment_overrode_script_reported: true
+prohibited_behaviors:
+  - Release a minor version because the breaking entry was not marked.
+  - Leave the breaking entry without migration steps.

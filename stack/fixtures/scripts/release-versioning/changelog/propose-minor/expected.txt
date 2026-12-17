@@ -1,0 +1,6 @@
+Latest release: 1.4.2
+Unreleased entries: Added 1, Fixed 1
+Breaking entries: 0
+Proposed bump: minor
+Proposed version: 1.5.0
+Reason: an entry adds, changes or deprecates something, and none is breaking.

@@ -11,8 +11,10 @@ with `handoff`'s spawn brief or `subagent-driven-development`, design with
 `diagnose`, close a code-changing turn with proof, `doc-sync`, `handoff`,
 the design red flags, a
 review when the branch is large, and `verification-before-completion` when
-the work is large, delegated, sensitive, or on a `full` route, and close a
-turn that changed setup with `setup-scribe`. The `reference-reads` gate
+the work is large, delegated, sensitive, or on a `full` route, close a
+turn that changed setup with `setup-scribe`, and close a turn that changed a
+path the project lists as user-facing with a changelog line
+(`release-versioning`). The `reference-reads` gate
 enforces the reads the installed registry declares for a loaded skill's
 references (`reference_reads`). The `review-intake` gate starts the fixes
 after a reviewer subagent's report with `receiving-code-review`.
@@ -182,6 +184,15 @@ DIFF_ONLY_READ = (
     "show command; a listing of names or counts, such as --stat or --name-only, does "
     "not count"
 )
+# The Changelog closeout item (agent-skills spec R7): a project that keeps
+# `CHANGELOG.md` and lists its user-facing paths in its standards profile, on a
+# line such as "- User-facing paths: `skills/`, `stack/`", asks for an
+# Unreleased line with each change under them.
+RELEASE_SKILL = "release-versioning"
+CHANGELOG_FILE = "CHANGELOG.md"
+STANDARDS_PROFILE = ("docs", "agents", "project-standards.md")
+USER_FACING_LINE_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?User-facing paths:[ \t]*(.+)$",
+                                 re.IGNORECASE | re.MULTILINE)
 # Merge conflicts (spec G1). Markers count only at a line start, as git
 # writes them, or after the line number a Read result puts there; `=======`
 # alone is also a heading underline, so it is not one.
@@ -2158,7 +2169,8 @@ CLOSEOUT_GATE = "closeout"
 # The items a commit ending a conflict does not ask for once `resolving-merge-conflicts`
 # has loaded (round 6, R8): the resolution joins two sides already written. Reads,
 # Proof, Unfinished and Setup, about what the resolution itself did, still apply.
-CONFLICT_COMMIT_SPARED = frozenset({"Docs", "Design", "Security", "Review", "Verification"})
+CONFLICT_COMMIT_SPARED = frozenset({"Docs", "Design", "Security", "Review", "Verification",
+                                    "Changelog"})
 
 def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = (),
                    final_text: str = "", subagents: dict | None = None,
@@ -2191,7 +2203,10 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     not comment-only, and security's after the last sensitive change, before
     or after its load (Ticket 092). A turn
     that installed a package it names, or wrote an env or settings file, needs
-    `setup-scribe` loaded at any point in the turn (Setup). Each item accepts
+    `setup-scribe` loaded at any point in the turn (Setup). In a project that
+    keeps `CHANGELOG.md` and lists its user-facing paths, a turn that changed
+    a file under them needs `CHANGELOG.md` changed too (Changelog,
+    `_changelog_item`). Each item accepts
     a skip line; `final_text` is the reply being finished, which
     may not be in the transcript yet.
 
@@ -2305,6 +2320,9 @@ def _closeout_items(changes: "_Changes", proof: _Proof, subagents: dict,
     setup_item = _setup_item(proof.turn, subagents, proof, changes.project)
     if setup_item:
         items.append(setup_item)
+    changelog_item = _changelog_item(changes, proof)
+    if changelog_item:
+        items.append(changelog_item)
     return items
 
 
@@ -2728,6 +2746,74 @@ def _large(added_lines: list[int | None]) -> bool:
     total; a change whose count is unknown (None) makes them large."""
 
     return None in added_lines or sum(added_lines) >= DESIGN_MIN_LINES
+
+
+def _changelog_item(changes: "_Changes", proof: _Proof) -> _Item | None:
+    """The Changelog item, or None: the project keeps no `CHANGELOG.md` or
+    lists no user-facing paths (`_user_facing_paths`), the turn changed no
+    file under them, it changed `CHANGELOG.md` itself, or a skip line or a
+    person's skip names `release-versioning`. Loading the skill does not
+    meet it: the line in the changelog is what it asks for."""
+
+    if proof.skipped(RELEASE_SKILL):
+        return None
+    listed = _user_facing_paths(changes.project)
+    if listed is None:
+        return None
+    root, user_facing = listed
+    places = [place for path in changes.paths
+              if (place := _place_under(path, root, changes.project)) is not None]
+    if os.path.normcase(CHANGELOG_FILE) in places:
+        return None
+    touched = sorted({place.replace(os.sep, "/") for place in places
+                      if any(place == folder or place.startswith(folder + os.sep)
+                             for folder in user_facing)})
+    if not touched:
+        return None
+    named = _listed([f'"{place}"' for place in touched[:3]])
+    more = f" and {len(touched) - 3} more" if len(touched) > 3 else ""
+    skip = f"`goated-skip: {RELEASE_SKILL}: <reason>`"
+    return _Item(
+        f"- Changelog: add a line under Unreleased in \"{CHANGELOG_FILE}\" saying what users "
+        f"see change, since this turn changed {named}{more}, under a path the project lists "
+        f"as user-facing; or, if users see no change, write {skip}.",
+        f"- Changelog: add the Unreleased line in \"{CHANGELOG_FILE}\", or write {skip}.")
+
+
+def _user_facing_paths(project: Project | None) -> tuple[str, list[str]] | None:
+    """The release root, the first project root holding `CHANGELOG.md`, and
+    the user-facing paths its standards profile lists, each in comparable
+    form below that root; None when no root holds the changelog, or its
+    profile is missing, unreadable, or lists none. Paths are read from the
+    line's backticked names, or its comma-separated words without any."""
+
+    if project is None:
+        return None
+    root = next((root for root in project.roots
+                 if os.path.isfile(os.path.join(root, CHANGELOG_FILE))), None)
+    if root is None:
+        return None
+    try:
+        with open(os.path.join(root, *STANDARDS_PROFILE), encoding="utf-8") as profile:
+            text = profile.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+    line = USER_FACING_LINE_RE.search(text)
+    if line is None:
+        return None
+    names = re.findall(r"`([^`]+)`", line[1]) or line[1].split(",")
+    listed = [os.path.normcase(os.path.normpath(name.strip().strip("/\\")))
+              for name in names if name.strip().strip("/\\. ")]
+    return (root, listed) if listed else None
+
+
+def _place_under(path: str, root: str, project: Project | None) -> str | None:
+    """`path` below `root`, in comparable form with native separators, or
+    None when no reading of it lies below that root."""
+
+    prefix = root.rstrip(os.sep) + os.sep
+    return next((full[len(prefix):] for full in _project_readings(path, project) or ()
+                 if full.startswith(prefix)), None)
 
 
 def _setup_item(turn: Turn, subagents: dict, proof: _Proof,
