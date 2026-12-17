@@ -53,19 +53,43 @@ The router's own text changes in Ticket 139, not here.
 
 ## Acceptance Criteria
 
-- [ ] The ADR exists, is indexed, records the five decisions, and limits
+- [x] The ADR exists, is indexed, records the five decisions, and limits
       the superseding to the tier and its basis.
-- [ ] `stack/AGENTS.md` defines the three tiers, the `autonomous` mode, the
+- [x] `stack/AGENTS.md` defines the three tiers, the `autonomous` mode, the
       push guard, grants, the hard limits and the harness-first rule, and
       carries the candor line.
-- [ ] `CONTEXT.md` defines the four terms.
-- [ ] The maintainer has accepted the ADR.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [x] `CONTEXT.md` defines the four terms.
+- [x] The maintainer has accepted the ADR.
+- [x] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
 
 - The repo checks in `AGENTS.md`, including the context comparison.
 - The maintainer's acceptance of the ADR, noted in the closeout.
+
+## Closeout
+
+- The maintainer accepted ADR 0007 on 2026-12-17.
+- The shared policy grew from 1,200 to 1,402 words, above its 800-1,200
+  report-only target. The maintainer accepted the overage, and the two tests
+  that pin the count and the validator's report line now expect 1,402.
+- The hard limits now sit in the existing approval paragraph. After review,
+  it again covers external publication in every mode (only an `autonomous`
+  project grant can stand in for it) and pushes to or rewrites of protected
+  branches. It also states the fallback tiers, and says that a grant never
+  covers a hard limit.
+- Until Ticket 139 lands, the router's guardrail still says to keep model
+  data out of the envelope; ADR 0007 supersedes it for the tier and its basis.
+
+## Hook Support
+
+Decision: none in this ticket. It adds, renames or retriggers no skill and
+changes no route, ticket order or script step; it adds policy text, an ADR
+and glossary terms. The tiers and grants are advisory in version 1, and the
+one enforced part, the hold on force-pushes to shared branches and pushes to
+protected branches, is a strict shared-core gate that Ticket 140 adds with
+its contract text and conformance scenarios. The router's tier resolution
+and any registry signal for it belong to Ticket 139.
 
 ## Blocked By
 

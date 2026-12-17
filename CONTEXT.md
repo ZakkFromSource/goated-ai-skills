@@ -53,6 +53,21 @@ maintainer-accepted integrated stack.
   checklist.
 - **Onboarding evidence bundle** - one set of provenance- and freshness-aware
   evidence entries reused across every selected onboarding artifact.
+- **Trust tier** - the ceiling a session's model sets on how much the agent
+  may do without asking: `trusted`, `balanced`, or `guarded`. The user assigns
+  tiers in a user-level trust config; the tier picks the default approval
+  mode, and the envelope records only the tier and its basis (ADR 0007).
+- **`autonomous` mode** - the fifth approval mode, the default for `trusted`:
+  reversible project writes, local commits on unprotected branches, pushes
+  of the agent's own unprotected branches, and pull requests proceed without
+  asking. Hard limits and harness rules still need approval.
+- **Push guard** - the secret and privacy check `autonomous` mode runs before
+  each push. On by default; only the user-level trust config turns it off for
+  a project.
+- **Grant** - a per-project entry in the user-level trust config that lets
+  `autonomous` mode take an external action without asking, such as a push to
+  a public remote, a message to people, or a tracker change. A grant never
+  covers a hard limit, such as a message to people outside the run.
 
 ### Skill Anatomy
 
