@@ -33,6 +33,7 @@ Hard:
   conflict state
 
 Soft:
+- Python, for step 1's script
 - local history and connected issue or pull-request sources for intent evidence
 - project test, type, lint, format, build, or validation commands
 - `diagnose` when a resolved conflict exposes a separate failure whose cause is
@@ -47,8 +48,14 @@ guessing intent or performing an unauthorized lifecycle action.
 ## Workflow
 
 1. **Establish the operation and boundary.**
-   - Inspect read-only state first, normally with `git status`,
-     `git diff --name-only --diff-filter=U`, and `git ls-files -u`.
+   - **Script step** (read-only; exit 1 means no supported operation is in
+     progress): run `python scripts/inventory_conflicts.py --root <repo>`.
+     It names the operation and lists each conflicted file, its hunks, and
+     the commits and subjects on the current side (HEAD) and the incoming
+     side. Fallback: inspect read-only state with `git status`,
+     `git diff --name-only --diff-filter=U`, and `git ls-files -u`, and
+     list each side's commits with `git log` per path; say the fallback was
+     used and why.
    - Identify the actual operation from Git's state, such as `MERGE_HEAD`,
      rebase state, `CHERRY_PICK_HEAD`, or `REVERT_HEAD`. Do not rely on the
      user's label alone.
@@ -63,6 +70,8 @@ guessing intent or performing an unauthorized lifecycle action.
    identified or the mismatch is reported.
 
 2. **Build two-sided intent evidence.**
+   - Start from the inventory's files, hunks and commits. They locate the
+     evidence; they are not intent.
    - For each conflict, inspect the base and both index stages where available,
      the surrounding file, and the commits that introduced each side.
    - Label the sides by commit and intent. Git's `ours` and `theirs` labels can
@@ -184,6 +193,9 @@ acting. Without delegation, perform the same passes sequentially.
 
 - [Pressure Scenarios](references/pressure-scenarios.md) - read for skill
   evaluation or when pressure makes semantic or lifecycle shortcuts likely.
+- [`scripts/inventory_conflicts.py`](scripts/inventory_conflicts.py) - step
+  1's read-only conflict inventory; `--help` lists its options, including
+  `--json`.
 - Public inspiration:
   [mattpocock/skills resolving-merge-conflicts](https://github.com/mattpocock/skills/tree/321658273cb1d20b76026717d027d505790106d4/skills/engineering/resolving-merge-conflicts)
   (pinned; the upstream skill was later removed).

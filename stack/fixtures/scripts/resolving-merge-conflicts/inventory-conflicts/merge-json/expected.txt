@@ -1,0 +1,82 @@
+{
+  "operation": "merge",
+  "rebasing": null,
+  "current": "HEAD e3c742b0aaed Add notes for release 1.1 (branch main)",
+  "incoming": "MERGE_HEAD 3eaa243fb558 Remove old release notes",
+  "files": [
+    {
+      "path": "README.md",
+      "status": "both modified",
+      "hunks": [
+        {
+          "start": 4,
+          "end": 8,
+          "current_lines": 1,
+          "incoming_lines": 1
+        }
+      ],
+      "in_work_tree": true,
+      "current_commits": [
+        {
+          "hash": "18b8a83994f0",
+          "subject": "Explain the batch option"
+        }
+      ],
+      "incoming_commits": [
+        {
+          "hash": "cead699e10b9",
+          "subject": "Document the upload command"
+        }
+      ]
+    },
+    {
+      "path": "docs/notes.md",
+      "status": "deleted by incoming",
+      "hunks": [],
+      "in_work_tree": true,
+      "current_commits": [
+        {
+          "hash": "e3c742b0aaed",
+          "subject": "Add notes for release 1.1"
+        }
+      ],
+      "incoming_commits": [
+        {
+          "hash": "3eaa243fb558",
+          "subject": "Remove old release notes"
+        }
+      ]
+    },
+    {
+      "path": "src/settings.py",
+      "status": "both modified",
+      "hunks": [
+        {
+          "start": 2,
+          "end": 6,
+          "current_lines": 1,
+          "incoming_lines": 1
+        },
+        {
+          "start": 11,
+          "end": 15,
+          "current_lines": 1,
+          "incoming_lines": 1
+        }
+      ],
+      "in_work_tree": true,
+      "current_commits": [
+        {
+          "hash": "9b32cc02e393",
+          "subject": "Raise the timeout for large uploads"
+        }
+      ],
+      "incoming_commits": [
+        {
+          "hash": "530044df0246",
+          "subject": "Fail fast on stalled uploads"
+        }
+      ]
+    }
+  ]
+}

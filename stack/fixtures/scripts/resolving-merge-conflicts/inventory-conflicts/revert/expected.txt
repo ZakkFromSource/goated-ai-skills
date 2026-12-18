@@ -1,0 +1,12 @@
+operation: revert
+current: HEAD 4d17093c91ec Raise the timeout again for video uploads (branch main)
+incoming: revert of REVERT_HEAD 9b32cc02e393 Raise the timeout for large uploads
+sides: current is the history being built on (HEAD); incoming is what the operation applies. Git's ours and theirs swap meaning during a rebase.
+conflicted files: 1
+
+src/settings.py: both modified, 1 hunk
+  hunk 1: lines 2-6 (current 1, incoming 1)
+  current commits:
+    4d17093c91ec Raise the timeout again for video uploads
+  incoming commits:
+    9b32cc02e393 Raise the timeout for large uploads

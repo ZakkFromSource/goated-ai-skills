@@ -69,7 +69,7 @@ class CurrentRegistryTests(unittest.TestCase):
         # matches its scripts list.
         hybrids = {
             "documentation-cleanup", "framework-agnostic-skill-creator",
-            "release-versioning", "spec-to-tickets",
+            "release-versioning", "resolving-merge-conflicts", "spec-to-tickets",
         }
         self.assertEqual({name for name in hybrids if kinds[name] == "hybrid"}, hybrids)
         others = {kind for name, kind in kinds.items() if name not in hybrids}

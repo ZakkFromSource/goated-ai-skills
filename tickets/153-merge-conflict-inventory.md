@@ -38,6 +38,29 @@ Record the enforcement decision: advisory (R7).
 
 - Golden cases and the repo checks.
 
+## Enforcement Decision
+
+Advisory, with no gate change (spec R7, ADR 0006). `resolving-merge-conflicts`
+names its script step and fallback in step 1 of its workflow, and Ticket
+154's usage-log `script` entry will show whether it ran. Hook support under
+`AGENTS.md`: none. The skill's triggers, router gate, and place in routes are
+unchanged; its registry entry gains `kind: hybrid` and `scripts`, fields the
+core's reader skips. The script only reads, so no write gate or closeout item
+applies, and its existing reference entry stays advisory. No gate, notice,
+closeout item, or reference signal is added, so
+`stack/enforcement-contract.md` and the conformance scenarios are unchanged.
+
+## Fixture Repositories
+
+A golden case cannot hold a folder named `.git`, so each case's input keeps
+its repository's Git directory as `git-dir/` and passes `--git-dir git-dir`.
+`tests/merge_conflict_repos.py` builds those repositories with fixed authors
+and dates, so their hashes repeat on every machine; run it to rebuild the
+inputs, and `scripts/update_golden.py` to change an expected output.
+`tests/test_merge_conflict_inventory.py` checks that a fresh build gives the
+stored output, that a `.git` and a `git-dir` read the same, and that the
+script leaves every file of the repository it reads unchanged.
+
 ## Blocked By
 
 - `tickets/150-script-foundation.md`

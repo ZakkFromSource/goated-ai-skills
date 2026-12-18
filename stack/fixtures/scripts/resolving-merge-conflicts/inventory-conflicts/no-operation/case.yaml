@@ -1,0 +1,2 @@
+args: [--git-dir, git-dir]
+exit: 1

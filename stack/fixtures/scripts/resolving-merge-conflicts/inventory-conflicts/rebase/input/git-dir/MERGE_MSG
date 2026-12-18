@@ -1,0 +1,4 @@
+Fail fast on stalled uploads
+
+# Conflicts:
+#	src/settings.py
