@@ -718,7 +718,7 @@ project.
 #### The Closeout's Own Checkout
 
 The closeout, and the closeout note, count a change only when it lands in
-the session's own checkout ([Ticket 162](../tickets/162-closeout-counts-own-checkout.md)),
+the session's own checkout ([Ticket 162](../tickets/archive/162-closeout-counts-own-checkout.md)),
 whether the session or a subagent made it. An orchestrator whose reviewers
 merge branches in scratch worktrees, or whose other sessions work in
 worktrees under its folder, is not asked to verify or sync docs for work
