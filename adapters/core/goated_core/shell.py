@@ -1073,6 +1073,7 @@ def _change_directory(name: str, args: list[str], directory: str | None) -> str 
 
 ASSIGNMENT_RE = re.compile(r"^([A-Za-z_]\w*)=(.*)$", re.DOTALL)
 VARIABLE_RE = re.compile(r"^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})$")
+APPEND_RE = re.compile(r"^([A-Za-z_]\w*)\+=")
 # Commands that may set a shell variable some other way than `W=value`, so the
 # values recorded before them are no longer certain.
 SETS_VARIABLES = frozenset({
@@ -1093,17 +1094,28 @@ def _assumed_folder(segment: "_Segment", before: "_Segment | None", folder: str 
     (`ShellCommand.assumed_folders`). It loses the folder at a `cd` after
     `&&` or `||`, which may not run, at one that runs apart (in a pipeline,
     the background, or a group) or in a branch or loop, and at `pushd` or
-    `popd`. A `cd` to `"$W"` or `"${W}"` follows a plain value the command
-    gave `W` earlier on its own (`W=/abs/path`), outside any group, with
-    nothing since that may set it otherwise; `variables` holds those values
-    and is updated here."""
+    `popd`, and at a `cd` behind a wrapper such as `sudo` or `env`, where it
+    runs as a program of its own. A `cd` to `"$W"` or `"${W}"` follows a
+    plain value the command gave `W` earlier on its own (`W=/abs/path`), in
+    an assignment as certain to run as such a `cd`, with nothing since that
+    may set it otherwise: an append (`W+=…`), a command that sets
+    variables (`SETS_VARIABLES`), or anything in a branch, loop or group;
+    `variables` holds those values and is updated here."""
 
     name, _, args = _resolve(segment.words)
     apart = segment.nested or segment.after in ("|", "&") or (before and before.after == "|")
-    certain = before is None or before.after in (";", "\n")
+    certain = (before is None or before.after in (";", "\n")) and not apart
+    for word in segment.words:
+        appended = APPEND_RE.match(word)
+        if appended:
+            variables.pop(appended.group(1), None)
+    if segment.nested or name in SETS_VARIABLES:
+        variables.clear()  # A loop or branch may assign anything, any number of times.
     if name in CHANGE_DIRECTORY:
+        wrapped = any(_bare(word) in WRAPPERS for word in
+                      segment.words[: len(segment.words) - len(args) - 1])
         path = (_change_target(name, args)
-                if name in FOLLOWED_CHANGE and certain and not apart else None)
+                if name in FOLLOWED_CHANGE and certain and not wrapped else None)
         if path is None:
             return None
         variable = VARIABLE_RE.match(path)
@@ -1113,12 +1125,10 @@ def _assumed_folder(segment: "_Segment", before: "_Segment | None", folder: str 
     if not name and segment.words:  # Assignments alone, such as `W=/abs/path`.
         for word in segment.words:
             assignment = ASSIGNMENT_RE.match(word)
-            if assignment and not apart and _plain(assignment.group(2)):
+            if assignment and certain and _plain(assignment.group(2)):
                 variables[assignment.group(1)] = assignment.group(2)
             elif assignment:
                 variables.pop(assignment.group(1), None)
-    elif name in SETS_VARIABLES:
-        variables.clear()
     return folder
 
 

@@ -722,16 +722,24 @@ the session's own checkout ([Ticket 162](../tickets/162-closeout-counts-own-chec
 whether the session or a subagent made it. An orchestrator whose reviewers
 merge branches in scratch worktrees, or whose other sessions work in
 worktrees under its folder, is not asked to verify or sync docs for work
-its own checkout does not hold. Other gates read changes as before. A file
+its own checkout does not hold. Every closeout item reads the same
+changes, so the Security and Changelog items narrow with them, and so does
+the closeout judged at a commit beside the `commit` gate. The `commit`,
+`pull-request` and `reference-reads` gates read changes as before. A file
 counts when:
 
 - it is inside the project, as above; and
-- under some project folder it lies under, no folder between the two, the
-  file's own folder included, is another checkout: one holding a `.git`
-  folder, as a clone does, or a `.git` file whose `gitdir:` names a folder
-  under `worktrees/`, as a linked worktree does. A submodule's `.git` file
-  names one under `modules/`, so a submodule's files still count, and so
-  does a `.git` file that cannot be read.
+- under some project folder it lies under, either that folder is in no
+  checkout (no folder at or above it holds a `.git` entry), as a workspace
+  folder holding several clones is, so each clone is the session's own
+  work; or no folder between the two, the file's own folder included, is
+  another checkout: one holding a `.git` folder, as a clone does, or a
+  `.git` file whose `gitdir:` names a folder directly inside a `worktrees`
+  folder (`…/worktrees/<name>`), as a linked worktree does. A submodule's
+  `.git` file names one under `modules/`, even inside a worktree's git
+  folder (`…/worktrees/<name>/modules/lib`), so a submodule's files still
+  count, and so does a `.git` file that cannot be read or names no git
+  folder.
 
 A relative target written from a folder the command left unknown (see
 [Shell Reading](#shell-reading)) is placed, for the closeout alone, in the
@@ -742,11 +750,14 @@ one after `;` or a newline, whatever separator follows it. The folder is
 lost at a change after `&&` or `||`, which may not run, so the folder
 existing would not show it ran (`git fetch && cd /scratch; …`), at one that
 runs apart or may not run (in a pipeline, the background, a group, a
-branch, or a loop), at `pushd` or `popd`, and at a change to a folder the
-text cannot name. A `cd "$W"` or `cd "${W}"` follows a plain
-value the command assigned on its own earlier (`W=/abs/path; cd "$W"`),
-outside any group, until a command that may set variables otherwise
-(`read`, `export`, `declare`, `eval`, and the like). So `cd /scratch/review
+branch, or a loop), at one behind a wrapper such as `sudo` or `env`, where
+`cd` runs as a program of its own, at `pushd` or `popd`, and at a change
+to a folder the text cannot name. A `cd "$W"` or `cd "${W}"` follows a
+plain value the command assigned on its own earlier (`W=/abs/path; cd
+"$W"`), in an assignment as certain to run as such a change, until an
+append (`W+=…`), a command that may set variables otherwise (`read`,
+`export`, `declare`, `eval`, and the like), or anything in a branch, loop
+or group. So `cd /scratch/review
 && git merge feature; git checkout --theirs -- src/a.py` changes
 `/scratch/review/src/a.py`, outside the project, while the same command
 with a folder that does not exist still counts `src/a.py` as inside. A
@@ -756,6 +767,18 @@ script can write anywhere.
 When the event gives no working folder, no project is known and every
 path is inside, so the closeout counts every change, as it did before: the
 rule fails toward asking, never toward silence.
+
+Known cases where the closeout asks less than it should:
+
+- a folder that exists but cannot be entered, as for want of permission:
+  the `cd` fails and the write lands in the project, yet the folder's
+  existence places it outside;
+- a folder created later in the turn, after the command that `cd`'d into
+  it ran and failed;
+- by design, a clone nested in the project that is not a submodule, such
+  as a vendored repository cloned into it, and an old-style submodule that
+  keeps a `.git` folder of its own: both read as another checkout, so
+  edits in them are not counted.
 
 ### Security-Sensitive Paths
 

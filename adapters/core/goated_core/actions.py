@@ -3158,10 +3158,12 @@ def _folder_exists(folder: str, project: Project) -> bool:
 def _in_own_checkout(path: str, project: Project | None, placed: bool = True) -> bool:
     """True unless `path` is certainly outside the session's own checkout:
     outside the project (`_in_project`), or, under every project folder it
-    lies under, inside another checkout nested below that folder
-    (`_other_checkout_between`), as a worktree under the project's folder
-    is. In doubt it counts, as a path with no certain reading does, or one
-    inside only through a link."""
+    lies under, inside another checkout nested below a folder that is
+    itself in a checkout (`_other_checkout_between`), as a worktree under
+    the project's folder is. Below a project folder in no checkout, such
+    as a workspace folder holding several clones, every clone is the
+    session's own work. In doubt it counts, as a path with no certain
+    reading does, or one inside only through a link."""
 
     if not _in_project(path, project, placed):
         return False
@@ -3170,17 +3172,22 @@ def _in_own_checkout(path: str, project: Project | None, placed: bool = True) ->
     readings = _project_readings(path, project) or []
     pairs = [(reading, root) for reading in readings for root in project.roots
              if _under_any([reading], [root])]
-    return not pairs or any(not _other_checkout_between(reading, root)
-                            for reading, root in pairs)
+    return not pairs or any(
+        _git_top(root) is None or not _other_checkout_between(reading, root)
+        for reading, root in pairs)
+
+
+# A linked worktree's `.git` file names its git folder as `…/worktrees/<name>`.
+WORKTREE_GITDIR_RE = re.compile(r"^gitdir:\s*(?:.*/)?worktrees/[^/]+/?$")
 
 
 def _other_checkout_between(path: str, root: str) -> bool:
     """Whether a folder below `root`, at or above `path`'s own folder, is
     another checkout: one holding a `.git` folder, as a clone does, or a
-    `.git` file naming a git folder under `worktrees/`, as a linked worktree
-    does. A submodule's `.git` file names one under `modules/`, and its
-    files are the session's own, so it is not; nor is a `.git` file that
-    cannot be read."""
+    `.git` file whose git folder sits directly in a `worktrees` folder, as
+    a linked worktree's does. A submodule's `.git` file names one under
+    `modules/`, even inside a worktree's git folder, and its files are the
+    session's own, so it is not; nor is a `.git` file that cannot be read."""
 
     folder = os.path.dirname(path)
     while folder != root and _under_any([folder], [root]):
@@ -3192,7 +3199,7 @@ def _other_checkout_between(path: str, root: str) -> bool:
                 first = file.readline(4096)
         except OSError:
             first = ""
-        if first.startswith("gitdir:") and "/worktrees/" in first.replace("\\", "/"):
+        if WORKTREE_GITDIR_RE.match(first.strip().replace("\\", "/")):
             return True
         folder = os.path.dirname(folder)
     return False

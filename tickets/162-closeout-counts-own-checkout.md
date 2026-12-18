@@ -14,7 +14,10 @@ AFK.
 The closeout hold's code-changed triggers, its Verification item's "a
 subagent changed code" and the Proof, Docs and Design items' "code changed",
 fire only for changes in the session's own checkout. They stay as before for
-a change the session or a subagent makes there.
+a change the session or a subagent makes there. Every closeout item reads
+the same changes, so the Security and Changelog items narrow too, and so
+does the closeout judged at a commit, where the `commit` gate calls
+`check_closeout`.
 
 ## What Was Observed
 
@@ -48,21 +51,26 @@ The rule lives once in the shared core and changes only the closeout and
 its early note. Every other gate reads changes as before.
 
 1. **Own checkout.** A change counts when it is inside the project and, under
-   some project folder it lies under, no folder between the two is another
-   checkout: a folder holding a `.git` folder (a clone) or a `.git` file
-   whose `gitdir:` names a folder under `worktrees/` (a linked worktree). A
-   submodule's `.git` file names one under `modules/`, so its files still
-   count; so does a `.git` file that cannot be read.
+   some project folder it lies under, either that folder is in no checkout
+   (a workspace folder holding several clones, each the session's own
+   work), or no folder between the two is another checkout: a folder
+   holding a `.git` folder (a clone) or a `.git` file whose `gitdir:` names
+   a folder directly inside a `worktrees` folder (a linked worktree). A
+   submodule's `.git` file names one under `modules/`, even inside a
+   worktree's git folder, so its files still count; so does a `.git` file
+   that cannot be read or names no git folder.
 2. **Assumed folder.** The shell reading records, for each relative target
    written from a folder it left unknown, the folder the command would have
    been in had every folder change succeeded (`ShellCommand.assumed_folders`).
    It follows only a `cd` certain to run (the command's first command, or
-   one after `;` or a newline) whatever separator follows it, and a
-   `cd "$W"` to a plain value the command assigned earlier on its own. It
-   loses the folder at a `cd` after `&&` or `||` (in
-   `git fetch && cd /scratch; …` a failed fetch skips the `cd`, though the
-   folder exists), at one that runs apart or in a branch or loop, at `pushd`
-   or `popd`, at a folder it cannot name, and after a command that may set
+   one after `;` or a newline) whatever separator follows it, not behind a
+   wrapper such as `sudo` or `env`, and a `cd "$W"` to a plain value the
+   command assigned earlier in an assignment as certain to run. It loses the
+   folder at a `cd` after `&&` or `||` (in `git fetch && cd /scratch; …` a
+   failed fetch skips the `cd`, though the folder exists), at one that runs
+   apart or in a branch or loop, at `pushd` or `popd`, and at a folder it
+   cannot name; it drops a variable at an append (`W+=…`), and all of them
+   after anything in a branch, loop or group or a command that may set
    variables otherwise. The closeout places the target there only when that folder
    exists on disk, so the `cd` ran. A missing folder keeps the target
    inside, since the `cd` may have failed and the write landed in the
@@ -73,6 +81,13 @@ its early note. Every other gate reads changes as before.
    is known, every path is inside, and the closeout counts every change as
    before. No event-model field is added: the shell command and the working
    folder already carry what the rule needs.
+
+Known cases where the closeout asks less than it should, recorded in the
+contract too: a folder that exists but cannot be entered (the `cd` fails,
+the write lands in the project); a folder created later in the turn, after
+a `cd` into it failed; and, by design, a nested clone that is not a
+submodule (a vendored repository cloned into the project) or an old-style
+submodule with a `.git` folder, which both read as another checkout.
 
 The commit, pull-request and reference-reads gates also build change
 records. Narrowing them the same way may be right, but the brief kept other
@@ -98,10 +113,14 @@ built-in skill list and the registry are untouched.
 - [x] `stack/enforcement-contract.md` states the rule and how it fails
       toward asking without a working folder.
 - [x] Conformance scenarios in `stack/fixtures/enforcement/closeout.yaml`:
-      holds for an in-checkout restore after a folder change and for a
-      restore after a change to a missing folder; near misses for a restore
-      in an outside checkout (after `;` and after a variable `cd`), an edit
-      in a worktree nested in the project, and an edit in a sibling folder
+      holds for an in-checkout restore after a folder change, a restore
+      after a change to a missing folder or after one that may not run
+      (`&&`), an edit in a submodule, in a submodule of a linked worktree,
+      below a `.git` file naming no git folder, and in a clone inside a
+      workspace folder that is no checkout, and a write naming no file
+      after an outside `cd`; near misses for a restore in an outside
+      checkout (after `;` and after a variable `cd`), an edit in a worktree
+      or a clone nested in the project, and an edit in a sibling folder
       whose name only starts with the project's.
 - [x] The three repo checks pass.
 
@@ -111,6 +130,8 @@ built-in skill list and the registry are untouched.
   scratch checkout raises no Verification item, and one after a `cd` to a
   missing folder does.
 - The new scenarios, against the Claude Code adapter and the shared core.
+- `tests/test_core_assumed_folders.py`: which folder changes and variable
+  assignments the shell reading follows, and which it must not.
 - `uv run python scripts/validate_skills.py`,
   `uv run python scripts/compare_v1_v2_context.py`, and
   `uv run python -m unittest discover -s tests`.
