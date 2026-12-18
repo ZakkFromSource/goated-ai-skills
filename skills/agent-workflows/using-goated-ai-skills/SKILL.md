@@ -69,6 +69,7 @@ Fallback: Without the shared policy or registry, use the rules in this file.
 | --- | --- | --- |
 | Proportional orientation | Unfamiliar, cross-area, stale, or boundary-uncertain work, or a `standard` or `full` route from a brief | `session-start-progressive-disclosure` |
 | Clarification or diagnosis | Intent or root cause materially blocks action | `grill-with-docs`; `diagnose` for failures |
+| Idea refinement | The user asks to brainstorm or compare options before a spec; challenging one chosen idea is `grill-me` | `idea-refine` |
 | External research | External claims need cited sources, or their authority, freshness, conflicts, or gaps matter | `source-grounded-research` |
 | Knowledge retrieval | Durable project knowledge must answer a question, its authority, freshness, or provenance mattering | `knowledge-retrieval` |
 | Wayfinder | Uncertainty branches across focused sessions and later decisions depend on earlier evidence | `wayfinder` |

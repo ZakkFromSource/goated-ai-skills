@@ -724,6 +724,22 @@ skills:
       - file: stakeholder-questionnaire.md
         advisory: Whether a decision belongs to someone outside the conversation is a judgment no tool call shows.
 
+  - name: idea-refine
+    path: skills/productivity/idea-refine/SKILL.md
+    category: productivity
+    kind: judgment
+    aliases: []
+    workflow_role: ideation
+    domains: [software, research, documentation, content, other]
+    profile_eligibility: [lightweight, standard, full]
+    accepts_signals: [scope-changed]
+    emits_signals: [scope-changed]
+    references:
+      - file: lenses-and-framings.md
+        advisory: Variations that come out as small tweaks of one idea are a judgment about reply text no tool call shows.
+      - file: direction-tests.md
+        advisory: Two directions looking close is a judgment made in the conversation, and the result is reply text.
+
   - name: knowledge-retrieval
     path: skills/productivity/knowledge-retrieval/SKILL.md
     category: productivity

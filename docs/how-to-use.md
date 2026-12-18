@@ -552,6 +552,14 @@ contract.
 - **Typical output**: Clarified topic, assumptions, tradeoffs, options, tensions, and next step.
 - **Pipeline role**: Lightweight thinking aid outside the docs-grounded delivery pipeline.
 
+#### `idea-refine`
+
+- **Purpose**: Widens a rough idea into options, then narrows them to one direction the user chooses.
+- **Use when**: You want to brainstorm or compare several directions before a spec. To challenge one idea you have already chosen, use `grill-me`.
+- **Typical input**: The idea or problem, who it is for, and known constraints.
+- **Typical output**: A one-page brief in chat: a "how might we" problem, the chosen direction, assumptions with kill conditions, and a Not Doing list. A file only on request.
+- **Pipeline role**: Feeds `write-a-spec`: Not Doing becomes non-goals, assumptions become risks. Selected by the router's Idea refinement row.
+
 ## Prompt Starters
 
 Use prompts like these after the skill folders are installed.

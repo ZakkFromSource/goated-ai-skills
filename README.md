@@ -126,6 +126,7 @@ only the canonical folders.
 
 - [`goated-prompt`](skills/productivity/goated-prompt/SKILL.md): transform rough requests into GOATED-aware prompts or portable reusable prompts with calibrated context and prompt type.
 - [`grill-me`](skills/productivity/grill-me/SKILL.md): challenge and clarify ideas, plans, choices, and decisions when project docs are not needed.
+- [`idea-refine`](skills/productivity/idea-refine/SKILL.md): widen a rough idea into five to eight variations, test two or three directions, and end with a one-page brief in chat that can feed `write-a-spec`.
 - [`knowledge-retrieval`](skills/productivity/knowledge-retrieval/SKILL.md): retrieve durable project knowledge progressively, rank it by claim-scoped authority and freshness, and report conflicts without mutating source notes.
 - [`learning-capture`](skills/productivity/learning-capture/SKILL.md): capture durable lessons, extract reusable knowledge from provided material, and nurture atomic knowledge notes.
 - [`setup-scribe`](skills/productivity/setup-scribe/SKILL.md): preserve an ordered, evidence-labelled project setup recipe and safely backfill, audit, or automate it.

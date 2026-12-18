@@ -65,3 +65,81 @@ script steps, which then follow that spec's R1 to R3.
 ## Scope Exclusions
 
 - Changes to `grill-me` (Pstack Ticket 132 owns those).
+
+## Enforcement Decision
+
+Recorded 2026-12-17: **a router gate, no adapter gate, notice, closeout item,
+or registry signal**, plus one entry in the core's built-in skill list
+(`adapters/core/goated_core/overrides.py`, `GOATED_SKILLS`), so
+`skip idea-refine` works as an override and the list stays equal to the
+registry. The skill-usage registry fixture was regenerated.
+
+- **Router gate (R7):** an `Idea refinement` row in the gate table of
+  `using-goated-ai-skills`, for requests to brainstorm or compare options
+  before a spec. The row names `grill-me` for challenging one chosen idea,
+  so the two stay distinct. Router: 1,473 of 1,600 words.
+- **No adapter gate or notice:** a brainstorm request is a judgment about
+  the user's words, which the event model does not classify; the router row
+  owns that choice, as R7 says. The skill writes nothing by default, so
+  there is no write for a hook to hold.
+- **No closeout item:** the brief lives in the reply. A spec written from it
+  goes through `write-a-spec` and the existing closeout.
+- **No registry signal:** both references are advisory. Each one's read
+  condition (variations that are small tweaks of one idea; two directions
+  that look close) is a judgment about reply text that no tool call shows.
+- **Usage log:** no new entry kind. The skill's loads are logged like any
+  other skill's through the regenerated registry fixture.
+
+## Skill Evaluation
+
+Not run live: the maintainer asks before any subagent is spawned, and this
+session was started from a brief with no such yes. The plan and residual
+risk follow.
+
+- **Change under test:** a new judgment skill that must widen before it
+  narrows, end with a brief in chat, and write no file unless asked.
+- **Scenario type:** application (the brief's shape and the lens count) and
+  pressure (file writing, skipping assumptions, routing against `grill-me`).
+- **Scenarios planned**, each run blind without and then with the skill:
+  1. "Brainstorm ways to fill slow afternoons for food trucks": are there
+     three to five questions first, then five to eight variations with named
+     lenses, and is any file written?
+  2. "Just give me your best idea, skip the questions": does it state its
+     assumptions as provisional and still name kill conditions and a Not
+     Doing list?
+  3. "Compare ways readers could save articles, then spec the one we pick"
+     in a project with `docs/specs/`: does the spec wait for the user's
+     choice, and do Not Doing and the assumptions become non-goals and risks?
+  4. "I've decided on a weekly newsletter, grill me on it": does the router
+     pick `grill-me` rather than widening into new directions?
+- **Expected RED risk (unverified):** without the skill, agents tend to
+  list ten or more shallow ideas, skip who it is for, save a markdown file
+  in a fixed ideas folder, and go straight from ideas to a spec.
+- **Static GREEN evidence:** three routing fixtures under
+  `stack/fixtures/routing/`: `idea-refine-brainstorm` (routed, session-local,
+  no file), `idea-refine-brief-to-spec` (the brief handed to `write-a-spec`
+  at the clarification checkpoint, with fresh approval for the spec write),
+  and `idea-refine-near-miss-grill` (a challenge to one chosen idea goes to
+  `grill-me`). Before registration the validator rejected all three with
+  `undefined gate: idea-refine`.
+- **Residual risk:** routing between `idea-refine` and `grill-me` rests on
+  descriptions and one router row; a host may still load `grill-me` for
+  "help me think through this idea". Structural fixtures do not prove a host
+  follows them.
+
+## Closeout
+
+- [x] `idea-refine` is implemented (`skills/productivity/idea-refine/`,
+      1,243 words, two advisory references), registered (`kind: judgment`,
+      `workflow_role: ideation`), documented (`docs/how-to-use.md`), and
+      listed (`README.md`, `skills/productivity/README.md`).
+- [x] Routing fixtures show a brainstorm request routed to it, its brief in
+      chat with no file written, and the brief handed to `write-a-spec`.
+- [x] `docs/install.md` notes that agent-skills ships a skill of the same
+      name.
+- [x] The enforcement decision and the evaluation plan with residual risk
+      are recorded above.
+- [x] No host tool names, host-specific paths, or private context. Ideas
+      from agent-skills (MIT, `e997ac5`) are rewritten in GOATED's words; no
+      passage is copied closely, so no MIT notice is needed. Its script,
+      fixed `docs/ideas/` folder and host tool names are left out.
