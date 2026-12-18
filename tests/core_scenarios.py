@@ -79,6 +79,7 @@ class _Run:
         self.project = self.home / "work" / "project"
         self.project.mkdir(parents=True)
         self.outside = root / "outside"
+        self.outside.mkdir()  # As `scripts/run_conformance.py` makes it.
         setup = scenario.get("setup", {})
         if "branch_changed_lines" in setup:
             # A git helper, not a harness's: it builds the checkout.

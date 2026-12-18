@@ -588,6 +588,31 @@ class VerificationItemTests(ReviewTestCase):
                 else:
                     self.assertEqual(held, {})
 
+    def test_a_subagents_change_in_a_scratch_checkout_does_not_raise_it(self) -> None:
+        # A reviewer that merges into its own checkout outside the session's
+        # (Ticket 162): after the `;` the folder is uncertain, but the
+        # folder exists, so the `cd` ran and the restore landed there. One
+        # that does not exist may have failed, leaving the restore in the
+        # project.
+        for folder, raised in (("scratch", False), ("missing", True)):
+            with self.subTest(folder=folder):
+                s = self.session()
+                scratch = self.root / f"{folder}-{self._sessions}" / "review"
+                if folder == "scratch":
+                    scratch.mkdir(parents=True)
+                s.brief_with_handoff()
+                agent = s.subagent("w1")
+                agent.prompt("Review it.", hook=False)
+                agent.run(f'cd "{scratch.as_posix()}" && git merge --no-ff feature; '
+                          "git checkout --theirs -- src/app.py")
+                agent.run("pytest -q")
+                self.assertEqual(decision(s.spawn("w1", BRIEF)), "pass")
+                held = self.finished(s)
+                if raised:
+                    self.assert_only_verification(held)
+                else:
+                    self.assertEqual(held, {})
+
     def test_a_sensitive_file_raises_it_and_a_lookalike_does_not(self) -> None:
         for path, raised in (("src/auth.py", True), ("src/author.py", False)):
             with self.subTest(path=path):

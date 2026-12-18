@@ -75,6 +75,7 @@ class _Run:
         self.failures: list[str] = []
         self.requests: list[dict] = []
         self.outside = root / "outside"
+        self.outside.mkdir()  # As `scripts/run_conformance.py` makes it.
         # The repo's registry, where an installed adapter finds its distribution's.
         self.s.config.registry_path = REGISTRY
         setup = scenario.get("setup", {})

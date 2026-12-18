@@ -1573,3 +1573,210 @@ scenarios:
         expect:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Changelog]}]
+
+  # Ticket 162: the closeout counts a change only in the session's own checkout.
+  - name: a restore into the checkout after a folder change still asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      files: {src/export.py: "limit = 1\n"}
+    steps:
+      - prompt: {type: prompt, author: person, text: Take their side of the export conflict.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: "cd ./src && git status; git checkout --theirs -- export.py"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: a restore after a folder change to a folder that does not exist asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    steps:
+      - prompt: {type: prompt, author: person, text: Take their side of the export conflict.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      # The `cd` may have failed, so the restore may have run in the project.
+      - call: {kind: shell_command, shell: posix, command: "cd \"{outside}/gone\" && git status; git checkout --theirs -- src/export.py"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: a restore after a folder change that may not have run asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    steps:
+      - prompt: {type: prompt, author: person, text: Take their side of the export conflict.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      # A failed fetch skips the `cd`, though its folder exists, so the restore
+      # may have run in the project.
+      - call: {kind: shell_command, shell: posix, command: "git fetch && cd \"{outside}\"; git checkout --theirs -- src/export.py"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: a restore in a checkout outside the project, after a folder change, asks for nothing
+    covers:
+      - {gate: closeout, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Merge the feature in a scratch checkout and look at it.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: "cd \"{outside}\" && git merge --no-ff feature; git checkout --theirs -- src/export.py"}
+      - call: {kind: shell_command, shell: posix, command: "W=\"{outside}\"; cd \"$W\" && git show feature:src/export.py > src/export.py"}
+      - turn_end: true
+
+  - name: an edit in another checkout nested inside the project asks for nothing
+    covers:
+      - {gate: closeout, case: near-miss}
+    setup:
+      files:
+        # The project is a checkout, so a checkout below it is another one.
+        .git/HEAD: "ref: refs/heads/main\n"
+        worktrees/other/.git: "gitdir: ../../.git/worktrees/other\n"
+        worktrees/other/src/export.py: "limit = 1\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit in the other worktree.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: worktrees/other/src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+      - turn_end: true
+
+  - name: an edit in a sibling folder whose name only starts with the project's asks for nothing
+    covers:
+      - {gate: closeout, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit in the review copy.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: ../project-review/src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+      - turn_end: true
+
+  - name: an edit in a clone nested inside the project asks for nothing
+    covers:
+      - {gate: closeout, case: near-miss}
+    setup:
+      files:
+        .git/HEAD: "ref: refs/heads/main\n"
+        vendor/lib/.git/HEAD: "ref: refs/heads/main\n"
+        vendor/lib/src/export.py: "limit = 1\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit in the vendored library.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: vendor/lib/src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+      - turn_end: true
+
+  - name: an edit in a submodule of the project still asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      files:
+        .git/HEAD: "ref: refs/heads/main\n"
+        lib/.git: "gitdir: ../.git/modules/lib\n"
+        lib/src/export.py: "limit = 1\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit in the library submodule.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: lib/src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: an edit in a submodule of a linked worktree still asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      files:
+        # The project is itself a linked worktree, so its submodule's git
+        # folder sits under the main checkout's `worktrees/<name>/modules/`.
+        .git: "gitdir: ../main/.git/worktrees/wt\n"
+        lib/.git: "gitdir: ../../main/.git/worktrees/wt/modules/lib\n"
+        lib/src/export.py: "limit = 1\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit in the library submodule.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: lib/src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: an edit below a .git file that names no git folder still asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      files:
+        .git/HEAD: "ref: refs/heads/main\n"
+        lib/.git: "not a gitdir line\n"
+        lib/src/export.py: "limit = 1\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit in the library.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: lib/src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: a write naming no file, after a folder change outside the project, still asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    steps:
+      - prompt: {type: prompt, author: person, text: Apply the fix in a scratch checkout.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      # A patch may name any file, so where the command ran does not bound it.
+      - call: {kind: shell_command, shell: posix, command: "cd \"{outside}\" && git apply fix.patch"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: an edit in a clone inside a workspace folder that is no checkout still asks for proof and docs
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      files:
+        # The session's folder holds clones and has no `.git` of its own, so
+        # each clone is the session's own work.
+        repo-a/.git/HEAD: "ref: refs/heads/main\n"
+        repo-a/src/export.py: "limit = 1\n"
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit in repo-a.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: repo-a/src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
