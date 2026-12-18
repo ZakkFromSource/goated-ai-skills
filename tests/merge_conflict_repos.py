@@ -12,6 +12,13 @@ case cannot hold a folder named `.git`, so each input keeps the repository's
 Git directory as `git-dir/`, trimmed to the files Git reads, and the case
 passes `--git-dir git-dir`. Rebuilding changes inputs only; expected outputs
 still change only through `scripts/update_golden.py`.
+
+Expect a rebuild to change binary files even when nothing else changed:
+`git-dir/index` stores file times, and object files may compress
+differently under another zlib. The fixtures are correct when the script's
+output still matches each case's `expected.txt`, which the golden tests and
+`tests/test_merge_conflict_inventory.py` check, not when they are
+byte-identical to the last build.
 """
 
 from __future__ import annotations
@@ -70,8 +77,10 @@ class _Repo:
     def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
         self.minute += 1
         date = f"2026-01-01T{self.minute // 60:02d}:{self.minute % 60:02d}:00+00:00"
+        # Drop the caller's GIT_* variables, such as GIT_DIR, GIT_INDEX_FILE
+        # or GIT_DEFAULT_HASH from a hook, so none reaches the build.
         env = {
-            **os.environ,
+            **{name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
             "GIT_CONFIG_GLOBAL": os.devnull,
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_AUTHOR_NAME": "Fixture Author",
@@ -124,7 +133,8 @@ def build_repo(folder: Path, operation: str) -> None:
         raise ValueError(f"unknown operation {operation!r}; expected one of {OPERATIONS}")
     folder.mkdir(parents=True, exist_ok=True)
     repo = _Repo(folder)
-    repo.git("init", "-q", "--initial-branch=main")
+    # A Git that defaults to SHA-256 would give hashes the stored output lacks.
+    repo.git("init", "-q", "--initial-branch=main", "--object-format=sha1")
     repo.commit("Add uploader settings and docs",
                 {"src/settings.py": SETTINGS, "README.md": README, "docs/notes.md": NOTES})
     if operation == "clean":
