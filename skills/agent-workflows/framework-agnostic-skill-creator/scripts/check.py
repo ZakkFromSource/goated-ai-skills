@@ -16,14 +16,17 @@ It reports, for each SKILL.md it finds:
 
 These rules are a subset of the GOATED source repo's skill validator, with
 the same messages, so a project without that repo can check its skills. It
-reads frontmatter with a small YAML reader for the forms skills use (plain,
-quoted and block scalars, nested mappings, lists of scalars) and reports any
-other form as a parse error. It never writes a file.
+reads frontmatter with a small YAML reader for the forms skills use (plain
+and quoted scalars, also over several lines; `|` and `>` blocks; nested
+mappings; lists of scalars) and reports any other form, such as a flow
+collection or a `>` block with more-indented lines, as a parse error. It
+never writes a file.
 
-Output is stable on every machine: paths relative to the working directory,
-sorted, UTF-8 with LF line endings. Exit codes: 0 with no findings (notes
-allowed), 1 with findings, 2 for misuse, such as a path that does not exist
-or holds no SKILL.md.
+Output is stable on every machine: paths relative to the working directory
+(absolute when there is no relative form, as across Windows drives), sorted,
+UTF-8 with LF line endings. Exit codes: 0 with no findings (notes allowed),
+1 with findings, 2 for misuse, such as a path that does not exist or holds
+no SKILL.md.
 """
 
 from __future__ import annotations
@@ -64,22 +67,35 @@ class FrontmatterError(ValueError):
 def parse_frontmatter_yaml(text: str) -> object:
     """Read frontmatter `text` as YAML would, for the forms skills use.
 
-    Raises `FrontmatterError` for any other form, such as a flow collection,
-    an anchor, or a line that is neither a key nor a list item."""
+    Plain and quoted scalars may run onto later lines, folded with spaces as
+    YAML folds them. Raises `FrontmatterError` for any other form, such as a
+    flow collection, an anchor, or a `>` block with more-indented lines."""
 
+    raw = text.split("\n")
     lines = [
         (len(line) - len(line.lstrip(" ")), line.strip(), number)
-        for number, line in enumerate(text.split("\n"), start=1)
+        for number, line in enumerate(raw, start=1)
         if line.strip() and not line.lstrip().startswith("#")
     ]
     if not lines:
         return None
     if "\t" in text:
         raise FrontmatterError("tabs are not allowed for indentation")
-    value, rest = _block(lines, lines[0][0], text.split("\n"))
+    if _is_entry(lines[0][1]):
+        value, rest = _block(lines, lines[0][0], raw)
+    else:
+        # A document that is one scalar: YAML reads it, and the caller
+        # reports that frontmatter must be a mapping.
+        value, rest = _flow_scalar(lines[0][1], lines[0][2], lines[1:], lines[0][0] - 1, raw)
     if rest:
         raise FrontmatterError(f"line {rest[0][2]}: unexpected indentation")
     return value
+
+
+def _is_entry(content: str) -> bool:
+    """Whether a line starts a mapping entry or a list item."""
+
+    return bool(KEY_RE.match(content)) or content.startswith("- ") or content == "-"
 
 
 def _block(lines, indent, raw):
@@ -88,8 +104,8 @@ def _block(lines, indent, raw):
     if lines[0][1].startswith("- ") or lines[0][1] == "-":
         items = []
         while lines and lines[0][0] == indent and (lines[0][1].startswith("- ") or lines[0][1] == "-"):
-            items.append(_scalar(lines[0][1][1:].strip(), lines[0][2]))
-            lines = lines[1:]
+            item, lines = _flow_scalar(lines[0][1][1:].strip(), lines[0][2], lines[1:], indent, raw)
+            items.append(item)
         return items, lines
     mapping: dict[str, object] = {}
     while lines and lines[0][0] == indent:
@@ -102,7 +118,10 @@ def _block(lines, indent, raw):
         if value[:1] in {"|", ">"}:
             mapping[key], lines = _block_scalar(value, number, lines, indent, raw)
         elif value:
-            mapping[key] = _scalar(value, number)
+            mapping[key], lines = _flow_scalar(value, number, lines, indent, raw)
+        elif lines and lines[0][0] > indent and not _is_entry(lines[0][1]):
+            # A plain scalar that starts on the line after its key.
+            mapping[key], lines = _flow_scalar("", number, lines, indent, raw)
         elif lines and lines[0][0] > indent:
             mapping[key], lines = _block(lines, lines[0][0], raw)
         elif lines and lines[0][0] == indent and lines[0][1].startswith("- "):
@@ -131,29 +150,99 @@ def _block_scalar(header, number, lines, indent, raw):
         chunk = [line[width:] for line in raw[first - 1:last]]
         if header[0] == "|":
             text = "\n".join(chunk)
+        elif any(line[0] > width for line in body):
+            # YAML keeps more-indented lines of a folded block unfolded;
+            # skills do not need that, so this reader does not copy it.
+            raise FrontmatterError(f"line {number}: unsupported '>' block with more-indented lines")
         else:
-            text = re.sub(r"(?<!\n)\n(?!\n)", " ", "\n".join(chunk))
-            text = text.replace("\n\n", "\n")
+            text = _fold([line.strip() for line in chunk])
     chomp = header[1:]
     if chomp == "-":
         return text, lines
     return (text + "\n") if broken else text, lines
 
 
+def _flow_scalar(first, number, lines, indent, raw):
+    """Read a plain or quoted scalar that starts with `first` on line `number`
+    and may continue on later lines; return it and the lines after it."""
+
+    quote = first[:1] if first[:1] in {"'", '"'} else None
+    parts, last = [first.rstrip()], number
+    if quote:
+        while _quote_end(_fold(parts), quote) is None:
+            if last >= len(raw):
+                kind = "single" if quote == "'" else "double"
+                raise FrontmatterError(f"line {number}: unterminated {kind}-quoted string")
+            parts.append(raw[last].strip())
+            last += 1
+    else:
+        # Plain continuation: blank lines, or lines indented past the key.
+        # A comment ends the scalar, so a line indented after one is an error.
+        taken = []
+        for line in raw[number:] if not re.search(r"\s#", first) else []:
+            stripped = line.strip()
+            if stripped and (len(line) - len(line.lstrip(" ")) <= indent or stripped.startswith("#")):
+                break
+            taken.append(stripped)
+        while taken and not taken[-1]:
+            taken.pop()
+        parts += taken
+        last += len(taken)
+        if not parts[0]:
+            parts = parts[1:]
+    rest = [line for line in lines if line[2] > last]
+    text = _fold(parts)
+    if not quote:
+        return _scalar(text, number), rest
+    end = _quote_end(text, quote)
+    if text[end + 1:].strip() and not re.match(r"\s+#", text[end + 1:]):
+        raise FrontmatterError(f"line {number}: text after a quoted string")
+    quoted = text[:end + 1]
+    if quote == "'":
+        return quoted[1:-1].replace("''", "'"), rest
+    try:
+        return json.loads(quoted.replace("\n", "\\n")), rest
+    except ValueError as exc:
+        raise FrontmatterError(f"line {number}: unsupported escape in a double-quoted string") from exc
+
+
+def _fold(parts: list[str]) -> str:
+    """Join scalar lines as YAML folds them: a space between lines, and one
+    line break for each blank line."""
+
+    text, blanks = parts[0], 0
+    for part in parts[1:]:
+        if not part:
+            blanks += 1
+            continue
+        text += ("\n" * blanks if blanks else " ") + part
+        blanks = 0
+    return text
+
+
+def _quote_end(text: str, quote: str) -> int | None:
+    """The index of the quote closing the string `text` opens, or None."""
+
+    index = 1
+    while index < len(text):
+        char = text[index]
+        if quote == '"' and char == "\\":
+            index += 2
+            continue
+        if char == quote:
+            if quote == "'" and text[index + 1:index + 2] == "'":
+                index += 2
+                continue
+            return index
+        index += 1
+    return None
+
+
 def _scalar(value: str, number: int) -> object:
+    """Resolve a plain scalar to the type YAML 1.1 gives it."""
+
     if value[:1] in {"[", "{", "&", "*", "!", "@", "`", "%"}:
         raise FrontmatterError(f"line {number}: unsupported YAML form {value[:1]!r}")
-    if value.startswith('"'):
-        if len(value) < 2 or not value.endswith('"'):
-            raise FrontmatterError(f"line {number}: unterminated double-quoted string")
-        try:
-            return json.loads(value)
-        except ValueError as exc:
-            raise FrontmatterError(f"line {number}: unsupported escape in a double-quoted string") from exc
-    if value.startswith("'"):
-        if len(value) < 2 or not value.endswith("'"):
-            raise FrontmatterError(f"line {number}: unterminated single-quoted string")
-        return value[1:-1].replace("''", "'")
     value = re.split(r"\s+#", value, maxsplit=1)[0].rstrip()
     if ": " in value or value.endswith(":"):
         raise FrontmatterError(f"line {number}: mapping values are not allowed here")
@@ -281,6 +370,17 @@ def find_skill_files(target: Path) -> list[Path]:
     return found
 
 
+def display_path(path: Path) -> str:
+    """`path` relative to the working directory, or absolute when it has no
+    relative form, such as a path on another Windows drive."""
+
+    resolved = path.resolve()
+    try:
+        return Path(os.path.relpath(resolved, Path.cwd().resolve())).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Check skills' frontmatter, required sections and relative links. Read-only."
@@ -302,12 +402,9 @@ def main() -> int:
             return 2
         skill_files.update(found)
 
-    def label(path: Path) -> str:
-        return Path(os.path.relpath(path.resolve(), Path.cwd().resolve())).as_posix()
-
     report = Report()
-    for path in sorted(skill_files, key=label):
-        check_skill(path, label(path), report)
+    for path in sorted(skill_files, key=display_path):
+        check_skill(path, display_path(path), report)
 
     if args.json:
         shape = lambda items: [{"path": p, "line": n, "message": m} for p, n, m in items]

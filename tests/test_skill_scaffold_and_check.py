@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -67,24 +68,97 @@ def validator_findings(root: Path) -> tuple[list[str], list[str]]:
     )
 
 
-class AgreementTests(unittest.TestCase):
-    def assert_agree(self, root: Path) -> tuple[list[str], list[str]]:
-        validator = validator_findings(root)
-        self.assertEqual(check_findings(root), validator)
-        return validator
+PARSE_ERROR = "frontmatter YAML parse error"
 
+
+def same_rule(findings: list[str]) -> list[str]:
+    """Findings with each parse error's detail dropped: the check and PyYAML
+    agree that a file does not parse, not on how they word why."""
+
+    return [
+        finding.split(PARSE_ERROR, 1)[0] + PARSE_ERROR if PARSE_ERROR in finding else finding
+        for finding in findings
+    ]
+
+
+def assert_check_agrees(test: unittest.TestCase, root: Path) -> tuple[list[str], list[str]]:
+    errors, notes = validator_findings(root)
+    check_errors, check_notes = check_findings(root)
+    test.assertEqual((same_rule(check_errors), check_notes), (same_rule(errors), notes))
+    return errors, notes
+
+
+# Written at test time, not kept as a fixture file: the validator's docs
+# drift scan reports legacy keys found in any tracked text file.
+LEGACY_KEYS_SKILL = """---
+name: legacy-keys
+description: Use when a skill still carries legacy and experimental keys.
+category: engineering
+classification: x
+status: draft
+triggers: x
+outputs: x
+depends_on: x
+adapters: x
+allowed-tools: Read
+metadata:
+  goated-category: engineering
+---
+
+## Dependencies
+
+## Output Contract
+"""
+
+
+class AgreementTests(unittest.TestCase):
     def test_check_and_validator_agree_on_every_golden_input(self) -> None:
         inputs = sorted(path for path in CHECK_GOLDEN.glob("*/input") if (path / "skills").is_dir())
-        self.assertGreaterEqual(len(inputs), 2)
-        saw_findings = saw_notes = False
+        self.assertGreaterEqual(len(inputs), 3)
+        seen: list[str] = []
         for folder in inputs:
             with self.subTest(case=folder.parent.name):
-                errors, notes = self.assert_agree(folder)
-                saw_findings |= bool(errors)
-                saw_notes |= bool(notes)
-        # The shared fixtures exercise findings and notes, not only clean skills.
-        self.assertTrue(saw_findings)
-        self.assertTrue(saw_notes)
+                errors, notes = assert_check_agrees(self, folder)
+                seen += errors + notes
+        # Every copied rule the golden inputs can carry fires at least once.
+        for rule in (
+            "missing YAML frontmatter", "unterminated YAML frontmatter", PARSE_ERROR,
+            "frontmatter must be a mapping", "VS Code-only frontmatter key",
+            "experimental frontmatter key", "unexpected frontmatter key",
+            "optional frontmatter key requires human review", "must be a non-empty string",
+            "frontmatter 'metadata' must be a mapping", "metadata contains unexpected key",
+            "is not one of", "must match category folder", "missing required body section",
+            "relative Markdown link target does not exist",
+        ):
+            self.assertTrue(any(rule in finding for finding in seen), rule)
+
+    def test_check_and_validator_agree_on_legacy_and_experimental_keys(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            skill = root / "skills" / "engineering" / "legacy-keys" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text(LEGACY_KEYS_SKILL, encoding="utf-8")
+            errors, _ = assert_check_agrees(self, root)
+        self.assertEqual(sum("banned GOATED legacy frontmatter key" in error for error in errors), 7)
+        self.assertTrue(any("experimental frontmatter key is not allowed: allowed-tools" in e for e in errors))
+
+    def test_check_copies_the_validators_rule_sets(self) -> None:
+        from scripts.validation import skill_packages
+
+        check = load_check()
+        self.assertEqual(check.PUBLIC_CATEGORIES, skill_packages.PUBLIC_CATEGORIES)
+        self.assertEqual(check.REQUIRED_SECTIONS, skill_packages.REQUIRED_SECTIONS)
+        self.assertEqual(check.REQUIRED_KEYS, skill_packages.REQUIRED_FRONTMATTER_KEYS)
+        self.assertEqual(check.REVIEW_KEYS, skill_packages.OPTIONAL_REVIEW_KEYS)
+        self.assertEqual(check.BANNED_KEYS, skill_packages.BANNED_TOP_LEVEL_KEYS)
+        self.assertEqual(check.VSCODE_ONLY_KEYS, skill_packages.VSCODE_ONLY_KEYS)
+        self.assertEqual(check.EXPERIMENTAL_KEYS, skill_packages.EXPERIMENTAL_KEYS)
+
+    def test_a_skill_with_no_relative_path_is_shown_absolute(self) -> None:
+        check = load_check()
+        path = Path(__file__)
+        with mock.patch.object(check.os.path, "relpath", side_effect=ValueError("path is on mount 'D:'")):
+            self.assertEqual(check.display_path(path), path.resolve().as_posix())
 
     def test_check_finds_nothing_in_this_repos_skills(self) -> None:
         result = run(CHECK, REPO_ROOT, "skills")
@@ -111,6 +185,18 @@ class AgreementTests(unittest.TestCase):
             "name: demo\ndescription: >-\n  Folded\n  text",
             "name: demo\ndescription: |\n  Literal\n  text",
             "description: |-\n  Kept\nname: demo\ndetail: >\n  Folded\n\n  paragraph\nlast: x",
+            "name: demo\ndescription: Use when a\n  wrapped line\n    goes on\nmetadata:\n  goated-category: engineering",
+            "description: a\n\n  b\n\n\n  c\nk: v",
+            "description:\n  Use when\n  wrapped\nname: demo",
+            "d: 12\n  34",
+            'description: "two\n  lines"\nname: demo',
+            'description: "a\n\n  b \\"q\\""',
+            "description: 'it''s\n  fine'  # c\nk: v",
+            "description: 'it''s fine'  # c",
+            'description: "x" # c',
+            "allowed-tools:\n  - Read  # c\n  - 'Write'",
+            "just words",
+            "just\nwords",
             "",
         ]
         for sample in samples:
@@ -119,7 +205,13 @@ class AgreementTests(unittest.TestCase):
 
     def test_check_reports_yaml_it_cannot_read_as_a_parse_error(self) -> None:
         check = load_check()
-        for sample in ("name: {a: 1}", "name: a: b", "just words"):
+        for sample in (
+            "name: {a: 1}", "name: a: b", "name: &a x", "name: 'open",
+            "name: 'closed' trailing", "description: a\n  # comment\n  b",
+            "description: a # comment\n  b",
+            # Valid YAML this reader does not copy, documented in check.py.
+            "description: >\n  a\n    more\n  b",
+        ):
             with self.subTest(sample=sample):
                 with self.assertRaises(check.FrontmatterError):
                     check.parse_frontmatter_yaml(sample)
@@ -127,9 +219,7 @@ class AgreementTests(unittest.TestCase):
 
 class ScaffoldTests(unittest.TestCase):
     def agree(self, root: Path) -> tuple[list[str], list[str]]:
-        validator = validator_findings(root)
-        self.assertEqual(check_findings(root), validator)
-        return validator
+        return assert_check_agrees(self, root)
 
     def test_a_scaffold_fails_only_on_its_description_until_filled_in(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
