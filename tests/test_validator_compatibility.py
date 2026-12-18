@@ -301,7 +301,6 @@ class ValidatorCompatibilityTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(review_notes, [])
         self.assertEqual(skill_count, SKILL_COUNT)
-        self.assertEqual(len(drift), 3)
         self.assertEqual(
             [finding.path for finding in drift],
             [

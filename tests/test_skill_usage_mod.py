@@ -87,6 +87,7 @@ def render_registry_fixture() -> str:
         f"const REGISTRY_LINES: readonly string[] = [\n{lines}]\n\n"
         "export const REGISTRY_FIXTURE = {\n"
         "  text: REGISTRY_LINES.join('\\n'),\n"
+        # Indent the nested JSON one level, so `declared` sits inside REGISTRY_FIXTURE's braces.
         f"  declared: {body.replace(chr(10), chr(10) + '  ')} as const,\n"
         "}\n"
     )
@@ -417,6 +418,16 @@ class SkillUsageModFixtureTests(unittest.TestCase):
         for line in ["schema_version: 1.1.0", "  - name: tdd", ""]:
             with self.subTest(line=line):
                 self.assertIn(f"  {json.dumps(line)},", rendered)
+
+    def test_registry_fixture_lines_join_back_to_the_registry_text(self) -> None:
+        # The drift test compares the renderer with itself, so a dropped line or a lost
+        # trailing empty entry would pass it; the mod reads `REGISTRY_LINES.join('\n')`.
+        module = render_registry_fixture()
+        start = "const REGISTRY_LINES: readonly string[] = [\n"
+        self.assertIn(start, module)
+        array = module.split(start, 1)[1].split("\n]\n", 1)[0]
+        entries = [json.loads(line.strip().removesuffix(",")) for line in array.split("\n")]
+        self.assertEqual("\n".join(entries), REGISTRY.read_text(encoding="utf-8"))
 
     def test_generated_modules_match_their_sources(self) -> None:
         for path, render in GENERATED.items():

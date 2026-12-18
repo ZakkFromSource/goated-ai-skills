@@ -36,7 +36,11 @@ Remove two sources of repeated merge friction:
   registry line per line, `REGISTRY_LINES`, and the module exports
   `text: REGISTRY_LINES.join('\n')`. `REGISTRY_FIXTURE.text` and `.declared`
   keep their names and values, so the mod's tests read it unchanged. New
-  test: `test_registry_fixture_holds_each_registry_line_on_a_line_of_its_own`.
+  tests: `test_registry_fixture_holds_each_registry_line_on_a_line_of_its_own`,
+  and `test_registry_fixture_lines_join_back_to_the_registry_text`, which
+  parses every `REGISTRY_LINES` entry, joins them, and compares the result
+  with the registry text, so a dropped line or a lost trailing empty entry
+  fails in Python too.
   `adapters/claude-code/skill-usage/tests/registry-fixture.ts` is
   regenerated in the new layout.
 - `tests/test_skill_scripts.py`: the `hybrids` set holds one skill per
