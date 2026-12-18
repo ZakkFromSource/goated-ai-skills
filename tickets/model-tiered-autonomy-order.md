@@ -26,11 +26,13 @@ spec's shared-policy line.
      Pstack Ticket 131, if its `deslop` content check changes the core.
    - Enables: enforced hard limits at every tier.
 4. `tickets/141-references-for-long-autonomous-runs.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/139-the-trust-config-and-tier-resolution.md`
    - Overlaps: `handoff` with Pstack Ticket 131, merged by then, and with
      Pstack Ticket 136, which follows it.
    - Enables: final delivery.
 5. `tickets/142-add-automate-me.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/139-the-trust-config-and-tier-resolution.md`, `tickets/150-script-foundation.md`
    - Overlaps: the registry and catalogs with any Pstack ticket adding a
      skill in the same wave.
@@ -53,8 +55,7 @@ spec's shared-policy line.
 
 ## Ready Frontier
 
-- `tickets/141-references-for-long-autonomous-runs.md`
-- `tickets/142-add-automate-me.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 

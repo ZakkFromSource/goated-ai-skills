@@ -24,10 +24,12 @@ standard.
    - Overlaps: every active order file, which it rewrites into the path form.
    - Enables: the factory spec's wave lead.
 3. `tickets/152-skill-scaffold-and-check.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/150-script-foundation.md`
    - Overlaps: none.
    - Enables: final delivery.
 4. `tickets/153-merge-conflict-inventory.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/150-script-foundation.md`
    - Overlaps: none.
    - Enables: final delivery.
@@ -80,8 +82,11 @@ standard.
 
 ## Ready Frontier
 
-- `tickets/152-skill-scaffold-and-check.md`
-- `tickets/153-merge-conflict-inventory.md`
+- `tickets/154-usage-data-for-script-steps.md`
+- `tickets/155-add-code-migrations.md`
+- `tickets/156-onboarding-inventories.md`
+- `tickets/157-security-scan-wrappers.md`
+- `tickets/158-tools-and-installed-copy-sync.md`
 
 ## Coverage
 

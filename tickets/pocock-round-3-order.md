@@ -34,8 +34,8 @@ sections cite this spec. Blockers are written as ticket paths.
 
 ## Ready Frontier
 
-- None. Ticket 159 waits on Tickets 132, 138, 141, 144 and 147; Ticket 160
-  waits on Tickets 131, 132 and 144.
+- `tickets/159-delegation-routing-and-record-rules.md`
+- `tickets/160-library-docs-site-reference.md`
 
 ## Coverage
 

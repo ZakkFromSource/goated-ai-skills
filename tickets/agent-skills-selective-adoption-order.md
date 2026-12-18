@@ -16,17 +16,20 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
    - Overlaps: the registry and catalogs with Pstack Ticket 131 in Wave 24.
    - Enables: Ticket 144, and a versioned release of the Pstack round.
 2. `tickets/147-add-idea-refine.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/150-script-foundation.md`.
    - Overlaps: the registry, catalogs and router table with any ticket adding
      a skill in the same wave.
    - Enables: Ticket 149.
 3. `tickets/144-goated-adopts-versioned-releases.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/143-add-release-versioning.md`
    - HITL: branch deletions. No tags under amended D8.
    - Overlaps: `AGENTS.md` and `docs/agents/project-standards.md` with any
      ticket editing them in the same wave.
    - Enables: the `v2.0.0` cut after the last active ticket merges.
 4. `tickets/145-guard-the-bar.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/128-proof-that-can-fail-and-lessons-that-stick.md`,
      `tickets/140-a-hold-on-pushes-past-the-hard-limits.md`
    - Overlaps: the shared core, contract and scenarios with Pstack Ticket 131
@@ -80,9 +83,8 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 
 ## Ready Frontier
 
-- `tickets/147-add-idea-refine.md`
-- `tickets/144-goated-adopts-versioned-releases.md`
-- `tickets/145-guard-the-bar.md`
+- `tickets/146-add-quality-gates.md`
+- `tickets/148-review-hygiene-and-stale-docs.md`
 
 ## Coverage
 

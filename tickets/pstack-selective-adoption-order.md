@@ -36,6 +36,7 @@ edits `stack/AGENTS.md` anyway.
      `docs/install.md` with Ticket 139 in the same wave.
    - Enables: Ticket 132.
 5. `tickets/132-sharper-writing-and-clarification-rules.md`
+   - Status: Completed, merged and archived on 2026-12-18.
    - Blocked by: `tickets/131-add-deslop-for-the-writing-skills.md`
    - Overlaps: the writing skills with Ticket 131, merged by then.
    - Enables: Phase C.
@@ -90,7 +91,10 @@ edits `stack/AGENTS.md` anyway.
 
 ## Ready Frontier
 
-- `tickets/132-sharper-writing-and-clarification-rules.md`
+- `tickets/133-add-measurement-vetting.md`
+- `tickets/134-add-change-impact-review.md`
+- `tickets/135-add-adversarial-review.md`
+- `tickets/136-bakeoffs-and-decision-logs.md`
 
 ## Coverage
 
