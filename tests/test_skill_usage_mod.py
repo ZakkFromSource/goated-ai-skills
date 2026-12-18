@@ -50,14 +50,17 @@ GENERATED_REGISTRY = MOD_ROOT / "tests" / "registry-fixture.ts"
 GENERATED_USAGE_LOG_SESSION = MOD_ROOT / "tests" / "usage-log-session.ts"
 
 
-def _module(source: str, name: str, value: object) -> str:
-    header = (
+def _header(source: str) -> str:
+    return (
         f"// Generated from {source} by\n"
         "// `uv run python tests/test_skill_usage_mod.py --write`; do not edit by hand.\n"
         "// tests/test_skill_usage_mod.py fails when this copy drifts from its source.\n"
     )
+
+
+def _module(source: str, name: str, value: object) -> str:
     body = json.dumps(value, indent=2, ensure_ascii=False)
-    return f"{header}\nexport const {name} = {body} as const\n"
+    return f"{_header(source)}\nexport const {name} = {body} as const\n"
 
 
 def render_marker_fixtures() -> str:
@@ -66,14 +69,28 @@ def render_marker_fixtures() -> str:
 
 
 def render_registry_fixture() -> str:
-    """The registry's text, and each skill's references as `enforced` (a signal) or `advisory`, file by file."""
+    """The registry's text, and each skill's references as `enforced` (a signal) or `advisory`, file by file.
+
+    The text is written one registry line per line and joined in the module, so
+    Git merges this copy wherever it merges the registry itself (Ticket 161).
+    """
     text = REGISTRY.read_text(encoding="utf-8")
     declared = {
         skill["name"]: {ref["file"]: "enforced" if "signal" in ref else "advisory" for ref in skill["references"]}
         for skill in yaml.safe_load(text)["skills"]
         if skill.get("references")
     }
-    return _module("stack/goated-stack.yaml", "REGISTRY_FIXTURE", {"text": text, "declared": declared})
+    lines = "".join(f"  {json.dumps(line, ensure_ascii=False)},\n" for line in text.split("\n"))
+    body = json.dumps(declared, indent=2, ensure_ascii=False)
+    return (
+        f"{_header('stack/goated-stack.yaml')}\n"
+        f"const REGISTRY_LINES: readonly string[] = [\n{lines}]\n\n"
+        "export const REGISTRY_FIXTURE = {\n"
+        "  text: REGISTRY_LINES.join('\\n'),\n"
+        # Indent the nested JSON one level, so `declared` sits inside REGISTRY_FIXTURE's braces.
+        f"  declared: {body.replace(chr(10), chr(10) + '  ')} as const,\n"
+        "}\n"
+    )
 
 
 def _write(path: str, lines: int = 6) -> dict:
@@ -364,7 +381,54 @@ GENERATED = {
 }
 
 
+def write_generated(path: Path, text: str) -> bool:
+    """Write `text` to `path` with LF line endings, unless the file already holds it.
+
+    Line endings alone are no change: a checkout with `core.autocrlf` holds these
+    modules with CRLF, and rewriting them would only show them as modified.
+    Returns whether the file was written.
+    """
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return False
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return True
+
+
 class SkillUsageModFixtureTests(unittest.TestCase):
+    def test_write_leaves_a_module_that_differs_only_in_line_endings_untouched(self) -> None:
+        # A Windows checkout with core.autocrlf holds the modules with CRLF; rewriting them with LF
+        # shows every one as modified though nothing changed (Ticket 161).
+        with tempfile.TemporaryDirectory() as tmp:
+            same = Path(tmp) / "same.ts"
+            same.write_bytes(b"export const A = 1\r\n")
+            changed = Path(tmp) / "changed.ts"
+            changed.write_bytes(b"export const A = 1\r\n")
+            missing = Path(tmp) / "missing.ts"
+            self.assertFalse(write_generated(same, "export const A = 1\n"))
+            self.assertEqual(same.read_bytes(), b"export const A = 1\r\n")
+            self.assertTrue(write_generated(changed, "export const A = 2\n"))
+            self.assertEqual(changed.read_bytes(), b"export const A = 2\n")
+            self.assertTrue(write_generated(missing, "export const B = 1\n"))
+            self.assertEqual(missing.read_bytes(), b"export const B = 1\n")
+
+    def test_registry_fixture_holds_each_registry_line_on_a_line_of_its_own(self) -> None:
+        # One line per registry line lets Git merge the fixture wherever it merges the registry;
+        # the whole text as one string conflicted on every merge that touched the registry (Ticket 161).
+        rendered = set(render_registry_fixture().split("\n"))
+        for line in ["schema_version: 1.1.0", "  - name: tdd", ""]:
+            with self.subTest(line=line):
+                self.assertIn(f"  {json.dumps(line)},", rendered)
+
+    def test_registry_fixture_lines_join_back_to_the_registry_text(self) -> None:
+        # The drift test compares the renderer with itself, so a dropped line or a lost
+        # trailing empty entry would pass it; the mod reads `REGISTRY_LINES.join('\n')`.
+        module = render_registry_fixture()
+        start = "const REGISTRY_LINES: readonly string[] = [\n"
+        self.assertIn(start, module)
+        array = module.split(start, 1)[1].split("\n]\n", 1)[0]
+        entries = [json.loads(line.strip().removesuffix(",")) for line in array.split("\n")]
+        self.assertEqual("\n".join(entries), REGISTRY.read_text(encoding="utf-8"))
+
     def test_generated_modules_match_their_sources(self) -> None:
         for path, render in GENERATED.items():
             with self.subTest(path=path.name):
@@ -558,7 +622,7 @@ class SkillUsageModFixtureTests(unittest.TestCase):
 if __name__ == "__main__":
     if "--write" in sys.argv:
         for path, render in GENERATED.items():
-            path.write_text(render(), encoding="utf-8", newline="\n")
-            print(f"wrote {path.relative_to(REPO_ROOT)}")
+            wrote = write_generated(path, render())
+            print(f"{'wrote' if wrote else 'unchanged'} {path.relative_to(REPO_ROOT)}")
     else:
         unittest.main()

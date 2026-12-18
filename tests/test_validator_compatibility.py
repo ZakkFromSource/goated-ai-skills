@@ -108,32 +108,51 @@ ORCHESTRATED_VALIDATORS = (
     "validate_marker_fixtures",
 )
 
+# Pinned counts of the current repository, a deliberate guard: each has one
+# owner here, and every assertion below reads it. Recompute a count by running
+# `uv run python scripts/validate_skills.py`, whose success output prints it on
+# the line named in its comment, and change a pin only in the change that moves
+# it. One count per line, so tickets that each move a different count merge
+# cleanly and tickets that move the same one conflict (Ticket 161).
+
+# "GOATED skill validation passed for N implemented skills."
+SKILL_COUNT = 44
+# "Integrated registry validation passed for N catalog entries."
+CATALOG_ENTRY_COUNT = 44
+# "Word-budget report: shared policy N words ..."
+SHARED_POLICY_WORDS = 1430
+# "<family> fixture validation passed for N scenarios.", in output order.
+FIXTURE_SCENARIO_COUNTS = (
+    ("Adaptive routing", 24),
+    ("End-to-end", 4),
+    ("Onboarding", 4),
+    ("Clarification", 9),
+    ("Planning", 5),
+    ("Architecture and implementation-planning", 5),
+    ("Behavior-proof", 24),
+    ("Merge-conflict", 5),
+    ("Review-and-verification", 14),
+    ("Output-and-communication", 14),
+    ("Knowledge-retrieval", 7),
+    ("Source-grounded-research", 6),
+    ("Setup Scribe", 8),
+    ("Release-versioning", 6),
+    ("Automate-me", 5),
+    ("Wayfinding", 10),
+    ("Marker-line", 1),
+)
+ROUTING_SCENARIO_COUNT = dict(FIXTURE_SCENARIO_COUNTS)["Adaptive routing"]
+
 EXPECTED_SUCCESS_OUTPUT = "\n".join(
     (
-        "GOATED skill validation passed for 44 implemented skills.",
-        "Integrated registry validation passed for 44 catalog entries.",
-        "Adaptive routing fixture validation passed for 24 scenarios.",
-        "End-to-end fixture validation passed for 4 scenarios.",
-        "Onboarding fixture validation passed for 4 scenarios.",
-        "Clarification fixture validation passed for 9 scenarios.",
-        "Planning fixture validation passed for 5 scenarios.",
-        (
-            "Architecture and implementation-planning fixture validation "
-            "passed for 5 scenarios."
+        f"GOATED skill validation passed for {SKILL_COUNT} implemented skills.",
+        f"Integrated registry validation passed for {CATALOG_ENTRY_COUNT} catalog entries.",
+        *(
+            f"{family} fixture validation passed for {count} scenarios."
+            for family, count in FIXTURE_SCENARIO_COUNTS
         ),
-        "Behavior-proof fixture validation passed for 24 scenarios.",
-        "Merge-conflict fixture validation passed for 5 scenarios.",
-        "Review-and-verification fixture validation passed for 14 scenarios.",
-        "Output-and-communication fixture validation passed for 14 scenarios.",
-        "Knowledge-retrieval fixture validation passed for 7 scenarios.",
-        "Source-grounded-research fixture validation passed for 6 scenarios.",
-        "Setup Scribe fixture validation passed for 8 scenarios.",
-        "Release-versioning fixture validation passed for 6 scenarios.",
-        "Automate-me fixture validation passed for 5 scenarios.",
-        "Wayfinding fixture validation passed for 10 scenarios.",
-        "Marker-line fixture validation passed for 1 scenarios.",
         (
-            "Word-budget report: shared policy 1430 words "
+            f"Word-budget report: shared policy {SHARED_POLICY_WORDS} words "
             "(above 800-1,200 target)."
         ),
         (
@@ -281,8 +300,7 @@ class ValidatorCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(review_notes, [])
-        self.assertEqual(skill_count, 44)
-        self.assertEqual(len(drift), 3)
+        self.assertEqual(skill_count, SKILL_COUNT)
         self.assertEqual(
             [finding.path for finding in drift],
             [
@@ -520,8 +538,8 @@ class RegistryConcernValidationTests(unittest.TestCase):
         )
 
         self.assertEqual(errors, [])
-        self.assertEqual(catalog_count, 44)
-        self.assertEqual(policy_words, 1430)
+        self.assertEqual(catalog_count, CATALOG_ENTRY_COUNT)
+        self.assertEqual(policy_words, SHARED_POLICY_WORDS)
         self.assertIn(
             "skills/engineering/tdd/SKILL.md",
             over_budget_paths,
@@ -724,9 +742,9 @@ class ReportingConcernTests(unittest.TestCase):
             exit_code = render_validation_report(report)
 
         self.assertEqual(exit_code, 0)
-        self.assertEqual(report.fixture_counts["routing"], 24)
+        self.assertEqual(report.fixture_counts["routing"], ROUTING_SCENARIO_COUNT)
         self.assertIn(
-            "Adaptive routing fixture validation passed for 24 scenarios.",
+            f"Adaptive routing fixture validation passed for {ROUTING_SCENARIO_COUNT} scenarios.",
             output.getvalue(),
         )
 

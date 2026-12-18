@@ -66,10 +66,14 @@ class CurrentRegistryTests(unittest.TestCase):
             {name for name, kind in kinds.items() if kind is None}, set()
         )
         # Skills that ship scripts; the validator checks that every kind
-        # matches its scripts list.
+        # matches its scripts list. One skill per line, in alphabetical order,
+        # so tickets that each add a hybrid merge cleanly (Ticket 161).
         hybrids = {
-            "documentation-cleanup", "framework-agnostic-skill-creator",
-            "release-versioning", "resolving-merge-conflicts", "spec-to-tickets",
+            "documentation-cleanup",
+            "framework-agnostic-skill-creator",
+            "release-versioning",
+            "resolving-merge-conflicts",
+            "spec-to-tickets",
         }
         self.assertEqual({name for name in hybrids if kinds[name] == "hybrid"}, hybrids)
         others = {kind for name, kind in kinds.items() if name not in hybrids}
