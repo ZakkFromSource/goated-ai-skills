@@ -34,6 +34,7 @@ Hard: None.
 
 Soft:
 - grill-with-docs when unresolved intent or conflicting source evidence materially blocks the skill change
+- Python, for the script steps in steps 4 and 6
 
 Fallback: If companion skills, source-framework docs, or live subagents are unavailable, inspect available artifacts, mark unverified assumptions, and state residual risk.
 
@@ -57,6 +58,7 @@ Fallback: If companion skills, source-framework docs, or live subagents are unav
    - Read both modes only when the task needs both. End discovery when the selected contract and source evidence support the next action.
 
 4. Draft the GOATED skill:
+   - **Script step** (new skill; writes only with `--write`): from the project root, run `python <skill-folder>/scripts/scaffold.py <name> --category <category>` to see the plan, then again with `--write`; `--dest` names a skill folder other than `skills/<category>`. It never overwrites a file. Fallback: create the folder and `SKILL.md` by hand from the schema and sections below; say why.
    - Use the normalized schema: top-level `name`, top-level `description`, and `metadata.goated-category`.
    - Choose `agent-workflows`, `engineering`, or `productivity`. Classify hard and soft dependencies, fallback behavior, and real compatibility constraints in the body.
    - Use the shortest description that preserves reliable selection. Compare neighboring descriptions; exclude likely misroutes without listing the entire workflow or every capability.
@@ -77,6 +79,7 @@ Fallback: If companion skills, source-framework docs, or live subagents are unav
    - Add rationalization counters, stop rules, red flags, proof gates, or anti-pattern references when testing or review shows agents can dodge the intended behavior.
 
 6. Validate the artifact:
+   - **Script step** (read-only; exit 1 flags findings): run `python <skill-folder>/scripts/check.py <skill path>` for frontmatter, required sections, and broken relative links; a repo's own validator, where it has one, stays the authority. Fallback: check those three by hand; say why.
    - Check the normalized schema, category metadata, discovery description, body activation conditions, output contract, dependencies, compatibility caveats, and self-contained runtime behavior.
    - Check that every local reference or script linked from `SKILL.md` exists and has a clear read or run condition.
    - Check that no root source-repo files are required after installation.
@@ -119,4 +122,4 @@ evaluation gaps.
 
 ## References
 
-Linked support files, read or use at the workflow/output gates above: [Create Or Revise](references/create-or-revise.md), [Port A Workflow](references/port-workflow.md), [Source Package Audit](references/source-package-audit.md), [Skill Evaluation](references/skill-evaluation.md), and [Proposal And Report Templates](references/proposal-and-report-templates.md).
+Linked support files, read or use at the workflow/output gates above: [Create Or Revise](references/create-or-revise.md), [Port A Workflow](references/port-workflow.md), [Source Package Audit](references/source-package-audit.md), [Skill Evaluation](references/skill-evaluation.md), and [Proposal And Report Templates](references/proposal-and-report-templates.md). Scripts, run at steps 4 and 6: [scaffold](scripts/scaffold.py) and [check](scripts/check.py).

@@ -1,0 +1,5 @@
+skills/engineering/experimental-key/SKILL.md: experimental frontmatter key is not allowed: allowed-tools
+skills/engineering/list-frontmatter/SKILL.md: frontmatter must be a mapping
+skills/engineering/parse-error/SKILL.md: frontmatter YAML parse error: line 2: mapping values are not allowed here
+skills/engineering/unterminated/SKILL.md: unterminated YAML frontmatter
+Checked 5 skills: 4 findings.

@@ -1,0 +1,4 @@
+Exists, left unchanged: skills/engineering/demo-skill/SKILL.md
+Exists, left unchanged: skills/engineering/demo-skill/assets/
+Exists, left unchanged: skills/engineering/demo-skill/references/
+Exists, left unchanged: skills/engineering/demo-skill/scripts/

@@ -1,0 +1,5 @@
+Created: skills/engineering/demo-skill/SKILL.md
+Created: skills/engineering/demo-skill/assets/
+Created: skills/engineering/demo-skill/references/
+Created: skills/engineering/demo-skill/scripts/
+Next: write the description and fill in each placeholder in skills/engineering/demo-skill/SKILL.md, remove unused support folders, then run scripts/check.py on the skill.

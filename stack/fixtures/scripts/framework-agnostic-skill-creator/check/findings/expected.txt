@@ -1,0 +1,14 @@
+skills/agent-workflows/unknown-category/SKILL.md: metadata.goated-category 'tooling' is not one of ['agent-workflows', 'engineering', 'productivity']
+skills/engineering/no-frontmatter/SKILL.md: missing YAML frontmatter
+skills/engineering/no-frontmatter/SKILL.md: missing required body section: ## Output Contract
+skills/engineering/wrong-keys/SKILL.md: VS Code-only frontmatter key is not allowed: argument-hint
+skills/engineering/wrong-keys/SKILL.md: unexpected frontmatter key: version
+skills/engineering/wrong-keys/SKILL.md: frontmatter 'description' must be a non-empty string
+skills/engineering/wrong-keys/SKILL.md: metadata contains unexpected key: owner
+skills/engineering/wrong-keys/SKILL.md: metadata.goated-category 'productivity' must match category folder 'engineering'
+skills/engineering/wrong-keys/SKILL.md:20: relative Markdown link target does not exist: references/guide.md
+skills/engineering/wrong-keys/SKILL.md:20: relative Markdown link target does not exist: assets/
+skills/productivity/bad-metadata/SKILL.md: frontmatter 'metadata' must be a mapping
+skills/productivity/bad-metadata/SKILL.md: missing required body section: ## Dependencies
+note: skills/engineering/wrong-keys/SKILL.md: optional frontmatter key requires human review: license
+Checked 4 skills: 12 findings, 1 note.

@@ -46,6 +46,35 @@ Record the enforcement decision: advisory (R7).
 
 - Golden cases, the agreement test, and the repo checks.
 
+## Enforcement Decision
+
+Advisory, with no gate change (spec R7, ADR 0006).
+`framework-agnostic-skill-creator` names its two script steps and their
+fallbacks in steps 4 and 6 of its workflow, and Ticket 154's usage-log
+`script` entry will show whether they ran. Hook support under `AGENTS.md`:
+none. The skill's triggers, router gate, and place in routes are unchanged;
+its registry entry gains `kind: hybrid` and `scripts`, fields the core's
+reader skips. Its references stay advisory, and the scripts are not
+references, so no reference signal is added. No gate, notice, closeout
+item, or reference signal is added, so `stack/enforcement-contract.md` and
+the conformance scenarios are unchanged.
+
+Agreement: `check.py` repeats the validator's frontmatter, required-section
+and link rules with the same messages, and reads frontmatter with a small
+standard-library YAML reader for the forms skills use. It checks the
+category folder only when the folder above a skill is named for a category,
+which is always true under the validator's layout. The validator's location,
+`openai.yaml`, path-leak, deprecated-name and registry checks stay out of the
+subset. `tests/test_skill_scaffold_and_check.py` holds the two to the same
+findings on the check's golden inputs, a skill with every legacy key
+(written at test time, since the validator's drift scan reports legacy keys
+in tracked files), a fresh scaffold, and this repo's skills. A parse error
+counts as the same finding whatever its detail, which each parser words its
+own way. The test also holds the check's rule sets equal to the validator's,
+and the reader to `yaml.safe_load` on every real frontmatter and on the
+multi-line and commented scalar forms. A `>` block with more-indented lines
+is valid YAML the reader reports as unsupported.
+
 ## Blocked By
 
 - `tickets/150-script-foundation.md`

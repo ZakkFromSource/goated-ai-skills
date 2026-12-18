@@ -54,7 +54,7 @@ skills:
   - name: framework-agnostic-skill-creator
     path: skills/agent-workflows/framework-agnostic-skill-creator/SKILL.md
     category: agent-workflows
-    kind: judgment
+    kind: hybrid
     aliases: []
     workflow_role: skill-authoring
     domains: [software, documentation, other]
@@ -72,6 +72,15 @@ skills:
         advisory: Whether a skill is substantially changed or discipline-heavy is a judgment no tool call shows.
       - file: proposal-and-report-templates.md
         advisory: Proposals and reports are reply text, not a write to a known path.
+    scripts:
+      - path: scripts/check.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/framework-agnostic-skill-creator/check
+      - path: scripts/scaffold.py
+        tier: goated
+        writes: true
+        golden: stack/fixtures/scripts/framework-agnostic-skill-creator/scaffold
 
   - name: handoff
     path: skills/agent-workflows/handoff/SKILL.md
