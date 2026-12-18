@@ -78,7 +78,8 @@ other than a hold, which no check counts.
   project.
 - **Change**: a write to a file inside the project, or by a subagent this
   turn spawned. A shell write whose files cannot be named counts as a change
-  to non-test code.
+  to non-test code. The closeout counts only changes to the session's
+  [own checkout](#the-closeouts-own-checkout).
 - **Check**: a test runner, linter, type checker, or build command, or a
   script whose name says test, check, lint, verify, validate, or build. Inline
   interpreter code is not a check, nor is a shell call run in the background
@@ -714,6 +715,48 @@ closeout judge only files inside the project. The `conflict-resolution` and
 with a conflict, or the code a failing check runs, may sit outside the
 project.
 
+#### The Closeout's Own Checkout
+
+The closeout, and the closeout note, count a change only when it lands in
+the session's own checkout ([Ticket 162](../tickets/162-closeout-counts-own-checkout.md)),
+whether the session or a subagent made it. An orchestrator whose reviewers
+merge branches in scratch worktrees, or whose other sessions work in
+worktrees under its folder, is not asked to verify or sync docs for work
+its own checkout does not hold. Other gates read changes as before. A file
+counts when:
+
+- it is inside the project, as above; and
+- under some project folder it lies under, no folder between the two, the
+  file's own folder included, is another checkout: one holding a `.git`
+  folder, as a clone does, or a `.git` file whose `gitdir:` names a folder
+  under `worktrees/`, as a linked worktree does. A submodule's `.git` file
+  names one under `modules/`, so a submodule's files still count, and so
+  does a `.git` file that cannot be read.
+
+A relative target written from a folder the command left unknown (see
+[Shell Reading](#shell-reading)) is placed, for the closeout alone, in the
+folder it was written from had every folder change in the command
+succeeded, when that folder exists on disk, so the change did run. Only a
+folder change certain to run is followed: the command's first command, or
+one after `;` or a newline, whatever separator follows it. The folder is
+lost at a change after `&&` or `||`, which may not run, so the folder
+existing would not show it ran (`git fetch && cd /scratch; …`), at one that
+runs apart or may not run (in a pipeline, the background, a group, a
+branch, or a loop), at `pushd` or `popd`, and at a change to a folder the
+text cannot name. A `cd "$W"` or `cd "${W}"` follows a plain
+value the command assigned on its own earlier (`W=/abs/path; cd "$W"`),
+outside any group, until a command that may set variables otherwise
+(`read`, `export`, `declare`, `eval`, and the like). So `cd /scratch/review
+&& git merge feature; git checkout --theirs -- src/a.py` changes
+`/scratch/review/src/a.py`, outside the project, while the same command
+with a folder that does not exist still counts `src/a.py` as inside. A
+write whose files cannot be named still counts wherever it ran, since a
+script can write anywhere.
+
+When the event gives no working folder, no project is known and every
+path is inside, so the closeout counts every change, as it did before: the
+rule fails toward asking, never toward silence.
+
 ### Security-Sensitive Paths
 
 A path is lowercased, with camelCase humps split by `_`, and a word counts
@@ -1224,7 +1267,9 @@ project, and `cd ./sub && mv a.py b.py` moves `sub/a.py`, inside it.
 Anything else makes the folder unknown for the rest of the command, and
 nothing later makes it known again. Relative targets written from an unknown
 folder count as inside the project, so `cd sub && mv a.py b.py` still
-changes the project. That is:
+changes the project; only the closeout may place one, in a folder that
+exists, as [The Closeout's Own Checkout](#the-closeouts-own-checkout)
+says. That is:
 
 - a `cd` to a bare relative name such as `sub`, which bash may find through
   `CDPATH` instead;

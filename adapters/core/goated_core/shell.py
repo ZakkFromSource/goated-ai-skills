@@ -264,7 +264,11 @@ class ShellCommand:
     removed or moved files, in-place edits), each joined to any `cd` before
     it in the command that can be followed (see `_change_directory`).
     `unplaced_targets` are the relative ones written from a folder the
-    command left unknown, so where they are cannot be said. `unknown_writes` says some
+    command left unknown, so where they are cannot be said. `assumed_folders`
+    maps each of them, when it can, to the folder it was written from if every
+    folder change before it succeeded (see `_assumed_folder`): only a reader
+    that can tell those changes ran, as the closeout does by finding the
+    folder on disk, may place it there. `unknown_writes` says some
     write's files cannot be read from the command (`git apply`, `patch`, a
     download without an output name). `commit` is True for a `git commit`
     that records one (not `--dry-run`); `commit_message` is its message when
@@ -349,7 +353,8 @@ class ShellCommand:
     """
 
     __slots__ = (
-        "writes", "write_targets", "unplaced_targets", "unknown_writes", "commit",
+        "writes", "write_targets", "unplaced_targets", "assumed_folders", "unknown_writes",
+        "commit",
         "commit_message", "pull_requests", "pushes", "is_check",
         "non_check_writes", "unchecked_targets", "unchecked_unknown_writes", "prints_changes",
         "installs_globally", "install_folders", "read_only", "only_reads_and_writes_files",
@@ -361,6 +366,7 @@ class ShellCommand:
         self.writes = False
         self.write_targets: list[str] = []
         self.unplaced_targets: list[str] = []
+        self.assumed_folders: dict[str, str] = {}
         self.unknown_writes = False
         self.commit = False
         self.commit_message: str | None = None
@@ -397,16 +403,23 @@ def analyze(command: str, shell: str = POSIX) -> ShellCommand:
 
     result = ShellCommand()
     directory: str | None = ""
+    assumed: str | None = ""  # The folder had every folder change succeeded.
+    variables: dict[str, str] = {}  # Plain values assigned so far, for `cd "$W"`.
     # Writes a check may still prove: each later command so far runs after them, in order.
     awaiting: list[str] = []
     awaiting_unknown = False
     segments = _segments(command)
     for index, segment in enumerate(segments):
         start = len(result.write_targets)
+        unplaced = len(result.unplaced_targets)
         before = segments[index - 1] if index else None
         piped = _piped_text(before) if before is not None and before.after == "|" else None
         directory, unknown, is_check = _add_segment(result, segment, directory, shell, piped,
                                                     _sets_status(segments, index))
+        if assumed is not None:
+            result.assumed_folders.update(
+                dict.fromkeys(result.unplaced_targets[unplaced:], assumed))
+        assumed = _assumed_folder(segment, before, assumed, variables)
         if is_check and not segment.nested and segment.after in CHECK_ENDS:
             awaiting, awaiting_unknown = [], False
         awaiting += result.write_targets[start:]
@@ -1056,6 +1069,57 @@ def _change_directory(name: str, args: list[str], directory: str | None) -> str 
     if not _is_absolute(path) and not _explicitly_relative(path):
         return None  # Bash may find a bare name such as `sub` through CDPATH instead.
     return _logical(_from_directory(directory, path))
+
+
+ASSIGNMENT_RE = re.compile(r"^([A-Za-z_]\w*)=(.*)$", re.DOTALL)
+VARIABLE_RE = re.compile(r"^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})$")
+# Commands that may set a shell variable some other way than `W=value`, so the
+# values recorded before them are no longer certain.
+SETS_VARIABLES = frozenset({
+    "read", "mapfile", "readarray", "export", "declare", "typeset", "local", "readonly",
+    "let", "printf", "getopts", "unset", "eval", "source", ".",
+})
+
+
+def _assumed_folder(segment: "_Segment", before: "_Segment | None", folder: str | None,
+                    variables: dict[str, str]) -> str | None:
+    """The folder later segments run in after `segment`, which ran in
+    `folder`, if every folder change succeeded; None once that cannot be
+    named. It follows only a `cd` certain to run: the command's first
+    command, or one after `;` or a newline, so that the folder existing
+    shows it succeeded. Unlike `_change_directory` it follows one whatever
+    separator comes after it, since it assumes the `cd` succeeded; the
+    reader must check that, as the closeout does
+    (`ShellCommand.assumed_folders`). It loses the folder at a `cd` after
+    `&&` or `||`, which may not run, at one that runs apart (in a pipeline,
+    the background, or a group) or in a branch or loop, and at `pushd` or
+    `popd`. A `cd` to `"$W"` or `"${W}"` follows a plain value the command
+    gave `W` earlier on its own (`W=/abs/path`), outside any group, with
+    nothing since that may set it otherwise; `variables` holds those values
+    and is updated here."""
+
+    name, _, args = _resolve(segment.words)
+    apart = segment.nested or segment.after in ("|", "&") or (before and before.after == "|")
+    certain = before is None or before.after in (";", "\n")
+    if name in CHANGE_DIRECTORY:
+        path = (_change_target(name, args)
+                if name in FOLLOWED_CHANGE and certain and not apart else None)
+        if path is None:
+            return None
+        variable = VARIABLE_RE.match(path)
+        if variable:
+            path = variables.get(variable.group(1) or variable.group(2), path)
+        return _change_directory(name, [path], folder)
+    if not name and segment.words:  # Assignments alone, such as `W=/abs/path`.
+        for word in segment.words:
+            assignment = ASSIGNMENT_RE.match(word)
+            if assignment and not apart and _plain(assignment.group(2)):
+                variables[assignment.group(1)] = assignment.group(2)
+            elif assignment:
+                variables.pop(assignment.group(1), None)
+    elif name in SETS_VARIABLES:
+        variables.clear()
+    return folder
 
 
 def _logical(path: str) -> str | None:

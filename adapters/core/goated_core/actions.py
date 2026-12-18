@@ -2268,7 +2268,9 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     `subagents` maps the agent id of each subagent this turn spawned to its
     turns. Their code changes count as made at the spawn; a subagent that ran
     a check after its own last change has already proved them. Only files
-    inside `project` count (see `find_project`); a scratch file elsewhere does not.
+    of the session's own checkout count (Ticket 162; see `_changed_paths`):
+    a scratch file elsewhere, or a file in another worktree nested in the
+    project, does not.
 
     A turn that changed code on a branch whose work against its base is
     `REVIEW_MIN_LINES` or more (`changed_lines` with `WORKING_TREE`, asked
@@ -2303,7 +2305,7 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     item asks for nothing.
     """
 
-    changes = _Changes(turn, subagents or {}, project)
+    changes = _Changes(turn, subagents or {}, project, own_checkout=True)
     branch_size = functools.cache(
         lambda: changed_lines(project.cwd if project else None, None, WORKING_TREE))
     proof = _Proof(turn, overrides, namespaces, final_text, earlier, task_skips)
@@ -2401,12 +2403,13 @@ def closeout_note(turn: Turn, call: Call, overrides: dict, namespaces: tuple[str
     `check_closeout` takes them, so the note names the Reads item too.
     """
 
-    if not any(map(_is_code_change, _changed_paths(call, project))):
+    if not any(map(_is_code_change, _changed_paths(call, project, own_checkout=True))):
         return CloseoutNote()
     if not (call.id and any(c.id == call.id for c in turn.calls)):
         turn.calls.append(call)
     proof = _Proof(turn, overrides, namespaces, "", earlier, task_skips)
-    items = _closeout_items(_Changes(turn, {}, project), proof, {}, {}, intensity,
+    items = _closeout_items(_Changes(turn, {}, project, own_checkout=True), proof, {}, {},
+                            intensity,
                             briefed=False, branch_size=lambda: None, owed_reads=owed_reads)
     if not items:
         return CloseoutNote()
@@ -3023,13 +3026,16 @@ class _Changes:
     comment-only edit, or to a security-sensitive file, or -1, which a
     commit's change read must follow (spec R5); `docs` the call indexes of changes to a documentation file
     (`is_doc`), in order; `paths` are the changed files a Read can name. Changes a spawned
-    subagent made count as made at its spawn.
+    subagent made count as made at its spawn. With `own_checkout`, as the
+    closeout reads them (Ticket 162), only changes to the session's own
+    checkout count (see `_changed_paths`).
     """
 
-    def __init__(self, turn: Turn, subagents: dict, project: Project | None) -> None:
+    def __init__(self, turn: Turn, subagents: dict, project: Project | None,
+                 own_checkout: bool = False) -> None:
         self.turn = turn
         self.project = project
-        changes = list(_changes(turn, subagents, project))
+        changes = list(_changes(turn, subagents, project, own_checkout))
         self.code = [c for c in changes if c.code_paths]
         self.sensitive = [
             (c.index, category) for c in changes for path in c.paths
@@ -3070,13 +3076,14 @@ def _is_code_change(path: str) -> bool:
     return path == UNNAMED_FILES or is_code(path)
 
 
-def _changes(turn: Turn, subagents: dict, project: Project | None):
-    """Yield a `_Change` for each finished call that changed project files, in order."""
+def _changes(turn: Turn, subagents: dict, project: Project | None, own_checkout: bool = False):
+    """Yield a `_Change` for each finished call that changed project files, in
+    order; `own_checkout` as `_changed_paths` takes it."""
 
     for index, call in enumerate(turn.calls):
         if call.ok and call.agent_id in subagents and call.kind == events.SPAWN:
             calls = [c for sub_turn in subagents[call.agent_id] for c in sub_turn.calls]
-            changed = [_changed_paths(c, project) for c in calls]
+            changed = [_changed_paths(c, project, own_checkout) for c in calls]
             if any(changed):
                 code = [i for i, paths in enumerate(changed) if any(map(_is_code_change, paths))]
                 # As for the main agent, a comment-only edit needs no check after it.
@@ -3090,7 +3097,7 @@ def _changes(turn: Turn, subagents: dict, project: Project | None):
                 yield _Change(index, [p for paths in changed for p in paths], proven,
                               by_subagent=True)
             continue
-        paths = _changed_paths(call, project)
+        paths = _changed_paths(call, project, own_checkout)
         if paths:
             edited = call.kind == events.FILE_WRITE
             comment_only = edited and design_reads.comment_only(call.path, call)
@@ -3101,11 +3108,21 @@ def _changes(turn: Turn, subagents: dict, project: Project | None):
                           new_lines=new_lines(call) if edited else None)
 
 
-def _changed_paths(call, project: Project | None) -> list[str]:
-    """The project files one finished call changed; only real write targets count."""
+def _changed_paths(call, project: Project | None, own_checkout: bool = False) -> list[str]:
+    """The project files one finished call changed; only real write targets count.
+
+    With `own_checkout` (Ticket 162), only files of the session's own
+    checkout count: a file inside another checkout nested in the project,
+    such as a worktree under its folder, does not (`_in_own_checkout`), and
+    a relative target written from a folder the command left unknown is
+    placed in the folder its `cd` assumed (`ShellCommand.assumed_folders`)
+    when that folder exists, so the `cd` ran. Unnamed files still count,
+    wherever the command ran, since a script can write anywhere.
+    """
 
     if not call.ok:
         return []
+    assumed: dict[str, str] = {}
     if call.kind == events.FILE_WRITE:
         targets = [call.path]
         unnamed, unplaced = False, []
@@ -3113,10 +3130,72 @@ def _changed_paths(call, project: Project | None) -> list[str]:
         command = shell.analyze(call.command, call.shell)
         targets, unnamed = command.write_targets, command.unknown_writes
         unplaced = command.unplaced_targets
+        if own_checkout and project is not None:
+            assumed = {target: folder for target, folder in command.assumed_folders.items()
+                       if _folder_exists(folder, project)}
     else:
         return []
-    paths = [_norm(t) for t in targets if t and _in_project(t, project, t not in unplaced)]
+    paths = []
+    for target in filter(None, targets):
+        if target in assumed:
+            path, placed = assumed[target].rstrip("/\\") + "/" + target, True
+        else:
+            path, placed = target, target not in unplaced
+        if (_in_own_checkout(path, project, placed) if own_checkout
+                else _in_project(path, project, placed)):
+            paths.append(_norm(path))
     return paths + ([UNNAMED_FILES] if unnamed else [])
+
+
+def _folder_exists(folder: str, project: Project) -> bool:
+    """Whether some reading of `folder` (`_project_readings`), a relative one
+    taken from the session's folder, is a folder on disk now."""
+
+    readings = _project_readings(folder, project)
+    return bool(readings) and any(map(os.path.isdir, readings))
+
+
+def _in_own_checkout(path: str, project: Project | None, placed: bool = True) -> bool:
+    """True unless `path` is certainly outside the session's own checkout:
+    outside the project (`_in_project`), or, under every project folder it
+    lies under, inside another checkout nested below that folder
+    (`_other_checkout_between`), as a worktree under the project's folder
+    is. In doubt it counts, as a path with no certain reading does, or one
+    inside only through a link."""
+
+    if not _in_project(path, project, placed):
+        return False
+    if project is None or not placed:
+        return True
+    readings = _project_readings(path, project) or []
+    pairs = [(reading, root) for reading in readings for root in project.roots
+             if _under_any([reading], [root])]
+    return not pairs or any(not _other_checkout_between(reading, root)
+                            for reading, root in pairs)
+
+
+def _other_checkout_between(path: str, root: str) -> bool:
+    """Whether a folder below `root`, at or above `path`'s own folder, is
+    another checkout: one holding a `.git` folder, as a clone does, or a
+    `.git` file naming a git folder under `worktrees/`, as a linked worktree
+    does. A submodule's `.git` file names one under `modules/`, and its
+    files are the session's own, so it is not; nor is a `.git` file that
+    cannot be read."""
+
+    folder = os.path.dirname(path)
+    while folder != root and _under_any([folder], [root]):
+        entry = os.path.join(folder, ".git")
+        if os.path.isdir(entry):
+            return True
+        try:
+            with open(entry, encoding="utf-8", errors="replace") as file:
+                first = file.readline(4096)
+        except OSError:
+            first = ""
+        if first.startswith("gitdir:") and "/worktrees/" in first.replace("\\", "/"):
+            return True
+        folder = os.path.dirname(folder)
+    return False
 
 
 class Project(NamedTuple):
