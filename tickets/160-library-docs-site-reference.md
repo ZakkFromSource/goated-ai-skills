@@ -73,6 +73,25 @@ changelog line.
 - `tickets/144-goated-adopts-versioned-releases.md`, which creates
   `CHANGELOG.md` for the changelog line.
 
+## Enforcement Decision
+
+A registry reference entry with an advisory reason, and no signal. No
+existing signal kind tells a library's public docs site from ordinary docs:
+the site's folder varies by project, and a `write-under-path` signal on a
+folder such as `docs/` would also fire for runbooks and internal guides,
+which the near-miss fixture
+`stack/fixtures/output-communication/documentation-ordinary-docs-near-miss.yaml`
+rules out. A new signal kind would need a schema and adapter change outside
+this ticket. No gate, notice, closeout item, or usage-log entry changes: the
+skill's triggers, route, and script steps are unchanged.
+`documentation-writer`'s "read when" sentence in step 4 stays the owner of
+when to read it.
+
+`quality-gates` (Ticket 146) is a soft dependency for where each check runs.
+The reference and `SKILL.md` give the fallback without it: run each adopted
+check as a project command in CI and see it fail once on a planted
+violation.
+
 ## Scope Exclusions
 
 - Building any of the five checks for GOATED's own docs.

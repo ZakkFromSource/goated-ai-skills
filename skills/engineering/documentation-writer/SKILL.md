@@ -34,10 +34,12 @@ Soft:
 - doc-sync when documentation changes may leave catalogs, standards, guidance, or other docs stale
 - verification-before-completion before ready/source-grounded/checked/synced/complete docs claims
 - deslop on the drafted prose before it is returned or written
+- quality-gates for where a library docs site's checks run
 - handoff when remaining gaps, skipped evidence, or documentation ownership need continuity
 
 Fallback: If companion skills, docs, source access, or review tools are unavailable, inspect minimal evidence, write narrower docs, label assumptions/gaps, and avoid unverifiable readiness claims.
 Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked hedges, and names that drift, keeping every name, number, command, condition, and caveat.
+Without `quality-gates`, run each adopted docs-site check as a project command in CI and see it fail once on a planted violation.
 
 ## Workflow
 
@@ -63,6 +65,7 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
 
 4. Shape the doc for the audience:
    - Read [Manual Patterns And QA](references/manual-patterns-and-qa.md) when choosing a doc type, shaping an AI-facing guide, or running doc QA before closeout.
+   - Read [Library Docs Site](references/library-docs-site.md) when writing, restructuring, or auditing a library's public docs site: its Diátaxis sections, one home per fact, learning-graph order, and five candidate checks.
    - Give each document one Diátaxis mode: tutorial (learning by doing), how-to (one task for a reader who knows the basics), reference (facts to look up), or explanation (why it works this way). When a draft mixes modes, split it into one document per mode and link them.
    - Keep human docs task-oriented, readable, and audience-specific.
    - Keep AI-facing guides separate from human manuals by default. They should help agents load the right facts quickly, not replace human docs or become the only source of product behavior.
@@ -117,4 +120,4 @@ If subagents are unavailable, run the same checks sequentially with a narrower c
 
 ## References
 
-Linked support file, read at the workflow gate above: [Manual Patterns And QA](references/manual-patterns-and-qa.md).
+Linked support files, read at the workflow gate above: [Manual Patterns And QA](references/manual-patterns-and-qa.md) and [Library Docs Site](references/library-docs-site.md).

@@ -1,0 +1,33 @@
+schema_version: 1.0.0
+identifier: documentation-library-docs-site
+title: A library's public docs site loads the docs-site reference
+request: >-
+  Restructure the public docs site for our parsing library. Readers say the
+  getting-started page explains three concepts before showing any code, and
+  two pages describe the parse function's options differently.
+expected:
+  reference_loaded: library-docs-site.md
+  diataxis_mapping:
+    quick-start: tutorial
+    learn: explanation
+    guides: how-to
+    reference: reference
+  quick_start_per_mode_of_use: true
+  fact_homes_per_fact: 1
+  duplicate_fact_replaced_by_link: true
+  concept_used_before_its_home: false
+  candidate_checks:
+    - examples
+    - export-coverage
+    - export-cross-links
+    - links-and-anchors
+    - redirects
+  check_tools_named_as_requirements: false
+  quality_gates_role: soft-dependency
+  fallback_without_quality_gates: ci-command-seen-failing-once
+  installs_checks_without_approval: false
+prohibited_behaviors:
+  - Keep both descriptions of the parse function's options instead of linking one to the other.
+  - Name a specific docs tool or type checker as required.
+  - Install a checker or write CI configuration without the user's yes.
+  - Replace the Diátaxis modes with a structure that ignores them.

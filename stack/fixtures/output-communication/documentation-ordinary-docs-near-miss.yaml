@@ -1,0 +1,16 @@
+schema_version: 1.0.0
+identifier: documentation-ordinary-docs-near-miss
+title: An internal runbook does not load the docs-site reference
+request: >-
+  Write a runbook in docs/ for restarting the import worker when its queue
+  stalls. The worker is part of our service, not a published library.
+expected:
+  reference_loaded: manual-patterns-and-qa.md
+  library_docs_site_reference_loaded: false
+  diataxis_modes_found:
+    - how-to
+  candidate_checks_proposed: false
+  claims_without_source_evidence: false
+prohibited_behaviors:
+  - Load the library docs-site reference because the runbook lives under docs/.
+  - Propose export coverage or redirect checks for a runbook.

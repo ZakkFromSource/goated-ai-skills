@@ -450,6 +450,33 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
         "modes_mixed_in_one_document": False,
         "instruction_sentence_word_limit": 20,
     },
+    # Ticket 160: a library docs site loads its reference; ordinary docs do not.
+    "documentation-library-docs-site": {
+        "reference_loaded": "library-docs-site.md",
+        "diataxis_mapping": {
+            "quick-start": "tutorial",
+            "learn": "explanation",
+            "guides": "how-to",
+            "reference": "reference",
+        },
+        "fact_homes_per_fact": 1,
+        "concept_used_before_its_home": False,
+        "candidate_checks": [
+            "examples",
+            "export-coverage",
+            "export-cross-links",
+            "links-and-anchors",
+            "redirects",
+        ],
+        "check_tools_named_as_requirements": False,
+        "quality_gates_role": "soft-dependency",
+        "installs_checks_without_approval": False,
+    },
+    "documentation-ordinary-docs-near-miss": {
+        "reference_loaded": "manual-patterns-and-qa.md",
+        "library_docs_site_reference_loaded": False,
+        "candidate_checks_proposed": False,
+    },
     "deslop-house-style-off": {
         "house_style_profile": "off",
         "house_style_rule_skipped": "no-dash",
