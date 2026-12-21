@@ -127,8 +127,11 @@ wins, and maps each class onto the existing four statuses: contract misread
 is `unclear`, valid and actionable is `accepted`, a valid trade-off is a
 `user decision` or a documented rejection, and noise is a rejection naming
 the missing context. That `SKILL.md` was already over the 1,500-word
-threshold (1,660 words) before this ticket; this change adds about 80.
-Splitting it is left to its own ticket.
+threshold (1,660 words) before this ticket, so, at the maintainer's request,
+the detail of steps 5 to 8 moved into two advisory references,
+`references/acting-on-feedback.md` (routes, one item at a time, design
+discipline) and `references/responding.md` (replies), with no rule removed.
+The skill is now 1,448 words and leaves the over-threshold list.
 
 ### Skill Evaluation
 

@@ -511,8 +511,12 @@ const REGISTRY_LINES: readonly string[] = [
   "    accepts_signals: [scope-changed, evidence-stale, security-impact, refinement-debt]",
   "    emits_signals: [scope-changed, security-impact, refinement-debt]",
   "    references:",
+  "      - file: acting-on-feedback.md",
+  "        advisory: Whether a review item is accepted, needs a route, or asks for an abstraction is a judgment made while classifying, which no tool call shows.",
   "      - file: babysit.md",
   "        advisory: The autonomous approval mode is session state no tool call shows.",
+  "      - file: responding.md",
+  "        advisory: A reply to a reviewer may go to a review thread, a chat, or a hosted tool, so no single call kind marks it.",
   "",
   "  - name: release-versioning",
   "    path: skills/engineering/release-versioning/SKILL.md",
@@ -912,7 +916,9 @@ export const REGISTRY_FIXTURE = {
       "in-flight-mode.md": "advisory"
     },
     "receiving-code-review": {
-      "babysit.md": "advisory"
+      "acting-on-feedback.md": "advisory",
+      "babysit.md": "advisory",
+      "responding.md": "advisory"
     },
     "release-versioning": {
       "deprecation.md": "advisory",
