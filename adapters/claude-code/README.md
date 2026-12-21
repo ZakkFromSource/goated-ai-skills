@@ -241,7 +241,7 @@ table is the authority for each item; this one adds Claude Code's detail.
 | Item | Needed when | Met by | Skip line names |
 | --- | --- | --- | --- |
 | Red | A test the turn wrote passed its first check run, no run since failed, and the registry's `test-passes-first-run` reference of a loaded skill is unread, as the contract states | That reference [read whole](#whole-reads) by the Read tool, or a failed check after the test write (a forced red) | `tdd` |
-| Proof | A change not already proved | A [check](../../stack/enforcement-contract.md#checks) in a `Bash` or `PowerShell` command after the last code change | `verification-before-completion` |
+| Proof | A change not already proved | A [check](../../stack/enforcement-contract.md#checks) in a `Bash` or `PowerShell` command after the last code change; a command the project's standards profile listed when the session started (the `SessionStart` hook reads it) counts as one | `verification-before-completion` |
 | Unfinished work | The last check after the change failed | `handoff` counts as loaded | `handoff` |
 | Docs | A code file outside the tests changed | `doc-sync` counts as loaded, and a [change read](#change-reads); or a doc changed after the last code change, then a change read, as the contract states | `doc-sync` |
 | Design red flags | As the contract states | `software-design-principles/references/red-flags.md` [read whole](#whole-reads) by the Read tool after the last code change that is not [comment-only](#comment-only-edits), then a [change read](#change-reads) | `software-design-principles` |
@@ -822,7 +822,9 @@ last compaction
 (see [Loads](#loads)), digests of the first three distinct files the Read
 tool read or a shell command printed whole since then, and of the first five distinct project files either read or printed whole or in part, which orient a session routed by its brief, which brief templates each spawn
 of the latest turn followed when the `spawn` gate let it through (see
-[Reviewer subagents](#reviewer-subagents)), the last turn seen, the
+[Reviewer subagents](#reviewer-subagents)), digests of the
+[checks](../../stack/enforcement-contract.md#checks) the project's standards
+profile listed when the session started, the last turn seen, the
 latest typed overrides, and the friction count behind the retrospective
 notice (see [Session Start Notices](#session-start-notices)): the holds still
 open, with the action each held, the skills, references, and skip lines it

@@ -115,7 +115,8 @@ guess:
   counts from it.
 - It cannot list the installed skills: send `installed_skills: null`.
 - It cannot check the project's context documents: leave out
-  `context_docs`. The orientation hold and closeout note then name none.
+  `context_docs`. The orientation hold and closeout note then name none,
+  and no check the project lists for itself counts.
 - It cannot report a spawned agent's own work: send the spawn's result
   without `agent.entries`. The core judges without it and adds a `warning`
   notice where it needed them.
@@ -131,8 +132,8 @@ loop's transcript.
 Send one request for each of these events, with a `session` whose `id`
 stays the same for the whole session and whose `agent` says whether a main
 agent or a subagent acts. Send a `project` with the project's folders, the
-working folder, the agent's home, the agent's configuration folders, and the
-installed skills:
+working folder, the agent's home, the agent's configuration folders, the
+installed skills, and the context documents it has (`context_docs`):
 
 | Event | When | What the decision means |
 | --- | --- | --- |

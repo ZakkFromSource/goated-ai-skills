@@ -22,7 +22,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
-from . import actions, events, friction, gates, pushes, reference_reads
+from . import actions, events, friction, gates, listed_checks, pushes, reference_reads
 from . import usage_log as usage_log_module
 from .events import Call, Result, Turn
 from .overrides import GOATED_SKILLS, parse_overrides
@@ -107,8 +107,9 @@ class Situation:
     key the usage log records (never the path itself), or None.
     `context_docs()` gives the project's own context documents that exist,
     as paths from its root (`gates.CONTEXT_DOCS`), which the caller checks;
-    the core reads no file for them. It is called only when a text names
-    them; by default, none.
+    a text names them unread, and `listed_checks` reads the standards
+    profile among them as a session starts. It is called only then; by
+    default, none.
     """
 
     __slots__ = ("session_id", "agent_id", "project", "agent_folders", "installed_skills",
@@ -240,7 +241,8 @@ def judge_call(settings: Settings, situation: Situation, call: Call,
     )
     # Every gate judges the call, so one decision carries every hold (Ticket 095).
     holds = routing + actions.check_action(
-        call, current, overrides, settings.skill_namespaces, situation.project, spawned,
+        call, current, overrides, settings.skill_namespaces,
+        _with_listed_checks(situation.project, state), spawned,
         earlier,
         closeout=actions.Closeout(state.spawn_templates_of(current.key),
                                   _route_intensity(state), state.briefed,
@@ -298,16 +300,22 @@ def _judge_subagent_call(settings: Settings, situation: Situation, call: Call,
     closeout of the subagent's own turn (Ticket 098); it was started from its
     parent's brief, so, as a briefed session, it meets no Review item, and it
     records no spawn templates, so the `review-intake` gate holds nothing.
-    No session state is read or saved but the turn markers, which are the
-    subagent's own.
+    Of the session's state it reads only the project's listed checks, a fact
+    about the session its parent shares, and saves nothing but the turn
+    markers, which are the subagent's own.
     """
 
     turns, _ = read(None)
+    store = settings.store()
+    try:
+        state, _ = store.load(situation.session_id)
+    except (OSError, StateUnsafe):
+        state = SessionState()  # No listed check counts, and every gate still judges.
     holds = actions.check_action(
-        call, turns[-1], {}, settings.skill_namespaces, situation.project,
+        call, turns[-1], {}, settings.skill_namespaces,
+        _with_listed_checks(situation.project, state),
         closeout=actions.Closeout(briefed=True),
     )
-    store = settings.store()
     shown = gates.shown_holds(holds, lambda purpose: _claim_turn(
         store, situation.session_id, turns[-1].key, purpose, situation.agent_id), call=call)
     held_class = actions.file_class(call, situation.project) if holds else None
@@ -339,7 +347,7 @@ def judge_turn_end(settings: Settings, situation: Situation, read: TurnReader,
     registry_warnings: list[str] = []
     hold = actions.check_closeout(
         current, overrides, settings.skill_namespaces,
-        final_text, subagents, situation.project,
+        final_text, subagents, _with_listed_checks(situation.project, state),
         earlier=_since_compaction(state),
         spawn_templates=state.spawn_templates_of(current.key),
         intensity=_route_intensity(state),
@@ -413,7 +421,8 @@ def note_finished_call(settings: Settings, situation: Situation, call: Call,
         return Decision()
     note = actions.closeout_note(
         current, call, overrides_for(state, current, prompt_key), settings.skill_namespaces,
-        situation.project, _since_compaction(state), _route_intensity(state),
+        _with_listed_checks(situation.project, state), _since_compaction(state),
+        _route_intensity(state),
         _owed_reads(state, current.key), actions.TaskSkips(state.lasting_skip_keys()))
     if not note.text:
         return Decision()
@@ -532,6 +541,11 @@ def start_session(settings: Settings, situation: Situation, source: str,
     task yet, so `continue` may start one. `first_notices()` gives the
     harness's own session notices, asked for once per session; they are
     returned as session notices. A subagent's start changes nothing.
+
+    A new or cleared session records the checks the project lists for itself
+    (`listed_checks`), unless this session already has: a later list could
+    hold rows the session added. A resumed session with none recorded may
+    have added some, so it records none.
     """
 
     if situation.agent_id is not None:
@@ -549,6 +563,10 @@ def start_session(settings: Settings, situation: Situation, source: str,
         # No task is known to run: the next route line starts one afresh.
         state.task, state.task_unknown = None, False
         state.end_task()
+    if source in (NEW, CLEARED) and state.listed_checks is None:
+        state.listed_checks = listed_checks.of_project(
+            situation.context_docs(),
+            situation.project or actions.find_project(situation.project_folder))
     notices = []
     if not state.policy_notice_shown:
         state.policy_notice_shown = True
@@ -585,6 +603,13 @@ def _fold_turns(state: SessionState, turns: list[Turn], settings: Settings,
     gates.fold_turns(state, turns, settings.skill_namespaces,
                      situation.project.cwd if situation.project else None,
                      lambda path: actions.reads_as_in_project(path, situation.project))
+
+
+def _with_listed_checks(project: actions.Project | None,
+                        state: SessionState) -> actions.Project | None:
+    """`project` with the checks it listed when the session started."""
+
+    return project and project._replace(listed_checks=frozenset(state.listed_checks or ()))
 
 
 def _settle(state: SessionState, turns: list[Turn],

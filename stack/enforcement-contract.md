@@ -287,7 +287,7 @@ that change is already proved.
 | --- | --- | --- | --- |
 | `Reads` | A write of the turn [landed](#holds) past `design`, `design-reads`, or `reference-reads` before the references it needed were read. What a write owes ends with its turn, as the other items' evidence does | Each reference is read whole after the write, or a lasting skip or a person's skip covers it; then, for a write to a project file, a read of that file or a printed diff follows the last of those reads, and a read of another changed file does not count. It comes first, since revising the write may change what the other items judge | The skill whose references it asks for; the skip lasts as one clearing that gate would |
 | `Red` | A skill that counts as loaded, and that no person skipped, declares a reference with a `test-passes-first-run` signal in the installed registry, the reference is unread since the last compaction, and its condition holds at the closeout: the turn's latest test write passed its first check run and no run since has failed (Ticket 128 review). A reference a landed write still owes is left to Reads, which asks for the same read; once a run fails after the test write, such an owed read is met. A check is any check the Proof item counts, so a lint or type check passing first counts as the test's first run | The reference is read whole; or a failed check run after the test write, as against code broken on purpose and then restored (a forced red) | The reference's skill (`tdd`) |
-| `Proof` | A change not already proved. A [comment-only edit](#comment-only-edits), of any size, is already proved | A check after the last code change, in a later call or later in the same shell command, joined by sequencing operators, not in the background: neither sent there with `&` (`pytest &`, as its own call or inside a longer command) nor a shell call the harness runs in the background (its `background`), even one that writes the change itself; such a run's result is not read | `verification-before-completion` |
+| `Proof` | A change not already proved. A [comment-only edit](#comment-only-edits), of any size, is already proved | A [check](#checks), one the project's standards profile listed when the session started included, after the last code change, in a later call or later in the same shell command, joined by sequencing operators, not in the background: neither sent there with `&` (`pytest &`, as its own call or inside a longer command) nor a shell call the harness runs in the background (its `background`), even one that writes the change itself; such a run's result is not read | `verification-before-completion` |
 | `Unfinished` | The last check after the change failed | `handoff` counts as loaded | `handoff` |
 | `Docs` | A non-test code file changed | `doc-sync` counts as loaded, and a change read follows the last code change; or, with no load, a documentation file (`.md`, `.mdx`, `.rst`, `.adoc`, or `.txt`, a dependency manifest aside; a `.txt` file counts only outside a [test path](#code-and-test-files) and when it is no build file such as `CMakeLists.txt`, so a golden output file does not) changed after the last code change and a change read follows the last such doc change (the maintainer's choice X1, 2026-11-19). A doc changed only before the last code change does not meet it | `doc-sync` |
 | `Design` | `software-design-principles` loaded in the turn, or counts as loaded and the turn made an edit the `design` gate triggers on; in both, some code change in the turn is not a [comment-only edit](#comment-only-edits) adding fewer than twenty lines | `software-design-principles/references/red-flags.md` read whole after the last code change that is not comment-only, then a change read; later changes adding fewer than five lines in total need only the change read. Of those later changes, a line counts only when it is not blank and its text, indentation aside, is not a line of the text the edit replaces, so unchanged context sent with an edit adds none (round 6, R6); an edit that only moves existing lines therefore adds none, a gap the maintainer accepted. The changes the read scanned still count every line their edits add, context included, to reach five. The item repeats the question `red-flags.md` ends with; no answer is checked | `software-design-principles` |
@@ -492,7 +492,9 @@ For a subagent (`session.agent.role` of `subagent`):
 
 - the routing gates do not apply, since the parent's brief carries the route;
 - every other gate applies, `reference-reads` and `review-intake` aside,
-  judged from the subagent's own turn: only its own loads and reads count;
+  judged from the subagent's own turn: only its own loads and reads count,
+  though the [checks](#checks) the project listed when its session started
+  count for it too;
 - no override applies;
 - the closeout does not run when it stops, but a commit the `commit` gate
   passes meets the closeout judged from its own turn: its changes, checks,
@@ -580,6 +582,8 @@ state:
   to continue, and documents it;
 - a harness that cannot tell who wrote a prompt marks it `unknown`, and no
   override counts from it;
+- a harness that reports no session start gets no credit for the
+  [checks](#checks) a project lists, only for the built-in ones;
 - a harness with no subagents sends none;
 - a harness whose pushes reach the core as calls other than shell commands
   cannot enforce `hard-limit` on them, and documents it.
@@ -605,10 +609,12 @@ the same request and give the same decision.
 - **The adapter reports the project's context documents.** A request's
   `project.context_docs` lists which of `CONTEXT.md`,
   `docs/agents/context-matrix.md`, and `docs/agents/project-standards.md`
-  (`gates.CONTEXT_DOCS`) exist at the project's root; the core reads no
-  file for them (round 6's R13). The `pipeline` hold for orientation and
+  (`gates.CONTEXT_DOCS`) exist at the project's root; the core looks for
+  none itself (round 6's R13). The `pipeline` hold for orientation and
   the `closeout_note` name those listed, and name none when the list is
-  absent or empty.
+  absent or empty. When it names the standards profile at a session's
+  start, the core reads there the [checks](#checks) the project lists, so an
+  adapter sends the list with `session_start` too.
 
 ## Detection Detail
 
@@ -830,6 +836,51 @@ Inline interpreter code (`python -c`, `python -Bc`, `node -pe`, `perl -e`)
 is not a check; a shell's inline command line (`bash -c`, `pwsh -Command`)
 is read as a command line, so `bash -c 'npm test'` is a check and
 `bash -c 'echo tests ok'` is not.
+
+**A check the project lists.** A command in the Commands And Checks table of
+the project's standards profile (`docs/agents/project-standards.md`) is a
+check too, so a project can name one no table here knows (Ticket 167;
+`listed_checks.py`). It is a check everywhere this contract says "check":
+it meets Proof, and a failed one brings Unfinished and counts toward
+[repeated failures](#repeated-failures).
+
+- **Only what the profile listed when the session started counts.** The core
+  reads the profile once, at the `session_start` event with source `new` or
+  `cleared`, when the request's `project.context_docs` names it, and keeps
+  digests of what it lists in the session's state. A row added later does
+  not count in that session, whoever adds it, nor after its resume,
+  compaction, or clear, so a session cannot clear Proof by listing `echo ok`.
+  A row removed or changed later still counts as it was. A later session
+  counts the new row: the diff that added it is where a person sees it.
+- **It fails to the built-in checks.** With no profile, an unreadable one, no
+  such section or Command column, no `session_start` event seen, or saved
+  state lost during the session, no listed command counts and everything else
+  is judged as before. No notice says so.
+- **A row lists a command when its Command cell is one code span and nothing
+  else**, in the first table under the heading (of any level, in any case).
+  The span holds one simple command, perhaps after a leading `cd <folder> &&`.
+  A span with `<` or `>` lists nothing, since a `<placeholder>` names no exact
+  command.
+- **The same words match.** The command run must have the listed command's
+  words, in order and with none added, quotes and spacing aside, so
+  `<listed command> --help` is no check. As for the built-in checks, a
+  variable (`CI=1`) or a wrapper such as `sudo`, `env`, or `timeout`
+  (`WRAPPERS`) before it, a redirect, a pipe after it, and the folder it runs
+  in do not matter. A command runner or a shell does: `uv run <listed
+  command>`, `npx <listed command>`, and `bash -c '<listed command>'` are
+  other commands, and count only when listed that way themselves.
+- **What can check nothing never counts, listed or not:** a plain read
+  (`git status --short`, `rg --files`), any `git`, `gh`, or `glab` command, a
+  text tool such as `echo`, a folder change, `sleep` or `exit`, a package
+  manager's install, restore, or update, whether or not it names a package
+  (`npm install`, `uv sync`), and a command the core can see writes files
+  (`listed_check` in `shell.py`). A runner's command is judged by what it
+  runs, so `uv run git status` never counts either. Such a table also lists
+  commands that are not checks.
+- **The core cannot see every command that checks nothing.** A listed
+  formatter such as `black .`, or a shell's inline line such as
+  `bash -c 'exit 0'`, counts, so a project keeps one out of the table or puts
+  words beside its code span.
 
 For the Proof item, the check may be a later call, or later in the same
 shell command as the write (`cp a.py src/a.py && pytest`): every command

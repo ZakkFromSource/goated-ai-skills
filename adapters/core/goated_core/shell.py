@@ -19,7 +19,9 @@ states these limits.
 
 from __future__ import annotations
 
+import hashlib
 import re
+import shlex
 from typing import NamedTuple
 
 from . import script_writes
@@ -277,7 +279,8 @@ class ShellCommand:
     in order, each read from its own simple command's options alone (spec
     R14); `opens_pr` says there is one. `pushes` holds a `Push` for each
     `git push` in it that is not a dry run, in order. `is_check` says it runs a
-    test, lint, build, or check, not sent to the background (`pytest &` is
+    test, lint, build, or check, or a command the project lists as one
+    (`analyze`'s `listed_checks`), not sent to the background (`pytest &` is
     a launch, whose result the command does not wait for, so it is no
     check); `non_check_writes` says some simple command
     in it writes and is not itself a check (`sed -i … && pytest`, but not
@@ -396,10 +399,13 @@ class ShellCommand:
         return bool(self.pull_requests)
 
 
-def analyze(command: str, shell: str = POSIX) -> ShellCommand:
+def analyze(command: str, shell: str = POSIX,
+            listed_checks: frozenset[str] = frozenset()) -> ShellCommand:
     """Return what `command`, run in `shell` (`events.POSIX` or `events.POWERSHELL`), does;
     never raises on odd input. In a PowerShell command, .NET write text
-    counts as a write wherever it appears; see `_runs_dotnet_write` for Bash."""
+    counts as a write wherever it appears; see `_runs_dotnet_write` for Bash.
+    `listed_checks` are the project's own checks, as `listed_check` keys
+    them; they matter only to the facts about checks."""
 
     result = ShellCommand()
     directory: str | None = ""
@@ -415,7 +421,7 @@ def analyze(command: str, shell: str = POSIX) -> ShellCommand:
         before = segments[index - 1] if index else None
         piped = _piped_text(before) if before is not None and before.after == "|" else None
         directory, unknown, is_check = _add_segment(result, segment, directory, shell, piped,
-                                                    _sets_status(segments, index))
+                                                    _sets_status(segments, index), listed_checks)
         if assumed is not None:
             result.assumed_folders.update(
                 dict.fromkeys(result.unplaced_targets[unplaced:], assumed))
@@ -523,14 +529,16 @@ def _runs_dotnet_write(segments: list["_Segment"], index: int) -> bool:
 
 def _add_segment(result: ShellCommand, segment: "_Segment", directory: str | None,
                  shell: str, piped: tuple[str, bool] | None = None,
-                 sets_status: bool = False) -> tuple[str | None, bool, bool]:
+                 sets_status: bool = False,
+                 listed_checks: frozenset[str] = frozenset()) -> tuple[str | None, bool, bool]:
     """Add one segment's facts to `result`, its write targets taken from
     `directory` (see `_change_directory`) and its redirects read as `shell`
     reads them; return the directory later segments run in, whether it
     writes files it does not name, and whether it is a check. `piped` is the
     text the segment before pipes into it, when a text producer gives it
     (see `_piped_text`). `sets_status` says the command fails whenever this
-    segment fails, as `_sets_status` reads it."""
+    segment fails, as `_sets_status` reads it. `listed_checks` is as
+    `analyze` takes it."""
 
     null_targets = NULL_TARGETS[shell]
     targets = [t for t in segment.redirects if t.lower() not in null_targets]
@@ -624,7 +632,9 @@ def _add_segment(result: ShellCommand, segment: "_Segment", directory: str | Non
     # Output redirected into a file never reached the agent; a stderr redirect leaves it.
     if prints and not [t for t in segment.out_redirects if t.lower() not in null_targets]:
         result.prints_changes = True
-    is_check = segment.after != "&" and _is_check(name, original, args)
+    is_check = segment.after != "&" and (
+        _is_check(name, original, args)
+        or bool(listed_checks) and _command_key(original, args) in listed_checks)
     if is_check:
         result.is_check = True
     wrappers = segment.words[: len(segment.words) - len(args) - 1]
@@ -1975,6 +1985,52 @@ def _is_check(name: str, original: str, args: list[str]) -> bool:
     return False
 
 
+# Commands that check nothing even when a project lists them among its checks:
+# text tools, folder changes, shell flow, and the version control and forge
+# tools. `listed_check` also refuses what `analyze` shows to be a plain read,
+# a write, or an install.
+NEVER_LISTED_CHECKS = NO_POWERSHELL | CHANGE_DIRECTORY | STOPS | {"git", "gh", "glab", "sleep"}
+
+
+def listed_check(command: str) -> str | None:
+    """The key by which `analyze` knows `command`, one a project lists among
+    its checks, when it runs again; None when it cannot count as a check.
+
+    It must be one simple command, perhaps after leading `cd`s joined by
+    `&&`, that can check something: a list of project commands also names
+    reads and setup steps, and those prove nothing (`NEVER_LISTED_CHECKS`).
+    What a runner runs (`uv run`, `npx`) must be able to check something too.
+    One holding `<` or `>` is a redirect or a `<placeholder>`, whose words
+    the shell reading would drop, so the rest would match too much."""
+
+    if "<" in command or ">" in command:
+        return None
+    segments = _segments(command)
+    while (len(segments) > 1 and segments[0].after == "&&"
+           and _resolve(segments[0].words)[0] in FOLLOWED_CHANGE):
+        segments = segments[1:]
+    if len(segments) != 1 or segments[0].after or segments[0].nested:
+        return None
+    name, original, args = _resolve(segments[0].words)
+    if not name or name in NEVER_LISTED_CHECKS or _sets_up_packages(name, args):
+        return None
+    if name in COMMAND_RUNNERS:
+        _, inner, inner_args = _runner_command(name, args)
+        if inner and listed_check(shlex.join([inner, *inner_args])) is None:
+            return None
+    found = analyze(command)
+    if found.read_only or found.writes:
+        return None
+    return _command_key(original, args)
+
+
+def _command_key(original: str, args: list[str]) -> str:
+    """A digest of a simple command's words, as `_resolve` gives them, so
+    saved session state holds no command text."""
+
+    return hashlib.sha256("\0".join([original, *args]).encode("utf-8", "replace")).hexdigest()
+
+
 def _inline_code(name: str, args: list[str]) -> str | None:
     """The code interpreter `name` is given inline, or None when it runs a
     script, a module, standard input, or nothing."""
@@ -2337,6 +2393,36 @@ FOLDER_OPTIONS = {
     "npm": ("--prefix",), "pnpm": ("--dir", "-C"), "yarn": ("--cwd",), "bun": ("--cwd",),
     "uv": ("--project", "--directory"), "poetry": ("-C", "--directory"), "go": ("-C",),
 }
+
+
+# What else fetches packages, for `_sets_up_packages`: managers that
+# `PACKAGE_MANAGERS` leaves out, since the Setup item does not follow them;
+# the subcommands that install, restore, or update, of any manager; the words
+# that may stand before one (`uv pip sync`, `go mod download`); and the
+# managers that install when given no subcommand.
+OTHER_PACKAGE_MANAGERS = frozenset({"bundle", "pipenv", "pdm", "composer", "dotnet", "mamba"})
+SETUP_SUBCOMMANDS = frozenset({
+    "install", "i", "ci", "clean-install", "add", "get", "sync", "restore", "update", "upgrade",
+    "fetch", "download",
+})
+SETUP_GROUPS = frozenset({"pip", "tool", "global", "mod", "env"})
+BARE_INSTALLERS = frozenset({"yarn", "bundle"})
+
+
+def _sets_up_packages(name: str, args: list[str]) -> bool:
+    """Whether `name args` is a package manager's install, restore, or update,
+    whether or not it names a package. Wider than `_package_install`, which
+    leaves a bare restore out because it changes no setup worth recording."""
+
+    if name in ("python", "python3", "py") and args[:2] == ["-m", "pip"]:
+        name, args = "pip", args[2:]
+    if name not in PACKAGE_MANAGERS and name not in OTHER_PACKAGE_MANAGERS:
+        return False
+    _, value_options = PACKAGE_MANAGERS.get(name, ((), frozenset()))
+    words = [a for a in _drop_values(args, value_options) if not a.startswith("-")]
+    if words and words[0] in SETUP_GROUPS:
+        words = words[1:]
+    return words[0] in SETUP_SUBCOMMANDS if words else name in BARE_INSTALLERS
 
 
 class _PackageInstall(NamedTuple):

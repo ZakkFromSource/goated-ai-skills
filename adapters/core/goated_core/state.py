@@ -7,7 +7,8 @@ skills loaded, which design references, skill references, and spawn-brief
 templates were read, and digests of the first distinct files read), the
 task's lasting skips (`actions.LastingSkip`) and what their notices named,
 the task's review points (`actions.ReviewPoints`) and the list its last
-closeout note named, the reads the current turn's
+closeout note named, digests of the checks the project listed when the
+session started, the reads the current turn's
 landed writes owe (`actions.OwedRead`), which
 template each of the current turn's spawns' briefs followed, the last turn
 seen, the latest user overrides, and the friction count (`friction.py`). Beside it,
@@ -86,7 +87,7 @@ class SessionState:
         "reference_reads", "brief_routed", "brief_task", "briefed", "loads", "template_reads",
         "skill_reference_reads", "spawn_templates", "open_holds", "held_gates", "friction",
         "retrospective_notice_shown", "files_read", "files_seen", "shell", "lasting_skips", "owed_reads",
-        "review_points", "carried_notices", "closeout_noted", "first_pushes",
+        "review_points", "carried_notices", "closeout_noted", "first_pushes", "listed_checks",
     )
 
     def __init__(self) -> None:
@@ -156,6 +157,11 @@ class SessionState:
         # force it. A fact about the session: no compaction, task, or clear ends
         # it; a later session's state starts without it, so there it is shared.
         self.first_pushes: list[dict] = []
+        # The checks the project's standards profile listed when the session
+        # started (`listed_checks.of_project`), or None while no start has
+        # recorded them, and then none counts: a list read any later could hold
+        # rows this session added. A fact about the session, recorded once.
+        self.listed_checks: list[str] | None = None
         # The reads each write of one turn owes, which a read gate let land
         # (round 5, R5): {"turn": <turn key>, "edits": {<call_id>: [<owed read>]}},
         # each owed read {"gate", "skill", "kind", "reference", "path"}.
@@ -331,6 +337,7 @@ class SessionState:
             "carried_notices": self.carried_notices,
             "closeout_noted": self.closeout_noted,
             "first_pushes": self.first_pushes,
+            "listed_checks": self.listed_checks,
         }
 
     @classmethod
@@ -367,6 +374,8 @@ class SessionState:
         state.first_pushes = [
             {key: _expect(_expect(push, dict).get(key), str) for key in ("remote", "branch", "call")}
             for push in _expect(data.get("first_pushes", []), list)]
+        listed = data.get("listed_checks")
+        state.listed_checks = None if listed is None else _string_list(listed)
         state.carried_notices = [
             {key: _expect(_expect(notice, dict).get(key), str)
              for key in ("gate", "skill", "kind", "turn")}
