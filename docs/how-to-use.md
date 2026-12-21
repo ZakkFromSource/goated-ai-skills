@@ -97,7 +97,8 @@ Possible durable target-project artifacts include:
 - `docs/wayfinding/<effort-slug>/` when approved branching uncertainty needs a
   durable local map and no configured tracker is used
 - ignored `.local/goated/` envelopes and handoffs for resumable work after
-  ignore verification
+  ignore verification, plus an optional append-only decision log for long or
+  unattended work
 - OS temp handoffs under `goated-handoffs/<project-name>/` as the fallback
 
 ## Pipeline 2: Target Project Delivery

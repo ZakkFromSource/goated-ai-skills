@@ -104,6 +104,10 @@ const REGISTRY_LINES: readonly string[] = [
   "          gate: spawn",
   "      - file: pause-safely.md",
   "        advisory: The autonomous approval mode is session state no tool call shows.",
+  "      - file: decision-log.md",
+  "        signal:",
+  "          kind: write-under-path",
+  "          path: .local/goated/decision-logs/",
   "",
   "  - name: retrospective",
   "    path: skills/agent-workflows/retrospective/SKILL.md",
@@ -394,6 +398,8 @@ const REGISTRY_LINES: readonly string[] = [
   "    references:",
   "      - file: architecture-blueprint-patterns.md",
   "        advisory: Choosing blueprint mode or interface shape is a judgment no tool call shows.",
+  "      - file: bakeoff.md",
+  "        advisory: Choosing to run competing candidates is a judgment no tool call shows; candidates may run in one agent.",
   "",
   "  - name: software-design-principles",
   "    path: skills/engineering/software-design-principles/SKILL.md",
@@ -481,6 +487,10 @@ const REGISTRY_LINES: readonly string[] = [
   "        advisory: The kind of prototype is a choice no tool call shows; prototype paths vary.",
   "      - file: ui-prototype.md",
   "        advisory: The kind of prototype is a choice no tool call shows; prototype paths vary.",
+  "      - file: prototype-handoff.md",
+  "        advisory: Whether the user must inspect the prototype later is a judgment no tool call shows; prototype paths vary.",
+  "      - file: bakeoff.md",
+  "        advisory: Choosing to run competing candidates is a judgment no tool call shows; candidates may run in one agent.",
   "",
   "  - name: receiving-code-review",
   "    path: skills/engineering/receiving-code-review/SKILL.md",
@@ -813,7 +823,8 @@ export const REGISTRY_FIXTURE = {
     },
     "handoff": {
       "spawn-brief.md": "enforced",
-      "pause-safely.md": "advisory"
+      "pause-safely.md": "advisory",
+      "decision-log.md": "enforced"
     },
     "automate-me": {
       "habit-mining.md": "advisory",
@@ -869,7 +880,8 @@ export const REGISTRY_FIXTURE = {
       "deepening-interface-patterns.md": "advisory"
     },
     "design-codebase-architecture": {
-      "architecture-blueprint-patterns.md": "advisory"
+      "architecture-blueprint-patterns.md": "advisory",
+      "bakeoff.md": "advisory"
     },
     "software-design-principles": {
       "process.md": "enforced",
@@ -887,7 +899,9 @@ export const REGISTRY_FIXTURE = {
     },
     "prototype": {
       "logic-prototype.md": "advisory",
-      "ui-prototype.md": "advisory"
+      "ui-prototype.md": "advisory",
+      "prototype-handoff.md": "advisory",
+      "bakeoff.md": "advisory"
     },
     "receiving-code-review": {
       "babysit.md": "advisory"

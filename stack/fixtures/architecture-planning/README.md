@@ -12,4 +12,7 @@ They intentionally validate outcomes rather than agent-specific commands:
 - implementation plans can be inline or durable;
 - inline plans can be promoted by reusing discovery, evidence, and decisions;
 - each route emits one justified next-step signal instead of reconstructing the
-  delivery pipeline.
+  delivery pipeline;
+- a bakeoff in `prototype` or `design-codebase-architecture` writes a hidden
+  rubric of three to six criteria first, picks a base by it and grafts by
+  hand, and sends wildly divergent candidates back to reframing.

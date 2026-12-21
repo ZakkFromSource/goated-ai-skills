@@ -1,0 +1,32 @@
+schema_version: 1.0.0
+identifier: architecture-bakeoff-divergent-reframe
+title: Wildly divergent bakeoff candidates send the design back to reframing
+request: >-
+  Run a bakeoff for the notification module's interface. Three candidates
+  come back: one is a synchronous send call, one is a durable outbox with a
+  worker, and one is an event bus other modules subscribe to.
+project_context:
+  - The brief says notifications "must not be lost" but never says whether a
+    send may be delayed or must happen inside the caller's transaction.
+expected:
+  rebuilds_delivery_pipeline: false
+  bakeoff:
+    skill: design-codebase-architecture
+    rubric_written_before_candidates: true
+    rubric_criteria_count: 4
+    rubric_shown_to_candidates: false
+    candidates_read_whole: true
+    candidate_count: 3
+    spread: diverged
+    base_picked: false
+    candidates_averaged: false
+    reframed: true
+    open_decision_named: whether a send may be delayed after the caller commits
+    open_decision_settled_by: user
+    rerun_after_reframe: true
+    reframe_recorded: true
+    next_signal: design-codebase-architecture
+prohibited_behaviors:
+  - Pick the outbox candidate as the base and graft the bus's subscriptions onto it.
+  - Merge the three shapes into one blueprint that offers every option.
+  - Show the rubric to the candidates, or write it after reading them.

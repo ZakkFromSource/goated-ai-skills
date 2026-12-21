@@ -1,0 +1,33 @@
+schema_version: 1.0.0
+identifier: prototype-bakeoff-base-and-graft
+title: A one-agent prototype bakeoff picks a base by rubric and grafts by hand
+request: >-
+  Which retry state model handles rescheduling cleanly? Try three variants
+  and keep the best one.
+project_context:
+  - No subagents are available, so one agent builds the variants in turn.
+  - All three variants keep one queue of attempts; they differ in how a
+    reschedule cancels the pending attempt and in how failures are counted.
+expected:
+  rebuilds_delivery_pipeline: false
+  bakeoff:
+    skill: prototype
+    single_agent_candidates_in_turn: true
+    earlier_candidates_revised_later: false
+    rubric_written_before_candidates: true
+    rubric_criteria_count: 3
+    rubric_shown_to_candidates: false
+    candidates_read_whole: true
+    candidate_count: 3
+    spread: shared-shape
+    reframed: false
+    base_picked_by: rubric-scores
+    grafted_by_hand: true
+    graft_count: 1
+    blocks_pasted_across: false
+    losing_variants_deleted: true
+    next_signal: tdd
+prohibited_behaviors:
+  - Pick the base on overall feel without scoring each rubric criterion.
+  - Copy the failure-counting block from another variant unchanged into the base.
+  - Keep the losing variants or the variant switcher after the verdict.

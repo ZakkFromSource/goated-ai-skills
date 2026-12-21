@@ -61,6 +61,7 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
    - Define `<effort-slug>` from the active envelope or a short filesystem-safe
      topic. If updating an existing handoff, read it before writing.
    - Write a tracked handoff only when the user explicitly requests one, and keep tracked handoffs public-safe.
+   - For long, multi-phase, or unattended work, an optional append-only decision log can sit beside the handoff in the same ignored or temporary storage, never a tracked path. Read [Decision Log](references/decision-log.md) before writing its first row.
 
 3. Gather references instead of copying content:
    - Link or list the relevant spec or legacy PRD, ticket or remote issue, ADR, context matrix, standards profile, code files, tests, docs, commits, or commands.
@@ -89,6 +90,7 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
 
 7. Finalize and report:
    - Re-read the handoff for concision and source references, and confirm it does not duplicate long artifacts.
+   - If the work kept a decision log, audit it against what happened, as its reference says, and list its absolute path under Important References.
    - Use `verification-before-completion` before claiming the handoff is complete, checked, or ready for a future session.
    - Report the absolute handoff path and the most important next step.
 
@@ -176,3 +178,5 @@ Linked support files:
 - [Pause Safely](references/pause-safely.md), read only in the `autonomous`
   approval mode when an unattended run must stop cleanly and leave a resume
   note.
+- [Decision Log](references/decision-log.md), read at Step 2 before the
+  first row of an optional decision log, and at Step 7 for its audit.

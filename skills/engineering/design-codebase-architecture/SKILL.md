@@ -70,6 +70,7 @@ Use project terms for concrete names. These terms shape blueprint quality:
    - Identify planned modules by responsibility and hidden complexity, not by speculative file tree.
    - Define the caller-facing interface shape: entry points, caller knowledge, invariants, error modes, configuration, and expected results.
    - Where the interface choice matters, sketch two shapes that differ in kind, choose the one simplest for callers, and record the other under deferred alternatives (`process.md#design-twice` in `software-design-principles`).
+   - When a wrong shape would be costly and several full candidates should compete, read [Bakeoff](references/bakeoff.md) before producing any of them.
    - Assign data/state ownership and describe cross-module flow.
    - Classify dependencies as in-process, local-substitutable, remote-owned, true external, or unknown.
    - Introduce ports/adapters only where there is a real seam or dependency category justifies variation.
@@ -165,4 +166,4 @@ sequentially without delegation.
 
 ## References
 
-Linked support file, read at the workflow gate above: [Architecture Blueprint Patterns](references/architecture-blueprint-patterns.md).
+Linked support files, read at the workflow gates above: [Architecture Blueprint Patterns](references/architecture-blueprint-patterns.md) and [Bakeoff](references/bakeoff.md).

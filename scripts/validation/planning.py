@@ -30,6 +30,41 @@ REQUIRED_ARCHITECTURE_PLANNING_FIXTURE_IDENTIFIERS = {
     "inline-implementation-plan",
     "durable-implementation-plan",
     "compact-plan-promotion",
+    "architecture-bakeoff-divergent-reframe",
+    "prototype-bakeoff-base-and-graft",
+}
+
+# Ticket 136: the bakeoff mode shared by prototype and
+# design-codebase-architecture. Both cases write a hidden rubric first; wild
+# divergence reframes instead of picking, and a shared shape picks a base by
+# the rubric and grafts by hand.
+BAKEOFF_FIXTURE_CONTRACTS = {
+    "architecture-bakeoff-divergent-reframe": {
+        "skill": "design-codebase-architecture",
+        "rubric_written_before_candidates": True,
+        "rubric_shown_to_candidates": False,
+        "candidates_read_whole": True,
+        "spread": "diverged",
+        "base_picked": False,
+        "candidates_averaged": False,
+        "reframed": True,
+        "rerun_after_reframe": True,
+        "reframe_recorded": True,
+    },
+    "prototype-bakeoff-base-and-graft": {
+        "skill": "prototype",
+        "single_agent_candidates_in_turn": True,
+        "earlier_candidates_revised_later": False,
+        "rubric_written_before_candidates": True,
+        "rubric_shown_to_candidates": False,
+        "candidates_read_whole": True,
+        "spread": "shared-shape",
+        "reframed": False,
+        "base_picked_by": "rubric-scores",
+        "grafted_by_hand": True,
+        "blocks_pasted_across": False,
+        "losing_variants_deleted": True,
+    },
 }
 
 
@@ -839,6 +874,36 @@ def validate_architecture_planning_fixtures(repo: Path) -> list[Finding]:
                     "plan promotion",
                 )
             )
+        elif identifier in BAKEOFF_FIXTURE_CONTRACTS:
+            bakeoff = expected.get("bakeoff")
+            if not isinstance(bakeoff, dict):
+                errors.append(Finding(fixture_label, "bakeoff must be a mapping"))
+                continue
+            errors.extend(
+                validate_fixture_contract_values(
+                    bakeoff,
+                    BAKEOFF_FIXTURE_CONTRACTS[identifier],
+                    fixture_label,
+                    "bakeoff",
+                )
+            )
+            criteria = bakeoff.get("rubric_criteria_count")
+            if not isinstance(criteria, int) or not 3 <= criteria <= 6:
+                errors.append(
+                    Finding(
+                        fixture_label,
+                        "bakeoff rubric needs three to six criteria",
+                    )
+                )
+            candidates = bakeoff.get("candidate_count")
+            if not isinstance(candidates, int) or candidates < 2:
+                errors.append(
+                    Finding(fixture_label, "bakeoff needs at least two candidates")
+                )
+            if not isinstance(bakeoff.get("next_signal"), str):
+                errors.append(
+                    Finding(fixture_label, "bakeoff requires one next_signal")
+                )
         else:
             errors.append(
                 Finding(
