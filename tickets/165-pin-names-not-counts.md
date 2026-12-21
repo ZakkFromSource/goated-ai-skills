@@ -42,22 +42,61 @@ The over-threshold list is already a list.
 
 ## Acceptance Criteria
 
-- [ ] Skills, catalog entries and each fixture family's scenarios are pinned
+- [x] Skills, catalog entries and each fixture family's scenarios are pinned
       as sorted names, one per line, and the asserted counts derive from them.
-- [ ] Replaying Wave 26's case passes and is recorded in the ticket: two
+- [x] Replaying Wave 26's case passes and is recorded in the ticket: two
       branches from one base, each adding a different skill to the pins,
       merge with no conflict to pins that pass. The old pins merged to a
       count of 48 where the validator printed 49.
-- [ ] Removing one skill, or one fixture from a family, fails with that
+- [x] Removing one skill, or one fixture from a family, fails with that
       name in the message.
-- [ ] The comment above the pins says how to update them, and the merge
+- [x] The comment above the pins says how to update them, and the merge
       routine's "recompute every count" step is no longer needed.
-- [ ] The three repo checks pass.
+- [x] The three repo checks pass.
 
 ## Expected Proof
 
 - The replayed merge (scratch worktree), the name-failure probes, and the
   repo checks.
+
+## Evidence
+
+Recorded on 2026-12-21, in a scratch worktree removed afterwards. Each probe
+ran `python -m unittest tests.test_validator_compatibility`.
+
+1. **Pins.** `SKILL_NAMES`, `CATALOG_ENTRY_NAMES` and
+   `FIXTURE_SCENARIO_NAMES` hold the names. The expected output and the count
+   assertions use the length of each list. Swapping two pinned names fails
+   with `pinned names must be sorted, each listed once`.
+2. **Wave 26 replay, new pins.** From a base without `quality-gates` and
+   `code-migrations` in the pins, branch A added the first to both name lists
+   and branch B the second. B merged A with no conflict, the merged file
+   equalled this ticket's, and all 36 tests passed.
+3. **Wave 26 replay, old pins** (`44e89f1`, base set to 47). Both branches
+   moved the two counts to 48. Git merged them cleanly to 48, the validator
+   printed 49, and three tests failed with `49 != 48` or the same difference
+   in the printed output.
+4. **Name failures**, each from the unchanged tree:
+   - removed the `caveman` skill folder:
+     `implemented skills: pinned but missing ['caveman']`;
+   - removed its registry entry:
+     `catalog entries: pinned but missing ['caveman']`;
+   - removed `routing/prose-deslop.yaml`:
+     `Adaptive routing fixtures: pinned but missing ['prose-deslop']`;
+   - added `markers/zz-extra.yaml`:
+     `Marker-line fixtures: ... found but not pinned ['zz-extra']`.
+5. **Merge routine.** Skill, catalog and fixture counts need no recount after
+   a merge. Two additions that sort side by side still conflict, and both
+   lines are kept. `SHARED_POLICY_WORDS` still needs a check against the
+   validator: two tickets that move it to the same number merge silently.
+6. **Repo checks.** `scripts/validate_skills.py` and
+   `scripts/compare_v1_v2_context.py` exited 0. The full suite ran 1,673
+   tests: OK, 3 skipped.
+
+## Hook-System Decision
+
+None. Only a repository test changes: no skill, trigger, gate, route or
+script step.
 
 ## Blocked By
 
