@@ -36,16 +36,80 @@ Load `code-security-review` for this change: it writes outside the repo
 - `stack/AGENTS.md`, for what the shared policy is and where frameworks load
   it.
 
+## What Changed
+
+- `tools/README.md` states the layer's rules and documents sync: flags, exit
+  codes, the config format, its four layouts (`distribution`, `stack`,
+  `flat-skills`, `policy-file`), what it touches, and what it refuses.
+- `tools/sync_installed_copies.py` plans every target before writing any.
+  The default run lists adds, updates and "would delete" files, with a
+  unified diff per update. `--write` copies; `--write --delete` deletes
+  extras inside managed folders only; `--delete` alone is refused.
+- `tools/sync.example.yaml` holds `~`-relative example paths only.
+- `tests/test_sync_installed_copies.py` drives `main()` against temporary
+  folders only. The two repo-overlap cases run without `--write`, so a broken
+  guard cannot write beside the repo.
+- `docs/install.md` gains "Refresh With Installed-Copy Sync" and rewords the
+  "Installer scripts" out-of-scope line; `README.md`'s "no installer script"
+  line now points to the opt-in tool.
+
+## Security Review
+
+`code-security-review` ran as a static review gate on this change, not a full
+audit. The trust path: the user's config and the checked-out registry and
+source tree (inputs) drive writes and deletes in folders outside the repo
+(sink). No high-evidence finding.
+
+- **Path traversal.** Destination paths come from walking source folders
+  (relative, no `..`) and from registry skill names, checked against
+  `^[a-z0-9][a-z0-9-]*$` with each skill folder resolved inside `skills/`. The
+  only path a config supplies is the target itself, which must be absolute
+  (or `~`-relative). The config is read with `yaml.safe_load`.
+- **Symlinks and junctions.** A link is detected with `lstat` (symlink, or a
+  Windows reparse point, which covers junctions). Sync refuses a link under a
+  target root, at a destination file, or anywhere in a source folder, so it
+  neither writes nor deletes through one. The configured path itself, a
+  folder target's root or a policy file, may be a link; the README says so.
+  Tests cover a refused symlink and, on Windows, a refused junction, and a
+  symlinked policy file written through (review fix F2).
+- **Target validation.** Every target is checked before any write: a
+  relative path, a target that is, holds, or sits inside the source repo,
+  two targets where one holds the other, an unknown layout, name, skill or
+  key, and a file where a folder belongs (or the reverse) all stop the run
+  with exit 2 and nothing written.
+- **Deletion.** Only with `--write --delete`, only files inside the folders
+  sync manages, and only files found by the link-refusing walk.
+- **Residual risk.** Checks happen at plan time, so a link created between
+  planning and writing would be followed (check-then-act). Exploiting that
+  needs write access to the user's own install folders already. Sync keeps
+  no backup; the dry-run diff is the safeguard. A partial write is possible
+  if the disk fails mid-run; a rerun completes it.
+
+## Enforcement Decision
+
+Advisory (spec R7). Sync is an opt-in tool a person runs, not a skill step,
+so no gate, notice, or closeout item applies.
+
+## Hook-System Decision
+
+None. `tools/` is not a skill folder: this ticket adds or changes no skill,
+trigger, router gate, route, ticket order, or script step, and the registry
+is unchanged. No gate, notice, closeout item, registry reference signal, or
+usage-log entry is added, so `adapters/core/`,
+`stack/enforcement-contract.md`, and the conformance scenarios stay as they
+are. No `CHANGELOG.md` line is added: none is written before `v2.0.0` is
+cut.
+
 ## Acceptance Criteria
 
-- [ ] `tools/README.md` states the layer's rules.
-- [ ] Tests show sync's default run writes nothing, a run with the flag
+- [x] `tools/README.md` states the layer's rules.
+- [x] Tests show sync's default run writes nothing, a run with the flag
       writes only to configured targets, and nothing is deleted without the
       delete flag.
-- [ ] The install docs and `README.md` describe sync; no private path
+- [x] The install docs and `README.md` describe sync; no private path
       appears.
-- [ ] The enforcement decision is recorded; the changelog line is added; the
-      three repo checks pass.
+- [x] The enforcement decision is recorded; the three repo checks pass. The
+      changelog line waits for `v2.0.0`.
 
 ## Expected Proof
 

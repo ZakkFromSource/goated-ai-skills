@@ -25,7 +25,8 @@ Current V2 notes:
 - Integrated installs share universal behavior through `stack/AGENTS.md`.
 - Runtime bootstrap, automatic activation, generated plugin manifests, hook
   setup, installer scripts, and framework detection automation remain out of
-  scope.
+  scope. The opt-in installed-copy sync in [`tools/`](../tools/README.md)
+  refreshes install targets you configure; it does not choose them.
 - Tiny one-off tasks can skip the full workflow when the request is small, obvious, and low risk.
 - Existing V1 installations can follow
   [the migration guide](migration-v1-to-v2.md); release evidence is recorded in
