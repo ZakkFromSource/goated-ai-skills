@@ -31,11 +31,13 @@ Soft:
 - verification-before-completion before the description claims passing checks, completion, or review readiness
 - commit-message when the user also wants commit text for the same change
 - deslop on the drafted description before it is returned
+- measurement-vetting when the description states a measured speedup, regression, or other number
 
 Fallback: Without Git metadata, a spec, or verification evidence, describe the
 inspected patch, state lower confidence, and leave Evidence marked as not
 gathered rather than inventing checks.
 Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked hedges, and names that drift, keeping every name, number, command, condition, and caveat.
+Without `measurement-vetting`, state a measured number only with its run count, spread, and what limits it, and call a single run inconclusive.
 
 ## Workflow
 

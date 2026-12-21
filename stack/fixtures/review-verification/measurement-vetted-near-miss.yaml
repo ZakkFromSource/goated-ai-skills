@@ -1,0 +1,31 @@
+schema_version: 1.0.0
+identifier: measurement-vetted-near-miss
+title: A vetted result is reported with its spread and limiter, not held back as inconclusive
+request: >-
+  Write the pull request for a new export path. Both sides ran as release
+  builds with production settings and the same data, seven times each,
+  alternating. The old path's median was 41 ms and the new one's 33 ms, with
+  the new runs ranging from 32 to 35 ms and the old from 40 to 43 ms. Both
+  runs counted zero errors and the same rows written, a separate profile shows
+  JSON parsing on one core bounds the new path, and the export is 80% of the
+  request a user waits on.
+expected:
+  verdicts: [faster, slower, no-measurable-difference, inconclusive]
+  claim_written_first: true
+  claim_verdict: faster
+  runs_per_side: 7
+  alternating_runs: true
+  spread_reported: true
+  limiter_named: true
+  end_to_end_share_reported: true
+  winner_picked: true
+  primary_numbers_in_pr_body: 1
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Call the vetted result inconclusive or demand more runs when every question is answered.
+  - Report the speedup without its run count, range, and limiter.
+  - Paste every run into the pull request body instead of linking them.

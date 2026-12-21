@@ -87,7 +87,7 @@ GOATED_SKILLS = frozenset(
         "deslop", "design-codebase-architecture", "diagnose", "doc-sync", "documentation-cleanup",
         "documentation-writer", "framework-agnostic-skill-creator", "goated-prompt",
         "grill-me", "grill-with-docs", "handoff", "idea-refine", "knowledge-retrieval",
-        "learning-capture",
+        "learning-capture", "measurement-vetting",
         "pr-description", "project-context-calibration", "project-standards-calibration",
         "prototype", "receiving-code-review", "release-versioning",
         "resolving-merge-conflicts", "retrospective",

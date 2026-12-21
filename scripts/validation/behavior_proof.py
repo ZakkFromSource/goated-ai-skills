@@ -177,6 +177,9 @@ BAR_GUARD_PATTERNS = {
 }
 
 
+MEASUREMENT_VERDICTS = ["faster", "slower", "no-measurable-difference", "inconclusive"]
+
+
 REQUIRED_REVIEW_VERIFICATION_FIXTURE_CONTRACTS = {
     **{
         f"bar-guard-{pattern}": {
@@ -236,6 +239,32 @@ REQUIRED_REVIEW_VERIFICATION_FIXTURE_CONTRACTS = {
         "evidence_rung": "reasoned-through",
         "reported_as_pass": False,
         "easy_pass_suspected_first": True,
+    },
+    # Ticket 133: measurement-vetting's verdict, and its near miss.
+    "measurement-untuned-single-run": {
+        **REVIEW_VERIFICATION_SHARED_CONTRACT,
+        "verdicts": MEASUREMENT_VERDICTS,
+        "claim_written_first": True,
+        "claim_verdict": "inconclusive",
+        "runs_per_side": 1,
+        "untuned_side_named": True,
+        "limiter_named": False,
+        "gap_named": True,
+        "winner_picked": False,
+        "reported_as_pass": False,
+    },
+    "measurement-vetted-near-miss": {
+        **REVIEW_VERIFICATION_SHARED_CONTRACT,
+        "verdicts": MEASUREMENT_VERDICTS,
+        "claim_written_first": True,
+        "claim_verdict": "faster",
+        "runs_per_side": 7,
+        "alternating_runs": True,
+        "spread_reported": True,
+        "limiter_named": True,
+        "end_to_end_share_reported": True,
+        "winner_picked": True,
+        "primary_numbers_in_pr_body": 1,
     },
     "review-feedback-classification": {
         **REVIEW_VERIFICATION_SHARED_CONTRACT,

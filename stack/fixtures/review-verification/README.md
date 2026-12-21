@@ -14,6 +14,9 @@ They validate portable outcomes rather than agent-specific commands:
   sanity checking;
 - each key claim names its rung on the evidence ladder, and an inconclusive
   verdict is never reported as a pass (Ticket 128);
+- a measured number is vetted before it is reported: a single run against an
+  untuned side is inconclusive, and a vetted result is reported with its run
+  count, spread, and limiter (Ticket 133);
 - the standards review guards the bar: each of the five ways a diff lowers it
   (a threshold lowered, a test made easier, a checker silenced, work left
   unfinished, an exception nobody agreed to) is a finding, while tightening

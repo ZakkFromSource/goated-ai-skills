@@ -14,6 +14,7 @@ Use `verification-before-completion` as the soft final evidence gate before clai
 - `subagent-driven-development` - coordinates fresh implementer and reviewer agents while preserving main-agent ownership.
 - `prototype` - creates local throwaway artifacts to answer one focused question.
 - `diagnose` - investigates bugs, flakes, failures, and performance regressions through repro, hypotheses, instrumentation, and root-cause proof before fixes.
+- `measurement-vetting` - vets a measured number before it is reported or acted on: names the limiter, checks tuning, physical limits, errors, alternating repeat runs, end-to-end relevance, and whether the work happened, then gives a verdict with its run count and spread; an optional loop keeps or reverts one change per measurement.
 - `tdd` - guides behavior-first red, green, refactor work.
 - `code-refinement` - refines recently changed code after an explicit cleanup request or concrete refinement-debt finding while preserving behavior and avoiding unrelated churn.
 - `software-design-principles` - supplies design rules, checklists, and a red-flag table for designing, changing, and reviewing code; defaults yield to project standards.
