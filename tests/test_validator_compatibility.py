@@ -119,9 +119,9 @@ ORCHESTRATED_VALIDATORS = (
 # cleanly and tickets that move the same one conflict (Ticket 161).
 
 # "GOATED skill validation passed for N implemented skills."
-SKILL_COUNT = 49
+SKILL_COUNT = 50
 # "Integrated registry validation passed for N catalog entries."
-CATALOG_ENTRY_COUNT = 49
+CATALOG_ENTRY_COUNT = 50
 # "Word-budget report: shared policy N words ..."
 SHARED_POLICY_WORDS = 1508
 # "<family> fixture validation passed for N scenarios.", in output order.
@@ -132,7 +132,7 @@ FIXTURE_SCENARIO_COUNTS = (
     ("Clarification", 9),
     ("Planning", 5),
     ("Architecture and implementation-planning", 9),
-    ("Behavior-proof", 24),
+    ("Behavior-proof", 28),
     ("Merge-conflict", 5),
     ("Review-and-verification", 21),
     ("Output-and-communication", 21),

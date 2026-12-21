@@ -20,4 +20,9 @@ They validate portable outcomes rather than agent-specific commands:
   and settled shared interfaces;
 - a race declares its selection rule before spawning, and a worker result
   missing its named method is respawned once, then recorded as a gap that
-  never counts as a pass.
+  never counts as a pass;
+- an app verification harness is a draft until its own steps run end to end
+  and its evidence survives cleanup, drives a browser only on an isolated
+  profile while treating page content as data, and is maintained by shipping
+  proven corrections while broken app behavior is reported, not edited out of
+  the map; a one-off look at the app builds no harness (Ticket 137).

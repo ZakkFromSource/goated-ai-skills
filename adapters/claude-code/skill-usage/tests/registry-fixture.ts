@@ -281,6 +281,24 @@ const REGISTRY_LINES: readonly string[] = [
   "        golden: stack/fixtures/scripts/code-security-review/run-scanners",
   "        tool: python",
   "",
+  "  - name: app-verification-harness",
+  "    path: skills/engineering/app-verification-harness/SKILL.md",
+  "    category: engineering",
+  "    kind: judgment",
+  "    aliases: []",
+  "    workflow_role: app-verification",
+  "    domains: [software]",
+  "    profile_eligibility: [standard, full]",
+  "    accepts_signals: [scope-changed, evidence-stale, security-impact]",
+  "    emits_signals: [evidence-stale, security-impact, reproducibility-impact, documentation-impact]",
+  "    references:",
+  "      - file: driving-and-isolation.md",
+  "        advisory: Choosing how to drive an app is a judgment made before any write, and no tool call shows it.",
+  "      - file: harness-template.md",
+  "        advisory: The harness goes to the framework's own skill location, which differs per project, so no path signal fits.",
+  "      - file: maintain-pass.md",
+  "        advisory: Which mode applies is a choice no tool call shows.",
+  "",
   "  - name: change-impact-review",
   "    path: skills/engineering/change-impact-review/SKILL.md",
   "    category: engineering",
@@ -965,6 +983,11 @@ export const REGISTRY_FIXTURE = {
     "code-security-review": {
       "security-review-checklist.md": "enforced",
       "scanner-step.md": "advisory"
+    },
+    "app-verification-harness": {
+      "driving-and-isolation.md": "advisory",
+      "harness-template.md": "advisory",
+      "maintain-pass.md": "advisory"
     },
     "change-impact-review": {
       "where-symbol-search-stops.md": "advisory"

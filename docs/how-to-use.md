@@ -449,6 +449,14 @@ contract.
 - **Typical output**: The one fact the change is safe because of, with its rung on the evidence ladder and a proven or unproven verdict; confirmed risks with place, likelihood and cost; what was checked and cleared; expand/contract when stored data or a wire format must migrate; and the cheapest check before merging.
 - **Pipeline role**: Optional review before a change lands. It feeds its safety fact to `verification-before-completion` and hands security risks to `code-security-review`; it does not check standards or spec fit.
 
+#### `app-verification-harness`
+
+- **Purpose**: Gives a project its own `verify-<app>` skill that launches the real app, checks its health, drives features as a user would, captures evidence, and cleans up, with a map of the top features.
+- **Use when**: Agents keep needing proof from the running app and have no repeatable way to get it, or an existing harness or feature map may have drifted from the app.
+- **Typical input**: The project's source and start command, where its skills and evidence live, and which data or services must not be touched. It asks before installing a driver.
+- **Typical output**: In create mode, a harness proven by one full run, or a draft labelled as one. In maintain mode, `clean`, `changed`, or `blocked`, with proven corrections and any broken app behavior reported rather than edited out of the map.
+- **Pipeline role**: Optional setup before delivery work that needs behavior proof. Its runs supply evidence to `verification-before-completion`; it does not replace automated tests.
+
 #### `documentation-writer`
 
 - **Purpose**: Creates or substantially revises durable documentation from source evidence and audience needs.

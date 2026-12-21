@@ -90,6 +90,7 @@ Fallback: Without the shared policy or registry, use the rules in this file.
      guides, manuals, or runbooks; `documentation-cleanup` for docs audits;
      `goated-prompt` for prompts; `retrospective` after a merged delegated
      wave or recurring friction; `prototype` for cheap evidence;
+     `app-verification-harness` for repeatable proof in the running app;
      `setup-scribe` for setup knowledge; `release-versioning` for releases
      and changelog lines. Leave an uninstalled skill out of `requires:`.
    - Before stating what a skill does, or writing a `goated-skip` for it,

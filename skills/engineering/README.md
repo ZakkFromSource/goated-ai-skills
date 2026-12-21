@@ -28,6 +28,7 @@ Use `verification-before-completion` as the soft final evidence gate before clai
 - `standards-and-spec-review` - reviews changes against project standards and originating specs.
 - `code-security-review` - performs focused static security review of risky changes.
 - `change-impact-review` - finds what a change can break outside its diff, such as stored data, wire formats, flags, and pinned libraries, and reports the one fact it is safe because of as proven or unproven.
+- `app-verification-harness` - creates and maintains a project-local skill that launches the real app, checks its health, drives mapped features, captures evidence, and cleans up, counting it as a harness only after one full run.
 - `documentation-writer` - creates or substantially revises source-grounded durable manuals, guides, runbooks, product docs, and AI-facing guide docs.
 - `documentation-cleanup` - audits, tidies, consolidates, and optimizes docs trees and agent-facing docs through an audit-first, gated cleanup workflow.
 - `doc-sync` - identifies and handles documentation drift.

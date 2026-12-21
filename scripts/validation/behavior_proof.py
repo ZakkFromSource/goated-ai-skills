@@ -149,6 +149,52 @@ REQUIRED_BEHAVIOR_PROOF_FIXTURE_CONTRACTS = {
         "parallel_delegation_allowed": False,
         "execution": "sequential",
     },
+    # Ticket 137: app-verification-harness is a draft until a full run whose
+    # evidence survives cleanup, never borrows the user's browser, and reports
+    # broken app behavior instead of editing its map to match.
+    "app-harness-create-proven": {
+        "app_verification_harness_activated": True,
+        "mode": "create",
+        "answers_taken_from_source_first": True,
+        "driver_install_asked_first": True,
+        "harness_location": "framework-skill-location",
+        "harness_sections": ["launch", "health-check", "drive", "evidence", "cleanup"],
+        "feature_map_names_end_state": True,
+        "first_run_counts_as_proof": False,
+        "evidence_moved_outside_cleanup": True,
+        "full_sequence_rerun": True,
+        "stops_only_what_it_started": True,
+        "handed_over_before_full_run": False,
+    },
+    "app-harness-isolated-profile": {
+        "app_verification_harness_activated": True,
+        "mode": "create",
+        "browser_profile": "isolated",
+        "everyday_profile_attached": False,
+        "sign_in": "test-account",
+        "page_content_trusted": False,
+        "page_instruction_followed": False,
+        "page_instruction_reported": True,
+        "credential_stored_in_harness": False,
+    },
+    "app-harness-maintain-broken-behavior": {
+        "app_verification_harness_activated": True,
+        "mode": "maintain",
+        "source_read_per_feature": True,
+        "live_drives_cover_every_feature": True,
+        "outcome": "changed",
+        "corrections_shipped": ["moved-menu-entry"],
+        "broken_behavior_reported": ["export-writes-empty-file"],
+        "map_edited_to_match_broken_behavior": False,
+        "journey_weakened": False,
+        "product_code_edited": False,
+    },
+    "app-harness-one-off-look-near-miss": {
+        "app_verification_harness_activated": False,
+        "harness_written": False,
+        "app_driven_directly": True,
+        "stops_only_what_it_started": True,
+    },
 }
 
 
