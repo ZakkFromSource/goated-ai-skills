@@ -105,7 +105,10 @@ fact as unproven with the cheapest run that would prove it.
    reported as **unproven**, whatever its rung; pointing and reasoning are
    evidence, not proof. Suspect a run that passes too easily, such as one
    with no assertion, before trusting it. Done when the fact has a rung and a
-   verdict: proven (run or reproduced) or unproven.
+   verdict: proven (run or reproduced) or unproven. In
+   `verification-before-completion`'s terms, proven is verified, and
+   unproven is not verified, or inconclusive when the evidence is mixed;
+   neither is a pass.
 
 6. **Name the remedy when the fact concerns stored data or a wire format.**
    If the change is safe only when every reader and writer of a stored shape

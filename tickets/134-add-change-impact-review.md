@@ -51,13 +51,13 @@ script steps, which then follow that spec's R1 to R3.
 
 ## Acceptance Criteria
 
-- [ ] `change-impact-review` is implemented, registered, documented and
+- [x] `change-impact-review` is implemented, registered, documented and
       listed under `engineering`.
-- [ ] Fixtures show a safety fact reported as unproven when no run backs
+- [x] Fixtures show a safety fact reported as unproven when no run backs
       it, and a near miss where a run proves it.
-- [ ] The R7 decision is recorded, with contract rows and scenarios for any
+- [x] The R7 decision is recorded, with contract rows and scenarios for any
       enforced rule.
-- [ ] Skill evaluation runs, or its plan and residual risk are recorded, and
+- [x] Skill evaluation runs, or its plan and residual risk are recorded, and
       the repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
@@ -151,7 +151,7 @@ risk follow.
 ## Closeout
 
 - [x] `change-impact-review` is implemented
-      (`skills/engineering/change-impact-review/`, 1,455 words, one advisory
+      (`skills/engineering/change-impact-review/`, 1,477 words, one advisory
       reference), registered (`kind: judgment`,
       `workflow_role: impact-review`), documented (`docs/how-to-use.md`),
       and listed (`README.md`, `skills/engineering/README.md`).
