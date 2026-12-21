@@ -41,6 +41,9 @@ The fixture format is checked directly by `scripts/validate_skills.py`. It
 deliberately has no JSON Schema while V2 fixture serialization is still
 maturing; the registry remains the only formally schema-validated V2 contract.
 
+`trigger-prompts/` holds no route scenarios. It has the sample prompts for the
+trigger-collision check, which its own README explains.
+
 Manual or host-driven review should confirm:
 
 - the router does not narrate routine routing or silently activate a long

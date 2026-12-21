@@ -59,6 +59,21 @@ ranking, pinned by its tests.
 - Pstack Tickets 133, 134, 135 and 136, and Tickets 143, 146 and 147, so
   every new skill is in the catalog.
 
+## Outcome
+
+- **Framework finding (2026-12-21):** Claude Code and OpenCode list each
+  skill's name and description to the model before it reads any body, so the
+  check was built. Codex has listed names only by default since CLI 0.176.0,
+  and Hermes shows the first 60 characters. Sources and the ledger are in
+  `docs/agents/skill-descriptions.md`.
+- **Name and description:** the check scores both, because that is what those
+  frameworks list.
+- **First run:** 49 warnings over 245 prompts for 49 skills. 38 of the 147
+  positive prompts miss their skill, and 11 of the 98 negative prompts rank it
+  above the owner. No description or prompt was changed to clear one.
+- **Enforcement decision:** none. The check is maintainer tooling and changes
+  no skill, trigger or route.
+
 ## Scope Exclusions
 
 - Making warnings fail the build.

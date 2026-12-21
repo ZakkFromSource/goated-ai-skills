@@ -28,6 +28,7 @@ CONCERN_CASES = {
     "operations": ("validate_setup_scribe_fixtures", {"shared", "trust_config"}),
     "reporting": ("collect_fixture_counts", {"shared"}),
     "adapters": ("validate_adapter_boundary", {"shared"}),
+    "trigger_prompts": ("find_trigger_collisions", {"shared", "skill_packages"}),
 }
 
 

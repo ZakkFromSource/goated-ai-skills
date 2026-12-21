@@ -1,0 +1,77 @@
+# Skill Descriptions: Evidence And Rejected Edits
+
+Read this before changing a skill's `description`. It records which agent
+frameworks choose a skill from its description, how to read the
+trigger-collision warnings, and which description edits were already tried and
+rejected.
+
+## Which Frameworks Route From Descriptions
+
+**Question (Ticket 149):** does any framework that `docs/install.md` covers
+choose a skill from its description alone, before it reads the body?
+
+**Answer: yes, Claude Code and OpenCode by default.** Both put each skill's
+name and description in front of the model and nothing from the body, and the
+model picks from that list. The name is always listed too, so "alone" here
+means "without the skill body". The check is therefore built, and it scores
+the name with the description.
+
+Sources are first-party pages read on 2026-12-21. None shows a page date.
+
+| Framework | What the model sees before it picks a skill | Routes from descriptions? | Source |
+| --- | --- | --- | --- |
+| Claude Code | Name and description. The body loads on use. When the list passes 1% of the context window, descriptions are dropped, least-used skills first; names stay. | Yes | [Extend Claude with skills](https://code.claude.com/docs/en/skills) |
+| OpenCode | ID, name and description, "not the full Markdown body". A skill without a description is not listed. | Yes | [Skills](https://opencode.ai/docs/skills/) |
+| Codex | From CLI 0.176.0, name and location only. `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` brings descriptions back; 0.175.0 listed them by default. | Not by default; by name | [Build skills](https://learn.chatgpt.com/docs/build-skills) |
+| Hermes | Name and the first 60 characters of the description. `skills.index_desc_limit` raises that to at most 1,024. | Only from the first 60 characters | [Skills System](https://hermesagent.com/docs/user-guide/features/skills) |
+
+What follows from this for a description (inference, not from the sources):
+
+- Put the words that tell a skill from its neighbours first. Hermes cuts the
+  rest by default, and "Use when" already takes nine of its 60 characters.
+- On current Codex defaults the skill's name carries the routing, so the
+  check says little about Codex there.
+- A person can also name a skill outright in all four, and the shared policy,
+  the router and the Claude Code adapter steer the choice as well. A warning
+  is a reason to look, not proof that a request goes wrong.
+
+Check the table again when a framework changes how it lists skills. It
+replaces the Codex row of the dated host table in
+`docs/invocation-topology-decision-report.md` for this question; that report
+stays as it was accepted.
+
+## Reading The Warnings
+
+`uv run python scripts/validate_skills.py` prints trigger-collision warnings
+last. They never change the exit code. Each names a skill and a sample prompt
+from `stack/fixtures/routing/trigger-prompts/prompts.yaml`:
+
+- **"misses its own prompt"**: another skill scores at least as high, or no
+  description shares a word with the prompt.
+- **"outranks"**: the skill scores above the one the prompt belongs to.
+- **"has no sample prompts"**: add an entry for the skill.
+
+The score counts shared words and cannot judge meaning. A warning may mean the
+description lacks a word people use, that two descriptions overlap, or only
+that the wording happened to match elsewhere. When it is the last, leave both
+the description and the prompt as they are.
+
+Before keeping a description edit, evaluate it as
+`skills/agent-workflows/framework-agnostic-skill-creator/references/skill-evaluation.md`
+describes. A better word score alone is not evidence that an agent picks the
+skill more often.
+
+## Rejected Description Edits
+
+Add a row when evaluation evidence turns a description edit down, so the same
+wording is not tried again. Leave accepted edits out; Git has them. Keep old
+rows. Name the framework and model version in the evidence, because the same
+wording can score differently after an update.
+
+| Date | Skill | Rejected wording | Evidence, before and after | Why it was rejected | Ticket or commit |
+| --- | --- | --- | --- | --- | --- |
+
+No edit has been rejected on evaluation evidence yet.
+
+The word-based check and the idea of this ledger come from agent-skills (MIT,
+commit e997ac5), restated in GOATED's words.

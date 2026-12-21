@@ -411,7 +411,10 @@ class ValidatorCompatibilityTests(unittest.TestCase):
         result = run_validator()
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, EXPECTED_SUCCESS_OUTPUT)
+        # The warnings come last and are not pinned, so that they cannot fail
+        # the build; tests/test_trigger_prompts.py covers them.
+        pinned_output = result.stdout.partition("\nTrigger-collision warnings: ")[0]
+        self.assertEqual(pinned_output, EXPECTED_SUCCESS_OUTPUT)
         self.assertEqual(result.stderr, "")
 
     def test_empty_repository_preserves_exact_failure_output(self) -> None:
@@ -419,7 +422,10 @@ class ValidatorCompatibilityTests(unittest.TestCase):
             result = run_validator("--repo", temporary_directory)
 
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertEqual(result.stdout, EXPECTED_EMPTY_REPOSITORY_OUTPUT)
+        self.assertEqual(
+            result.stdout,
+            EXPECTED_EMPTY_REPOSITORY_OUTPUT + "\nTrigger-collision warnings: 0\n",
+        )
         self.assertEqual(result.stderr, "")
 
 

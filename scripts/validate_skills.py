@@ -4,13 +4,15 @@ This script is intentionally plain Python. It is meant to be easy for a future
 maintainer to inspect and change without learning a test framework, linter, or
 custom validation library first.
 
-The validator has three result types:
+The validator has four result types:
 
 - blocking errors: fail the command and should be fixed before committing;
 - human-review notes: do not fail, but ask a reviewer to look at a standard
   optional field such as `compatibility`;
 - report-only drift: do not fail, but point to docs/examples that may still
-  mention old schema fields.
+  mention old schema fields;
+- trigger-collision warnings: do not fail, but name a skill whose description
+  fits a sample prompt worse, or another skill's prompt better, than it should.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ if __package__:
         validate_skill_packages,
     )
     from .validation.shared import Finding
+    from .validation.trigger_prompts import find_trigger_collisions
 else:
     from validation import adapters as adapter_validation
     from validation import behavior_proof as behavior_proof_validation
@@ -56,6 +59,7 @@ else:
         validate_skill_packages,
     )
     from validation.shared import Finding
+    from validation.trigger_prompts import find_trigger_collisions
 
 
 def parse_args() -> argparse.Namespace:
@@ -206,6 +210,7 @@ def main() -> int:
         drift=drift,
         skill_count=skill_count,
         registry_summary=registry_summary(repo),
+        trigger_warnings=find_trigger_collisions(repo),
     )
     return reporting_validation.render_validation_report(report)
 

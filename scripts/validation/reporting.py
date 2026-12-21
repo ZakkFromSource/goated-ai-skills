@@ -67,6 +67,7 @@ class ValidationReport:
     policy_words: int
     skills_over_budget: tuple[str, ...]
     fixture_counts: Mapping[str, int]
+    trigger_warnings: tuple[Finding, ...] = ()
 
     @property
     def exit_code(self) -> int:
@@ -103,6 +104,7 @@ def build_validation_report(
     drift: Sequence[Finding],
     skill_count: int,
     registry_summary: tuple[int, int, list[str]],
+    trigger_warnings: Sequence[Finding] = (),
 ) -> ValidationReport:
     """Build the immutable report data used by command presentation."""
 
@@ -116,6 +118,7 @@ def build_validation_report(
         policy_words=policy_words,
         skills_over_budget=tuple(skills_over_budget),
         fixture_counts=collect_fixture_counts(repo),
+        trigger_warnings=tuple(trigger_warnings),
     )
 
 
@@ -187,5 +190,13 @@ def render_validation_report(report: ValidationReport) -> int:
         print_findings("Report-only docs/example schema drift", report.drift)
     else:
         print("\nReport-only docs/example schema drift: 0")
+
+    # Last, and never shortened: each warning is the only place its skill and
+    # prompt are named.
+    print_findings(
+        "Trigger-collision warnings",
+        report.trigger_warnings,
+        limit=len(report.trigger_warnings),
+    )
 
     return report.exit_code

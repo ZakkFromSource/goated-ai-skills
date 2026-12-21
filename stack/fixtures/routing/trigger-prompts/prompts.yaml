@@ -1,0 +1,496 @@
+# Sample prompts for the trigger-collision check in
+# scripts/validation/trigger_prompts.py. README.md in this folder says how to
+# write them. A positive prompt should pick the skill it is listed under; a
+# negative one sounds close to that skill but belongs to its owner.
+schema_version: 1.0.0
+skills:
+  adversarial-review:
+    positive:
+      - Try to break this rate limiter and show me the runs that prove it
+      - Stress-test this design before we commit to it
+      - Attack my retry logic and only tell me what you can reproduce
+    negative:
+      - prompt: Review this branch against the ticket before we merge
+        owner: standards-and-spec-review
+      - prompt: Challenge my plan to move the team to four-day weeks
+        owner: grill-me
+  agent-instructions-integrator:
+    positive:
+      - Write an AGENTS.md for this repo
+      - Our CLAUDE.md is out of date, fix it so agents find the installed skills
+      - Point agents in this project at our docs folder
+    negative:
+      - prompt: Agents keep opening the wrong docs first, map which files matter for which task
+        owner: context-matrix-map
+      - prompt: Write down our coding conventions so agents stop ignoring them
+        owner: project-standards-calibration
+  architecture-design-map:
+    positive:
+      - Draw me a diagram of how the services talk to each other
+      - Give me a map of the modules and what depends on what
+      - Zoom out and show me how this system fits together
+    negative:
+      - prompt: Where is this architecture weak and what should we improve?
+        owner: review-codebase-architecture
+      - prompt: Plan the modules and interfaces for the billing feature before we build it
+        owner: design-codebase-architecture
+  automate-me:
+    positive:
+      - Learn how I work from my past sessions
+      - Draft my trust config from how I usually approve things
+      - Turn my habits into settings
+    negative:
+      - prompt: Set up a pre-commit hook that runs the linter
+        owner: quality-gates
+      - prompt: What went wrong in this session and what should we change next time?
+        owner: retrospective
+  caveman:
+    positive:
+      - Caveman mode please
+      - Keep your answers brief from now on
+      - Use fewer tokens when you reply
+    negative:
+      - prompt: This README sounds like a chatbot wrote it, trim the filler
+        owner: deslop
+      - prompt: Shorten this pull request description
+        owner: pr-description
+  change-impact-review:
+    positive:
+      - What could this change break elsewhere?
+      - It is a two-line diff but it touches the session cookie format, is it safe to land?
+      - What is the blast radius of bumping this library?
+    negative:
+      - prompt: Review this large change against our conventions
+        owner: standards-and-spec-review
+      - prompt: Move every caller from the old client to the new one
+        owner: code-migrations
+  code-migrations:
+    positive:
+      - Move the whole codebase from moment to date-fns
+      - Rename getUser to fetchUser everywhere
+      - Write a codemod that replaces the old logger calls
+    negative:
+      - prompt: Simplify this function, it is hard to follow
+        owner: code-refinement
+      - prompt: What would break if we upgrade to the new version of this library?
+        owner: change-impact-review
+  code-refinement:
+    positive:
+      - Simplify this function without changing what it does
+      - Clean up the code we just wrote, it is hard to read
+      - Refactor this class so it has less duplication
+    negative:
+      - prompt: Clean up our docs folder, half of it is stale
+        owner: documentation-cleanup
+      - prompt: Swap the old HTTP library for the new one across the repo
+        owner: code-migrations
+  code-security-review:
+    positive:
+      - Check this login change for security holes
+      - Is it safe to store the API tokens this way?
+      - Review the new permission checks before we ship them
+    negative:
+      - prompt: Try to make this parser crash and show me the input
+        owner: adversarial-review
+      - prompt: Does this branch do what the spec asked for?
+        owner: standards-and-spec-review
+  commit-message:
+    positive:
+      - Commit this
+      - Write a commit message for the staged changes
+      - Reword my last commit message
+    negative:
+      - prompt: Open a PR for this branch
+        owner: pr-description
+      - prompt: Undo the commit I already pushed
+        owner: release-versioning
+  context-matrix-map:
+    positive:
+      - Agents keep reading the wrong files, make a map of what to load for each kind of task
+      - Every session searches for the same docs again, write down where they are
+      - Which docs should an agent read for which work in this project?
+    negative:
+      - prompt: Show me a diagram of the modules in this repo
+        owner: architecture-design-map
+      - prompt: Everyone uses the word "account" differently here, settle what it means
+        owner: project-context-calibration
+  design-codebase-architecture:
+    positive:
+      - Plan the architecture for this spec before we start coding
+      - Turn this ticket into a blueprint with modules, interfaces and an order to build them
+      - Design where the new sync engine should live and what it depends on
+    negative:
+      - prompt: Look over the existing architecture and tell me what is badly coupled
+        owner: review-codebase-architecture
+      - prompt: Break this spec into tickets
+        owner: spec-to-tickets
+  deslop:
+    positive:
+      - This blog post sounds like AI wrote it, fix that
+      - Take the filler and the stock phrases out of this README
+      - Make this handoff read like a person wrote it
+    negative:
+      - prompt: Write a troubleshooting guide for the sync service
+        owner: documentation-writer
+      - prompt: Answer me in as few words as you can
+        owner: caveman
+  diagnose:
+    positive:
+      - The checkout test fails about one run in five, find out why
+      - The build broke this morning and I do not know the cause
+      - This endpoint got twice as slow since last week, investigate
+    negative:
+      - prompt: Is this forty percent speedup real?
+        owner: measurement-vetting
+      - prompt: Write a failing test for this feature first
+        owner: tdd
+  doc-sync:
+    positive:
+      - I changed the config format, update the docs to match
+      - Does the README still describe what the code does?
+      - We renamed two endpoints, find the guides that are wrong now
+    negative:
+      - prompt: Write a new operator guide for the queue
+        owner: documentation-writer
+      - prompt: Our docs folder is a mess, merge the duplicates and drop the dead files
+        owner: documentation-cleanup
+  documentation-cleanup:
+    positive:
+      - Tidy up the docs folder
+      - We have three overlapping setup docs, consolidate them
+      - Audit our documentation and tell me what to delete or merge
+    negative:
+      - prompt: Update the README after the interface change
+        owner: doc-sync
+      - prompt: Write an onboarding guide for new developers
+        owner: documentation-writer
+  documentation-writer:
+    positive:
+      - Write a runbook for restoring the database
+      - Create a troubleshooting guide for the importer
+      - We need an onboarding guide for new engineers
+    negative:
+      - prompt: The API changed yesterday, bring the docs up to date
+        owner: doc-sync
+      - prompt: Write the spec for the export feature
+        owner: write-a-spec
+  framework-agnostic-skill-creator:
+    positive:
+      - Turn this workflow into a skill
+      - Port this slash command so it works in any agent framework
+      - Write a SKILL.md for our release checklist
+    negative:
+      - prompt: Turn this rough request into a good prompt
+        owner: goated-prompt
+      - prompt: Save what we learned about the flaky network tests
+        owner: learning-capture
+  goated-prompt:
+    positive:
+      - Turn this rough idea into a good prompt
+      - Write me a reusable prompt for reviewing migrations
+      - Improve this prompt before I hand it to an agent
+    negative:
+      - prompt: Write a brief for the session that picks this up tomorrow
+        owner: handoff
+      - prompt: Package this as a skill other people can install
+        owner: framework-agnostic-skill-creator
+  grill-me:
+    positive:
+      - Grill me on my plan to change careers
+      - Interview me about this idea until the holes show
+      - Poke at my decision to rent instead of buy
+    negative:
+      - prompt: Before we build this, question me on the scope using our docs
+        owner: grill-with-docs
+      - prompt: Give me a few different directions this idea could take
+        owner: idea-refine
+  grill-with-docs:
+    positive:
+      - Before we build the export feature, ask me what is still unclear and check it against our docs
+      - The ticket and the architecture doc disagree on scope, work through it with me
+      - Pressure-test the requirements for this project before anyone writes code
+    negative:
+      - prompt: Grill me on whether I should start a podcast
+        owner: grill-me
+      - prompt: Write up the spec for what we just agreed
+        owner: write-a-spec
+  handoff:
+    positive:
+      - I have to stop here, write a handoff so the next session can continue
+      - Leave a note so I can resume this tomorrow
+      - Write a brief for the new agent you are about to start
+    negative:
+      - prompt: Write down the lesson from today so we can reuse it
+        owner: learning-capture
+      - prompt: Look back over this session and tell me what to improve
+        owner: retrospective
+  idea-refine:
+    positive:
+      - Help me brainstorm ways to make onboarding less painful
+      - I have a rough idea for an app, give me a few directions it could go
+      - What are some options for this before we write a spec?
+    negative:
+      - prompt: I have settled on this idea, tear into it
+        owner: grill-me
+      - prompt: Build a quick mockup so we can see if this idea works
+        owner: prototype
+  knowledge-retrieval:
+    positive:
+      - What did we decide about the cache in our notes?
+      - Search the project notes for how we handle refunds
+      - The old memory says one thing and the current doc another, which is right?
+    negative:
+      - prompt: What does the current Postgres documentation say about this?
+        owner: source-grounded-research
+      - prompt: Add this lesson to our knowledge notes
+        owner: learning-capture
+  learning-capture:
+    positive:
+      - Write down what we learned about the flaky deploy
+      - Capture the lessons from this article so we can reuse them
+      - Tidy up my knowledge notes on caching
+    negative:
+      - prompt: Find our note on the caching decision
+        owner: knowledge-retrieval
+      - prompt: Run a retrospective on this wave of tickets
+        owner: retrospective
+  measurement-vetting:
+    positive:
+      - Is this forty percent speedup real or just noise?
+      - The new version scored higher on the eval, can we trust that?
+      - Benchmark both versions and tell me which is faster
+    negative:
+      - prompt: Find out why this page got slower
+        owner: diagnose
+      - prompt: Confirm everything works before you call it finished
+        owner: verification-before-completion
+  pr-description:
+    positive:
+      - Open a pull request for this branch
+      - Write the description for my PR
+      - Update the merge request text, the scope changed
+    negative:
+      - prompt: Write a message for this commit
+        owner: commit-message
+      - prompt: The reviewer left comments on my PR, sort out which ones are right
+        owner: receiving-code-review
+  project-context-calibration:
+    positive:
+      - Nobody agrees what "workspace" means in this project, sort it out
+      - We need a glossary for this codebase
+      - CONTEXT.md is stale, refresh the terms
+    negative:
+      - prompt: Our linting rules contradict each other, decide what the standard is
+        owner: project-standards-calibration
+      - prompt: Agents never find the right doc, map the reading order
+        owner: context-matrix-map
+  project-standards-calibration:
+    positive:
+      - Work out this repo's coding conventions and write them down
+      - Agents keep ignoring our style rules, make the standards clear
+      - What are the test and lint commands here, and are they enforced?
+    negative:
+      - prompt: Define what we mean by "tenant" and "customer"
+        owner: project-context-calibration
+      - prompt: Set up CI so the linter blocks a merge
+        owner: quality-gates
+  prototype:
+    positive:
+      - Spike this quickly to see if the API can do it
+      - Mock up two versions of the settings page
+      - Throw together something disposable to test the idea
+    negative:
+      - prompt: Brainstorm some directions before we pick one
+        owner: idea-refine
+      - prompt: Build the settings page test-first
+        owner: tdd
+  quality-gates:
+    positive:
+      - Set up CI for this repo
+      - The coverage check keeps getting turned off, fix how it is set
+      - Which automated checks should this project have?
+    negative:
+      - prompt: This test is flaky, find the cause
+        owner: diagnose
+      - prompt: Check that what you just built works before you say it is done
+        owner: verification-before-completion
+  receiving-code-review:
+    positive:
+      - Here is the review feedback, which points should we accept?
+      - The reviewer says this is wrong, I am not sure they are right
+      - Go through the comments on my PR and decide what to do about each
+    negative:
+      - prompt: Review this diff for me
+        owner: standards-and-spec-review
+      - prompt: Rewrite my PR description
+        owner: pr-description
+  release-versioning:
+    positive:
+      - Cut a release
+      - What version number should this be, and what goes in the changelog?
+      - Delete the branches we already merged
+    negative:
+      - prompt: Commit the version bump
+        owner: commit-message
+      - prompt: Merge main into my branch, there are conflicts
+        owner: resolving-merge-conflicts
+  resolving-merge-conflicts:
+    positive:
+      - I am stuck in the middle of a rebase with conflicts
+      - Fix the merge conflicts
+      - The cherry-pick stopped on two files, sort it out
+    negative:
+      - prompt: Revert the commit we pushed yesterday
+        owner: release-versioning
+      - prompt: The two specs contradict each other, help me decide the scope
+        owner: grill-with-docs
+  retrospective:
+    positive:
+      - Run a retrospective on this session
+      - The wave is merged, what should we change for the next one?
+      - Agents keep making the same mistake, turn that into a check or a rule
+    negative:
+      - prompt: Write a note so tomorrow's session can carry on
+        owner: handoff
+      - prompt: Save this trick as a reusable lesson
+        owner: learning-capture
+  review-codebase-architecture:
+    positive:
+      - Review the architecture of this repo and tell me what is weak
+      - Which modules here are too tightly coupled?
+      - Why is this code so hard to test, structurally?
+    negative:
+      - prompt: Draw how the modules connect
+        owner: architecture-design-map
+      - prompt: Design the new plugin system
+        owner: design-codebase-architecture
+  session-start-progressive-disclosure:
+    positive:
+      - You have never seen this repo, get oriented before you plan anything
+      - Get your bearings in this project first
+      - It has been months since anyone touched this, check what is still true before starting
+    negative:
+      - prompt: Which skill should I use for this?
+        owner: using-goated-ai-skills
+      - prompt: Make a diagram that explains the system to me
+        owner: architecture-design-map
+  setup-scribe:
+    positive:
+      - I just installed ffmpeg and set two environment variables, write that down
+      - Record the setup steps so I can rebuild this machine
+      - Our setup notes are out of date, bring them up to what is installed
+    negative:
+      - prompt: Write an onboarding guide for the product
+        owner: documentation-writer
+      - prompt: Learn my habits and turn them into settings
+        owner: automate-me
+  software-design-principles:
+    positive:
+      - What should the interface of this module look like?
+      - Is this abstraction any good or is it needless complexity?
+      - How should this function handle errors?
+    negative:
+      - prompt: Plan the architecture for the whole spec
+        owner: design-codebase-architecture
+      - prompt: Tidy this messy function
+        owner: code-refinement
+  source-grounded-research:
+    positive:
+      - Look up what the official docs say about this and cite them
+      - Is this still true in the latest version? Find a source
+      - These two articles disagree, find out which is right
+    negative:
+      - prompt: Check our own notes for what we decided
+        owner: knowledge-retrieval
+      - prompt: Write a guide to the importer from the source code
+        owner: documentation-writer
+  spec-to-tickets:
+    positive:
+      - Break this spec into tickets
+      - Slice the approved plan into pieces an agent can pick up
+      - Create the tickets and their blockers for this feature
+    negative:
+      - prompt: Write a spec for the feature
+        owner: write-a-spec
+      - prompt: Plan how to implement this ticket
+        owner: writing-plans
+  standards-and-spec-review:
+    positive:
+      - Review this branch before we merge it
+      - Does this change meet the acceptance criteria?
+      - Check my diff against the project conventions
+    negative:
+      - prompt: Could this small diff break anything downstream?
+        owner: change-impact-review
+      - prompt: Look for auth holes in this change
+        owner: code-security-review
+  subagent-driven-development:
+    positive:
+      - Use subagents to implement this plan
+      - Give each task to a fresh agent and have another one review it
+      - Split the implementation across agents and pull the results together
+    negative:
+      - prompt: Write a brief for the next agent
+        owner: handoff
+      - prompt: Write the implementation plan for this ticket
+        owner: writing-plans
+  tdd:
+    positive:
+      - Write a failing test first, then make it pass
+      - Fix this bug and add a regression test
+      - Add a discount option to the checkout function
+    negative:
+      - prompt: I do not know why this test fails, look into it
+        owner: diagnose
+      - prompt: Raise the coverage bar in CI
+        owner: quality-gates
+  using-goated-ai-skills:
+    positive:
+      - Which skill fits this task?
+      - I have a new task and I am not sure where to start
+      - The scope just changed, are we still using the right skills?
+    negative:
+      - prompt: Turn this checklist into an installable skill
+        owner: framework-agnostic-skill-creator
+      - prompt: Add the installed skills to our AGENTS.md
+        owner: agent-instructions-integrator
+  verification-before-completion:
+    positive:
+      - Are you sure it is done? Prove it
+      - Verify that everything the agents delivered really works before you report back
+      - Check that the fix holds before you claim it is fixed
+    negative:
+      - prompt: Can we trust this benchmark number?
+        owner: measurement-vetting
+      - prompt: Review this change against the spec
+        owner: standards-and-spec-review
+  wayfinder:
+    positive:
+      - This decision is too big for one session, help me map the questions
+      - We cannot plan the rewrite yet because each answer depends on the last one
+      - Chart a route through these open decisions over the next few sessions
+    negative:
+      - prompt: Write the step-by-step plan for this ticket
+        owner: writing-plans
+      - prompt: Map how the modules depend on each other
+        owner: architecture-design-map
+  write-a-spec:
+    positive:
+      - Write a spec for the export feature
+      - Turn this vague request into requirements we can build from
+      - Write a PRD for the new dashboard
+    negative:
+      - prompt: Turn the approved spec into tickets
+        owner: spec-to-tickets
+      - prompt: The docs contradict my requirements, question me until it is clear
+        owner: grill-with-docs
+  writing-plans:
+    positive:
+      - Write the implementation plan for this ticket
+      - Plan the steps before you touch the code
+      - How will you implement this? Give me the plan first
+    negative:
+      - prompt: Split this spec into separate tickets
+        owner: spec-to-tickets
+      - prompt: Have several agents build this plan
+        owner: subagent-driven-development
