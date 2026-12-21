@@ -83,6 +83,11 @@ Do not bulk-read the repo when a targeted read will do.
   portable contracts and no skill may depend on one. The rules they enforce
   are stated in `stack/enforcement-contract.md`, over the event model in
   `stack/schemas/enforcement-event-model.schema.json`.
+- `tools/`: the opt-in runnable layer under ADR 0005, for people who
+  install and run GOATED, starting with installed-copy sync. Each tool runs
+  as a dry run by default, writes only to targets the user configures, and
+  is tested here; no skill may depend on it. `tools/README.md` states the
+  rules.
 - `issues/`: historical V1 PRDs and archived issue handoffs. Do not add new work there or rewrite archived records.
 
 ## GOATED Skill Routing

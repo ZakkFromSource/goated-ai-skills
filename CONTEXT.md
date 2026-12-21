@@ -22,7 +22,7 @@ maintainer-accepted integrated stack.
 
 ### V1 Workflow Model
 
-- **Docs-first installation** - the V1 installation model: users manually copy, install, or adapt completed skill folders using documentation instead of installer automation.
+- **Docs-first installation** - the V1 installation model: users manually copy, install, or adapt completed skill folders using documentation instead of installer automation. Copying by hand is still supported; ADR 0005 later added an opt-in installed-copy sync in `tools/` that refreshes targets the user configures.
 - **Portable router** - an installed skill, currently `using-goated-ai-skills`, that classifies the task surface and points to the next GOATED skill or direct action without requiring runtime bootstrap, hooks, generated manifests, or source-repo root docs.
 - **Human operator manual** - a public guide for people installing, adapting, or using the skill stack, such as `docs/how-to-use.md`. It summarizes routes and references but is not a runtime dependency for installed agents.
 - **Target Project Onboarding** - preparing a target project for serious agent work by mapping sources, calibrating project context and standards, and routing the chosen agent framework to installed skills and durable project artifacts.
