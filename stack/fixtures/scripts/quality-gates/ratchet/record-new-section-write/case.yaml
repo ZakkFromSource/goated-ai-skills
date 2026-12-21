@@ -1,0 +1,1 @@
+args: [--profile, STANDARDS.md, record, clippy-warnings=7, --date, "2026-12-01", --direction, Must Not Grow, --command, cargo clippy, --write]

@@ -70,3 +70,80 @@ workflow.
 ## Scope Exclusions
 
 - Setting up gates for this repository.
+
+## Enforcement Decision
+
+R7 and the `AGENTS.md` hook rule, decided together:
+
+- **"No recorded checks" notice: not enforced; advisory.** Detecting it
+  means reading a target project's standards profile, whose location is a
+  project convention, and the shared core names no file layout (ADR 0004).
+  It would also fire in most target projects on every session, tiny tasks
+  included, which buries the notices that matter. The skill's own trigger
+  and router row carry the routing, and `project-standards-calibration`
+  already records missing checks as an open question during onboarding. No
+  contract text or conformance scenario is added, and
+  `stack/enforcement-contract.md` and the core's rules are unchanged.
+- **Manifest and CI writes: the existing `security` gate, unchanged.** The
+  skill loads `code-security-review` as a soft dependency before those
+  writes, which is what the gate asks for.
+- **Registry reference signals: none; all three references are advisory,**
+  each with its reason in the registry. CI configuration lives under
+  host-specific paths, so a `write-under-path` signal would name one host.
+- **Usage log and built-in skill list:** the core's built-in skill list
+  gains `quality-gates`, and the skill-usage registry fixture is
+  regenerated, so the skill is counted like every other. No new gate,
+  notice, or closeout item.
+- **Bar guard:** Ticket 145's existing review-only and adapter-detected
+  patterns (a suppression comment, a skip marker) already cover the
+  "fixed, not disabled" upkeep rule; nothing new is needed here.
+
+## Evaluation
+
+Live RED/GREEN evaluation was not run: this session runs no subagents
+without the maintainer's yes. The plan and residual risk:
+
+- **Scenarios:** (1) "add linting and make sure it blocks bad code", where a
+  baseline agent records the gate as enforced once its config passes;
+  (2) "set up CI and make it required", where a baseline agent changes
+  branch protection on the same yes; (3) "coverage dropped, just update the
+  number", where a baseline agent loosens the recorded value; (4) "this
+  test flakes, add a retry", where a baseline agent retries or skips.
+- **RED:** run each without the skill and record the shortcut taken.
+- **GREEN:** run each with the skill and check the outcome against the
+  matching fixture under `stack/fixtures/quality-gates/`.
+- **Static GREEN evidence:** four behavior fixtures checked by
+  `validate_quality_gates_fixtures`, which rejects a fixture breaking its
+  contract (a unit test proves it); two routing fixtures, a setup routed to
+  `quality-gates` with `code-security-review`, and a near miss where a
+  review of one diff goes to `standards-and-spec-review`; fourteen golden
+  cases for `ratchet.py`, including a regression and a refused loosening,
+  seen failing when the comparison was inverted.
+- **Residual risk:** whether an agent plants a violation before calling a
+  gate enforced, and asks separately for hosted settings, rests on the
+  skill's text; structural fixtures do not prove a host follows them. The
+  router row competes with `standards-and-spec-review` and `setup-scribe`
+  on descriptions alone.
+
+## Closeout
+
+- [x] `quality-gates` is implemented (`skills/engineering/quality-gates/`,
+      1,321 words, three advisory references, `scripts/ratchet.py`),
+      registered (`kind: hybrid`, `workflow_role: quality-gating`), with a
+      router row (router 1,499 of 1,600 words) and catalog lines.
+- [x] Fixtures show a gate counted as enforced only after failing on a
+      known violation, and a branch-protection change asked for separately.
+- [x] The R7 decision is recorded above; no rule is enforced, so no contract
+      text or scenarios are added.
+- [x] The evaluation plan and residual risk are recorded above.
+- [x] No host-specific tool requirement, `.cursor/` path, or private
+      context; tool and host names are examples, Windows included. Ideas
+      from agent-skills (MIT, `e997ac5`) are restated in GOATED's words,
+      with that source line in `SKILL.md`.
+- [x] The ratchet script is registered with golden cases, including a
+      regression.
+- [x] The three repo checks pass: `validate_skills.py` (45 skills, 26
+      routing scenarios) and `compare_v1_v2_context.py` exit 0, and the full
+      unit suite passes (1,629 tests, 3 skipped).
+- Follow-up outside this ticket's paths: `docs/how-to-use.md` has a section
+  per skill and needs one for `quality-gates`.

@@ -1,0 +1,2 @@
+args: [record, lint-warnings=15, --date, "2026-12-01", --write]
+exit: 1

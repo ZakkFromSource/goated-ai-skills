@@ -1,0 +1,3 @@
+Ratchet lint-warnings in docs/agents/project-standards.md:
+refused    lint-warnings: 12 -> 15 would loosen the ratchet (must not grow)
+Loosening a ratchet takes the user's yes and a hand edit that states why.

@@ -482,6 +482,29 @@ const REGISTRY_LINES: readonly string[] = [
   "      - file: ui-prototype.md",
   "        advisory: The kind of prototype is a choice no tool call shows; prototype paths vary.",
   "",
+  "  - name: quality-gates",
+  "    path: skills/engineering/quality-gates/SKILL.md",
+  "    category: engineering",
+  "    kind: hybrid",
+  "    aliases: []",
+  "    workflow_role: quality-gating",
+  "    domains: [software]",
+  "    profile_eligibility: [standard, full]",
+  "    accepts_signals: [scope-changed, evidence-stale, security-impact]",
+  "    emits_signals: [security-impact, reproducibility-impact, documentation-impact]",
+  "    references:",
+  "      - file: choosing-checks.md",
+  "        advisory: Which checks a project needs, and how independent each verdict is, is a judgment no tool call shows.",
+  "      - file: proving-a-gate.md",
+  "        advisory: Whether a gate has been seen failing on a known violation is evidence over several runs, not one tool call.",
+  "      - file: writing-checks-and-ci.md",
+  "        advisory: CI configuration lives under host-specific paths, so no portable signal names it; its manifest writes already meet the security gate.",
+  "    scripts:",
+  "      - path: scripts/ratchet.py",
+  "        tier: goated",
+  "        writes: true",
+  "        golden: stack/fixtures/scripts/quality-gates/ratchet",
+  "",
   "  - name: receiving-code-review",
   "    path: skills/engineering/receiving-code-review/SKILL.md",
   "    category: engineering",
@@ -888,6 +911,11 @@ export const REGISTRY_FIXTURE = {
     "prototype": {
       "logic-prototype.md": "advisory",
       "ui-prototype.md": "advisory"
+    },
+    "quality-gates": {
+      "choosing-checks.md": "advisory",
+      "proving-a-gate.md": "advisory",
+      "writing-checks-and-ci.md": "advisory"
     },
     "receiving-code-review": {
       "babysit.md": "advisory"

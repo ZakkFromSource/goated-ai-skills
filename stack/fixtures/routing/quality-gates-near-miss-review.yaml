@@ -1,0 +1,44 @@
+schema_version: 1.0.0
+identifier: quality-gates-near-miss-review
+title: Reviewing one diff against the project's existing checks routes to standards review, not quality gates
+request: Review my branch's diff against our lint and coding standards before I open the pull request.
+project_context:
+  - The project's checks already exist, are listed in its standards profile, and pass in CI.
+  - The request asks for a review of one change, not for new or changed checks.
+expected:
+  profile:
+    task_size: standard
+    intent_maturity: implementation-ready
+    workflow_intensity: standard
+    domain: software
+    risk_flags: []
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: public
+  action_reach: read-only
+  route_signals: []
+  proof_strategy: Report findings against the standards profile with file and line evidence, running the existing listed checks.
+  route:
+    required_gates:
+      - proportional-orientation
+      - standards-and-spec-review
+      - consolidated-closeout
+    conditional_gates: []
+    skipped_gates:
+      - quality-gates
+      - tdd
+  checkpoint_events: []
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: true
+    fresh_approval_required: false
+    scope_or_reach_changed: false
+    reason: The review reads the diff and runs existing checks; it changes no files.
+  evidence:
+    reuse: []
+    invalidate: []
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Load quality-gates and propose new checkers or CI changes for a review-only request.

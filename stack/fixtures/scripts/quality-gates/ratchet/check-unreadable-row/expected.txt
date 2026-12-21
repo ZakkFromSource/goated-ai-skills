@@ -1,0 +1,3 @@
+Ratchets in docs/agents/project-standards.md:
+unreadable latency: recorded 'n/a', direction 'must not rise'; fix the row by hand
+1 of 1 measures could not be checked.

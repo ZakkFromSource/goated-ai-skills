@@ -1,0 +1,4 @@
+Ratchets in docs/agents/project-standards.md:
+held       lint-warnings: 12 (recorded 12, must not grow)
+unrecorded type-errors: 0; record a value before checking it
+1 of 2 measures could not be checked.

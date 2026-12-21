@@ -71,6 +71,7 @@ class CurrentRegistryTests(unittest.TestCase):
         hybrids = {
             "documentation-cleanup",
             "framework-agnostic-skill-creator",
+            "quality-gates",
             "release-versioning",
             "resolving-merge-conflicts",
             "spec-to-tickets",

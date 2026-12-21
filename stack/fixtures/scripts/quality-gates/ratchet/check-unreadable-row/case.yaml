@@ -1,0 +1,2 @@
+args: [check, latency=120]
+exit: 1

@@ -1,0 +1,2 @@
+args: [check, lint-warnings=12, type-errors=0]
+exit: 1
