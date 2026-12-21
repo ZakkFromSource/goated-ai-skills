@@ -56,7 +56,10 @@ Soft:
 
 Fallback: Without Python or the syntax-tree tool, use the written fallback of
 each script step and say in the result which one was used and why. Never
-install a tool to run a step: report it missing and use the fallback.
+install a tool to run a step: report it missing and use the fallback. The
+script deliberately ignores a copy of the tool inside the project, such as
+one in the project's own virtual environment, because the project may be
+untrusted; that copy counts as missing.
 
 ## Workflow
 

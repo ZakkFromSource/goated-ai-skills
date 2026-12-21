@@ -150,10 +150,20 @@ review gate, not a full audit.
 - **Finding, fixed (MEDIUM, uncontrolled search path, CWE-427):** looking the
   tool up with `shutil.which` searched the current folder first on Windows,
   and through any `.` or empty PATH entry elsewhere, so `count`, advertised
-  read-only, would run an `ast-grep` planted in the project root. The script
-  now searches only PATH's absolute folders other than the project root.
-  `tests/test_code_migrations.py` plants a tool and asserts it never runs;
-  it failed before the fix and passes after.
+  read-only, would run an `ast-grep` planted in the project root. The first
+  fix skipped only a PATH folder equal to the project root, so it was
+  incomplete: the orchestrator's review planted `.tools/ast-grep.bat`, put
+  `<project>/.tools` on PATH, and `count` ran it and reported "0 sites",
+  exit 0. An activated in-project venv, `node_modules/.bin`, or direnv's
+  `PATH_add bin` on an untrusted clone does the same. The script now uses
+  Ticket 157's rule: it skips every PATH entry that is relative, empty, or
+  resolves inside the project, calls `shutil.which(TOOL, path=entry)`, and
+  keeps a match only when it lies in that entry, since Windows checks the
+  current folder first. An `ast-grep` installed inside the project counts as
+  missing, as `SKILL.md`'s fallback says. `tests/test_code_migrations.py`
+  plants a tool in the root and one in a project folder on PATH and asserts
+  neither runs; the root case failed before the first fix and the folder
+  case failed before the second, and both pass now.
 - **Guards checked, no finding:** the tool runs with an argument list and no
   shell, scan paths after `--`; every scan path must resolve inside the
   project; a write refuses a symlink or a file resolving outside the

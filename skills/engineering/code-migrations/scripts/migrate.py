@@ -178,17 +178,20 @@ def scan(root: Path, recipe: Path, paths: list[str]) -> list[Site]:
 
 
 def find_tool(root: Path) -> str | None:
-    """The tool's path from PATH's absolute folders other than the project
-    root, or None. The project may be untrusted, so a tool planted in its
-    root must not run: Windows searches the current folder before PATH, and
-    a relative PATH entry does the same anywhere. A folder named with a
-    directory part is the only one `shutil.which` searches."""
+    """The tool's path from an absolute PATH folder outside the project, or
+    None. The project may be untrusted, so no tool planted in it may run:
+    not in its root, which Windows searches before PATH and a relative PATH
+    entry reaches anywhere, and not in a folder inside it that PATH names,
+    as an activated in-project venv or node_modules/.bin does."""
 
-    for folder in os.environ.get("PATH", "").split(os.pathsep):
-        if not folder or not Path(folder).is_absolute() or Path(folder).resolve() == root:
+    untrusted = root.resolve()
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        folder = Path(entry)
+        if not entry or not folder.is_absolute() or folder.resolve().is_relative_to(untrusted):
             continue
-        found = shutil.which(str(Path(folder) / TOOL))
-        if found is not None:
+        found = shutil.which(TOOL, path=entry)
+        # Windows puts the current folder before `path`; keep only a match in `entry`.
+        if found is not None and Path(found).resolve().parent == folder.resolve():
             return found
     return None
 
