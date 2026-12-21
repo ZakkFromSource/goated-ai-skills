@@ -1,0 +1,5 @@
+docs/retry.md: current
+  code: src/retry.py
+  doc last changed: 919da3475cf2 Document five retries
+  code last changed: c7f1a0fb0c8c Retry five times
+  why: the doc changed after its code

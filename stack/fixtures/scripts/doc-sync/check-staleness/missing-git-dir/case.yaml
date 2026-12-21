@@ -1,0 +1,2 @@
+args: [--git-dir, missing, docs/upload.md=src/upload.py]
+exit: 2

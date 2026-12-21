@@ -33,6 +33,38 @@ code's; unordered history is "can't tell". Register it with golden cases
 under Ticket 150's rules, and name the script step and its fallback in the
 workflow.
 
+## R7 Enforcement Decision
+
+Recorded 2026-12-21, under the agent-skills spec's R7 and the `AGENTS.md`
+rule on what the hook system needs for a changed skill.
+
+- **Review hygiene** (`standards-and-spec-review` and the
+  `subagent-driven-development` reviewer prompt): **none for the gate,
+  notice, closeout, or usage log; a registry reference entry for the new
+  file.** Checking a finding against callers, guards and tests, labeling it
+  a regression or a base defect, naming the restructuring, and accepting
+  zero findings are judgments made by reading; no tool event shows them. A
+  clean checkout on the reviewed ref could be seen from a `git status` call,
+  but a reviewer may rightly read another ref with `git show` instead, so a
+  hold would block correct reviews. The new
+  `references/finding-hygiene.md` is declared `advisory` with that reason.
+  The reviewer prompt keeps its three headings, so the core's review-brief
+  check (`adapters/core/goated_core/contracts.py`) needs no change; the
+  existing review gate and its Activation threshold are untouched.
+- **`doc-sync` staleness** (now `hybrid`): **none for the gate, notice,
+  closeout, or usage log; a registry `scripts` entry.** The script is
+  read-only and its verdict only chooses which docs to read, with a written
+  fallback, so nothing an adapter could hold on is lost if it is skipped.
+  The existing `documentation-impact` signal still routes to `doc-sync`. The
+  `scripts` entry (`goated` tier, `writes: false`) is checked by the
+  validator and its golden cases run in the unit tests. Appending dated
+  change-log entries is a writing rule judged by reading the diff, with no
+  event to observe. No skill was added or renamed, so the core's built-in
+  skill list is unchanged.
+
+The CHANGELOG line is skipped: `v2.0.0` is not cut, so the `AGENTS.md`
+changelog rule does not apply yet.
+
 ## Recommended First Reads
 
 - The parent spec: R4's third and fourth rows and Rollout item 3.

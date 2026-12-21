@@ -1,0 +1,5 @@
+docs/upload.md: stale
+  code: src/upload.py
+  doc last changed: 02bd3d317594 Add the uploader and its docs
+  code last changed: a4db7673991f Upload 200 files per batch
+  why: the code changed after the doc

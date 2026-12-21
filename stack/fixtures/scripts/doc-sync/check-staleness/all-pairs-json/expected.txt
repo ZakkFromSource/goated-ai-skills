@@ -1,0 +1,68 @@
+{
+  "docs": [
+    {
+      "doc": "docs/cli.md",
+      "code": [
+        "src/cli.py"
+      ],
+      "status": "current",
+      "reason": "the doc and its code last changed in the same commit",
+      "doc_commit": {
+        "hash": "02bd3d317594",
+        "subject": "Add the uploader and its docs"
+      },
+      "code_commit": {
+        "hash": "02bd3d317594",
+        "subject": "Add the uploader and its docs"
+      }
+    },
+    {
+      "doc": "docs/report.md",
+      "code": [
+        "src/report.py"
+      ],
+      "status": "can't tell",
+      "reason": "neither last commit is an ancestor of the other, so history gives no order",
+      "doc_commit": {
+        "hash": "fcda90b5b969",
+        "subject": "Describe the report columns"
+      },
+      "code_commit": {
+        "hash": "d430f7972599",
+        "subject": "Print the report as JSON"
+      }
+    },
+    {
+      "doc": "docs/retry.md",
+      "code": [
+        "src/retry.py"
+      ],
+      "status": "current",
+      "reason": "the doc changed after its code",
+      "doc_commit": {
+        "hash": "919da3475cf2",
+        "subject": "Document five retries"
+      },
+      "code_commit": {
+        "hash": "c7f1a0fb0c8c",
+        "subject": "Retry five times"
+      }
+    },
+    {
+      "doc": "docs/upload.md",
+      "code": [
+        "src/upload.py"
+      ],
+      "status": "stale",
+      "reason": "the code changed after the doc",
+      "doc_commit": {
+        "hash": "02bd3d317594",
+        "subject": "Add the uploader and its docs"
+      },
+      "code_commit": {
+        "hash": "a4db7673991f",
+        "subject": "Upload 200 files per batch"
+      }
+    }
+  ]
+}

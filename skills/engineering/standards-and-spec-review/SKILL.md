@@ -14,7 +14,7 @@ Review a completed or in-progress change against two independent contracts:
 - **Standards**: whether the change follows the target project's documented standards, inferred conventions, and user-confirmed preferences, while respecting enforcement strength.
 - **Spec**: whether the change satisfies the originating issue, PRD, ticket, or explicit request without missing requirements or adding unrequested scope.
 
-This is a review gate, not an implementation workflow and not a security audit. It should produce high-signal findings backed by files, commands, docs, diffs, test evidence, or explicit assumptions.
+This is a review gate, not an implementation workflow and not a security audit.
 
 ## Activation
 
@@ -67,10 +67,13 @@ Fallback: If companion skills, git history, standards, or source spec are unavai
 1. Confirm the review scope:
    - Reuse fresh diff, source, spec, standards, and proof entries from the work
      envelope. Refresh only stale, invalidated, or claim-insufficient evidence.
-   - Identify the target-project root and whether the review covers committed changes, staged changes, unstaged changes, or a supplied patch.
+   - Identify the target-project root and whether the review covers committed, staged, or unstaged changes, or a supplied patch.
    - Identify the originating issue, PRD, ticket, spec, or user request. If none exists, review against the explicit user request and state lower spec confidence.
    - List changed files before reviewing. In git projects, use an equivalent of `git status --short`, `git diff --name-status <fixed-point>...HEAD`, and working-tree diff commands as appropriate for the requested scope.
    - Use non-mutating commands. Formatting, generating, migrating, or repairing files is implementation and needs a separate request.
+   - Before probing, read [Finding Hygiene](references/finding-hygiene.md)
+     and confirm the checkout is clean and on the reviewed ref; name that
+     ref and its commit in the review.
 
 2. Discover the fixed point:
    - Use an explicit base from the user, PR metadata, issue handoff, or review request when provided.
@@ -103,8 +106,11 @@ Fallback: If companion skills, git history, standards, or source spec are unavai
 6. Report only evidence-backed findings:
    - Each finding must include affected path, evidence source, impact, confidence, and recommended fix.
    - Prefer precise file paths, line references when available, command output summaries, and quoted requirement names over broad impressions.
+   - Apply Finding Hygiene to each candidate: check callers, guards, and
+     tests first; label it `regression` or `base defect`; name the
+     restructuring.
    - Treat unrequested scope as a finding only when it changes public behavior, maintenance burden, verification expectations, or the agreed contract.
-   - If an axis has no findings, say that explicitly.
+   - Zero findings is valid; say so rather than pad an axis.
    - Include residual risk for skipped commands, missing specs, absent standards profile, unreviewed generated files, large diffs, or weak test evidence.
 
 7. Recommend the next step:
@@ -122,12 +128,13 @@ Fallback: If companion skills, git history, standards, or source spec are unavai
 
 ## Output Contract
 
-Return findings for the activated axis or axes. Include fixed point, changed
-scope, evidence inspected, confidence, and residual risk once, then report:
+Return findings for the activated axis or axes. Include the reviewed ref and
+commit, fixed point, changed scope, evidence inspected, confidence, and
+residual risk once, then report:
 
 ```markdown
-- `<axis> finding`: affected path, requirement or convention, evidence, impact,
-  confidence, and recommended fix.
+- `<axis> finding`: `regression` or `base defect`, affected path, requirement
+  or convention, evidence, impact, confidence, and recommended restructuring.
 - `<axis> no findings`: exact reviewed scope and material residual risk.
 - `Bar guard`: each lowering found, by pattern and path, with who agreed to
   it if anyone did; or `none` for the reviewed scope.
@@ -150,13 +157,11 @@ sequentially.
 ## Guardrails
 
 - This is not a security audit. Route exploitable risk, trust-boundary issues, auth, data leaks, injection, and unsafe execution or config to `code-security-review`.
-- Keep standards findings and spec findings in separate lists.
-- Report only evidence-backed findings; weak evidence becomes an assumption or residual risk.
+- Weak evidence becomes an assumption or residual risk, not a finding.
 - Draw standards from local evidence, not ecosystem habits, taste, or generic best practice. A missing `docs/agents/project-standards.md` lowers confidence; it is not a failure.
 - User-confirmed `preference-only` entries rank below tooling-enforced checks, documented standards, stronger project instructions, and clearly sourced local conventions.
-- A supporting edit is unrequested scope only when it changes the contract, behavior, maintenance burden, or verification expectations.
 - Keep to review: implementation, refactoring, redesign, doc-sync, commit writing, and handoff need a separate request.
 
 ## References
 
-Linked support file, read at the workflow gate above: [Bar Guard](references/bar-guard.md).
+Linked support files, read at the workflow gates: [Bar Guard](references/bar-guard.md) and [Finding Hygiene](references/finding-hygiene.md).

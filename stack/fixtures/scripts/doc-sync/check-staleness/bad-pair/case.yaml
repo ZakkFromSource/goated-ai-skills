@@ -1,0 +1,2 @@
+args: [--git-dir, git-dir, docs/upload.md]
+exit: 2

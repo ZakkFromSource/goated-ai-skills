@@ -1,0 +1,3 @@
+# CLI
+
+Run `uploader upload`.

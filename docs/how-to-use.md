@@ -413,7 +413,7 @@ contract.
 - **Purpose**: Reviews changes against project standards and the originating spec, ticket, or remote issue.
 - **Use when**: Diff size, risk, acceptance ambiguity, scope fit, or uncertain conventions make direct review insufficient.
 - **Typical input**: Fixed point, changed files, originating spec or legacy PRD, ticket or remote issue, standards docs, and evidence commands.
-- **Typical output**: Findings for the activated standards and/or spec axis, with source evidence and route deltas.
+- **Typical output**: Findings for the activated standards and/or spec axis, each checked against callers, guards, and tests, labeled regression or base defect, and naming the restructuring that fixes it, with the reviewed ref, source evidence, and route deltas. Zero findings is a valid result.
 - **Pipeline role**: Conditional review gate after implementation.
 
 #### `code-security-review`
@@ -457,7 +457,7 @@ contract.
 - **Typical input**: Changed facts, diffs, spec or legacy PRD evidence, ticket or remote-issue evidence, tests, commands, external-doc lookup evidence, and relevant docs.
 - **Typical output**: A compact documentation-impact delta. No-impact results
   omit empty update sections; required updates retain artifact-level detail.
-- **Pipeline role**: Closeout gate after implementation or documentation-affecting work.
+- **Pipeline role**: Closeout gate after implementation or documentation-affecting work. Its read-only script calls each doc current, stale, or "can't tell" from the Git ancestry of its last commit and its code's; unordered history is "can't tell". Dated change-log entries are appended, never rewritten.
 
 #### `verification-before-completion`
 

@@ -329,7 +329,7 @@ const REGISTRY_LINES: readonly string[] = [
   "  - name: doc-sync",
   "    path: skills/engineering/doc-sync/SKILL.md",
   "    category: engineering",
-  "    kind: judgment",
+  "    kind: hybrid",
   "    aliases: []",
   "    workflow_role: documentation-sync",
   "    domains: [software, research, documentation, content, other]",
@@ -341,6 +341,11 @@ const REGISTRY_LINES: readonly string[] = [
   "        signal:",
   "          kind: write-under-path",
   "          path: docs/agents/external-docs/",
+  "    scripts:",
+  "      - path: scripts/check_staleness.py",
+  "        tier: goated",
+  "        writes: false",
+  "        golden: stack/fixtures/scripts/doc-sync/check-staleness",
   "",
   "  - name: documentation-cleanup",
   "    path: skills/engineering/documentation-cleanup/SKILL.md",
@@ -631,6 +636,8 @@ const REGISTRY_LINES: readonly string[] = [
   "    references:",
   "      - file: bar-guard.md",
   "        advisory: Read in every review's standards axis; judging a diff is done by reading, not shown by a tool call.",
+  "      - file: finding-hygiene.md",
+  "        advisory: Read before probing and before reporting in every review; checking a finding is done by reading, not shown by a tool call.",
   "",
   "  - name: subagent-driven-development",
   "    path: skills/engineering/subagent-driven-development/SKILL.md",
@@ -981,7 +988,8 @@ export const REGISTRY_FIXTURE = {
       "pressure-scenarios.md": "advisory"
     },
     "standards-and-spec-review": {
-      "bar-guard.md": "advisory"
+      "bar-guard.md": "advisory",
+      "finding-hygiene.md": "advisory"
     },
     "subagent-driven-development": {
       "implementer-prompt.md": "enforced",
