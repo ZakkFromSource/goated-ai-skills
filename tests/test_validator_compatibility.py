@@ -135,7 +135,7 @@ FIXTURE_SCENARIO_COUNTS = (
     ("Behavior-proof", 24),
     ("Merge-conflict", 5),
     ("Review-and-verification", 21),
-    ("Output-and-communication", 19),
+    ("Output-and-communication", 21),
     ("Knowledge-retrieval", 7),
     ("Source-grounded-research", 6),
     ("Setup Scribe", 8),

@@ -418,6 +418,8 @@ const REGISTRY_LINES: readonly string[] = [
   "    references:",
   "      - file: manual-patterns-and-qa.md",
   "        advisory: Choosing a doc type or running doc QA is a judgment no tool call shows; doc paths vary.",
+  "      - file: library-docs-site.md",
+  "        advisory: Whether docs are a library's public docs site is a judgment no tool call shows; its folder varies and ordinary docs share it.",
   "",
   "  - name: grill-with-docs",
   "    path: skills/engineering/grill-with-docs/SKILL.md",
@@ -991,7 +993,8 @@ export const REGISTRY_FIXTURE = {
       "cleanup-report-template.md": "advisory"
     },
     "documentation-writer": {
-      "manual-patterns-and-qa.md": "advisory"
+      "manual-patterns-and-qa.md": "advisory",
+      "library-docs-site.md": "advisory"
     },
     "grill-with-docs": {
       "context-docs.md": "advisory",
