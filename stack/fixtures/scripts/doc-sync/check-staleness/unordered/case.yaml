@@ -1,0 +1,2 @@
+args: [--git-dir, git-dir, docs/report.md=src/report.py]
+exit: 1

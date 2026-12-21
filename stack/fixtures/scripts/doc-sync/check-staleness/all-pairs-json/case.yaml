@@ -1,0 +1,2 @@
+args: [--git-dir, git-dir, --json, docs/upload.md=src/upload.py, docs/retry.md=src/retry.py, docs/cli.md=src/cli.py, docs/report.md=src/report.py]
+exit: 1

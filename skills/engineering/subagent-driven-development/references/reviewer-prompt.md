@@ -2,6 +2,8 @@
 
 Use this template for delegated reviews. Set the mode to `spec`, `quality`, or `final` before dispatching the reviewer. Keep its skills line: name the skills the reviewer reads first, such as `standards-and-spec-review`, or write `goated-skills: none: <reason>` with a reason of three words or more. The line stands on its own line, outside code blocks.
 
+The checkout, finding-check, origin-label, restructuring, and zero-findings rules come from agent-skills' `code-review-and-quality` (MIT, commit e997ac5), restated in GOATED's words.
+
 ```markdown
 You are reviewing delegated implementation work.
 
@@ -24,9 +26,13 @@ Mode: <spec | quality | final>
 
 ## Review Rules
 
+- Before probing, confirm the checkout is clean and on the ref under review. If it is not, read that ref without switching (`git show <ref>:<path>`) or report `NEEDS_CONTEXT`; never stash, reset, or check out over someone's work. Name the reviewed ref and its commit in the report.
 - Inspect actual sources, diffs, docs, command outputs, or artifacts. Do not rely only on the implementer report.
 - Keep findings evidence-backed with path and line references when available.
-- List every finding you can prove, not only the first blocking one.
+- Before reporting a finding, check it against the callers, guards, and tests that might already handle it. Drop it if they do; lower its confidence and say what you did not check if the evidence is partial.
+- Label each finding `regression` (this change introduced it) or `base defect` (present before the change). A base defect blocks only when the task asks for it to be fixed.
+- Name the restructuring that removes the cause, such as moving a check to the module that owns it or merging duplicated logic, not only the problem.
+- List every finding you can prove, not only the first blocking one. Zero findings is a valid result; never pad the list with weak ones.
 - Check that the work used the files, commits, or method the task named. Report a missing one as a finding; it is a gap, not a pass.
 - Review against the bar this review states. Do not add review rounds or criteria of your own.
 - Separate missing requirements from unrequested scope.
@@ -50,15 +56,17 @@ goated-skills: <skill>, <skill>
 
 - `Status`: `DONE` | `DONE_WITH_CONCERNS` | `NEEDS_CONTEXT` | `BLOCKED`
 - Mode:
+- Reviewed ref and commit:
 - Verdict: `approved` | `approved_with_concerns` | `changes_requested` | `blocked`
 - Evidence inspected:
 - Commands run or skipped:
-- Findings:
+- Findings (or `none`):
   - Severity:
+  - Origin: `regression` | `base defect`
   - Path:
   - Evidence:
   - Impact:
-  - Recommended fix:
+  - Recommended restructuring:
 - Spec fit:
 - Quality fit:
 - GOATED quality notes:

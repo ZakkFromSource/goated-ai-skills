@@ -31,6 +31,7 @@ edits.
 Hard: None.
 
 Soft:
+- Python and Git history, for step 4's script
 - project-context-calibration or project-standards-calibration when those
   durable artifacts changed
 - standards-and-spec-review when spec fit or changed scope is unclear
@@ -66,6 +67,19 @@ unverifiable drift risk.
    - Skip generated output, dependency folders, old build artifacts, large logs, and unrelated historical notes.
 
 4. Classify doc obligations:
+   - **Script step** (read-only; exit 1 means a doc is stale or can't be
+     told): in a Git project, run
+     `python scripts/check_staleness.py --root <repo> <doc>=<code>[,<code>...]`
+     with each candidate doc and the files or folders it describes. It calls
+     each doc **current** (its last commit is at or after its code's),
+     **stale** (its code changed after it), or **can't tell** (neither last
+     commit is an ancestor of the other, as on branches merged later, or one
+     has no commit). It sees committed history only. Fallback: compare
+     `git log -1 -- <doc>` with `git log -1 -- <code>` and check ancestry
+     with `git merge-base --is-ancestor`; call unordered history "can't
+     tell"; say the fallback was used and why. A verdict only chooses what to
+     read: stale or can't tell means read the doc against the changed facts,
+     and current does not excuse a doc the diff contradicts.
    - **Required update**: a durable doc now contradicts, omits, or misroutes current behavior, public contracts, standards, architecture, verification, or operating instructions.
    - **Already covered**: a relevant doc already describes the new fact accurately enough.
    - **Recommended follow-up**: a doc change is useful but needs a product decision, architecture decision, broader rewrite, external owner, or separate artifact.
@@ -76,6 +90,8 @@ unverifiable drift risk.
    - In implementation mode, make minimal, source-grounded edits to required durable docs in the same session.
    - In planning or review-only mode, report required and recommended doc updates without editing files.
    - Preserve each doc's purpose and level of detail. Update facts, links, commands, status, acceptance, and reading order; avoid turning doc sync into a rewrite or new planning exercise.
+   - In a dated change log or history section, append a new dated entry;
+     never rewrite or reorder past entries to fit the new fact.
    - When external documentation materially informed implementation, PRDs, architecture, troubleshooting, or docs, create or update a concise attributed lookup note using [External Docs Lookup Notes](references/external-docs-lookup-notes.md). Use `docs/agents/external-docs/<library-or-service>.md` when the target project has no better convention.
    - When a settled, hard-to-reverse decision needs durable capture and an ADR convention exists, recommend or update the relevant ADR according to that convention. If no convention exists, report the ADR need instead of inventing one.
    - If source behavior, specs, and docs conflict in a way that changes product intent, stop and ask which source should win.
@@ -133,4 +149,9 @@ edits—not broad rewrites.
 
 ## References
 
-Linked support file, read at the workflow gate above: [External Docs Lookup Notes](references/external-docs-lookup-notes.md).
+- [External Docs Lookup Notes](references/external-docs-lookup-notes.md) -
+  read at step 5's external-docs gate.
+- [`scripts/check_staleness.py`](scripts/check_staleness.py) - step 4's
+  read-only staleness check; `--help` lists its options, including `--json`.
+- The staleness rule and append-only change logs come from agent-skills'
+  `documentation-and-adrs` (MIT, commit e997ac5), restated in GOATED's words.

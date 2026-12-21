@@ -1,0 +1,5 @@
+docs/report.md: can't tell
+  code: src/report.py
+  doc last changed: fcda90b5b969 Describe the report columns
+  code last changed: d430f7972599 Print the report as JSON
+  why: neither last commit is an ancestor of the other, so history gives no order
