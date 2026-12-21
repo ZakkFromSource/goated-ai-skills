@@ -194,4 +194,18 @@ uv run python -m unittest discover -s tests -v
 uv run python scripts/compare_v1_v2_context.py
 ```
 
+The `unittest` command is the full suite. It is slow, so run it once, when
+the work is ready for review and merge:
+
+- **A ticket in a parallel wave:** the session runs only the test modules for
+  what it touched, plus the other two commands, and reports the full suite as
+  deferred to the merge. The orchestrator runs it on the merged work. This
+  holds even where the ticket asks for all three checks.
+- **A ticket on its own:** the session runs it at the end.
+- **After a fix:** rerun what failed and what the fix touches, not the whole
+  suite.
+
+Run one module with `uv run python -m unittest discover -s tests -p <file>`.
+Claim the full suite passes only from a full run.
+
 CI runs the same commands on push and pull request. There is no linter or formatter; docs-only changes rely on manual markdown review.
