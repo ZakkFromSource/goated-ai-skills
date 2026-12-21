@@ -1,0 +1,1 @@
+args: [record, type-errors=3, --date, "2026-12-01", --direction, must not grow, --command, "`npm bin`/tsc --noEmit | grep -c error", --write]

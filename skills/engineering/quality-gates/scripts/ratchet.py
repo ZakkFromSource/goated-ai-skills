@@ -118,6 +118,20 @@ def join_cells(cells: list[str]) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
+def code_cell(text: str) -> str:
+    """Return text as a Markdown code span that is safe inside a table cell.
+
+    The fence is one backtick longer than the longest run of backticks in the
+    text, padded with a space when the text starts or ends with a backtick, so
+    a backtick in the command cannot close the span early. Pipes are escaped
+    so they do not split the cell.
+    """
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return fence + pad + text.replace("|", "\\|") + pad + fence
+
+
 def find_table(lines: list[str]) -> Table | None:
     """The Ratchets table under its heading, or None when the profile has no
     such section. Raises Finding when the section has no usable table."""
@@ -232,7 +246,7 @@ def record(path: Path, argument: str, date: str, direction: str | None, command:
         if direction is None or not command:
             raise Misuse(f"{item.name} has no recorded value; a new ratchet needs --direction and --command")
         values = {"measure": item.name, "recorded value": item.text, "direction": direction,
-                  "command": "`" + command.replace("|", "\\|") + "`", "recorded on": date}
+                  "command": code_cell(command), "recorded on": date}
         if table is None:
             while profile.lines and not profile.lines[-1].strip():
                 profile.lines.pop()
