@@ -68,9 +68,10 @@ source tree (inputs) drive writes and deletes in folders outside the repo
 - **Symlinks and junctions.** A link is detected with `lstat` (symlink, or a
   Windows reparse point, which covers junctions). Sync refuses a link under a
   target root, at a destination file, or anywhere in a source folder, so it
-  neither writes nor deletes through one. The configured root itself may be
-  a link; the README says so. Tests cover a symlink and, on Windows, a
-  junction.
+  neither writes nor deletes through one. The configured path itself, a
+  folder target's root or a policy file, may be a link; the README says so.
+  Tests cover a refused symlink and, on Windows, a refused junction, and a
+  symlinked policy file written through (review fix F2).
 - **Target validation.** Every target is checked before any write: a
   relative path, a target that is, holds, or sits inside the source repo,
   two targets where one holds the other, an unknown layout, name, skill or

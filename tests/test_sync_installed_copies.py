@@ -325,6 +325,33 @@ class TargetValidation(SyncTestCase):
         self.assertIn("link", err)
         self.assertEqual([], os.listdir(outside))
 
+    def test_policy_file_path_that_is_a_symlink_is_written_through(self) -> None:
+        # The configured path is the user's choice, so it may be a link.
+        real = self.home / "real" / "goated-stack.md"
+        real.parent.mkdir()
+        real.write_bytes(b"an older policy\n")
+        policy = self.home / "rules" / "goated-stack.md"
+        policy.parent.mkdir()
+        try:
+            os.symlink(real, policy)
+        except OSError:
+            self.skipTest("this account cannot create symlinks")
+        # Windows temp cleanup cannot remove a folder holding a file link.
+        self.addCleanup(policy.unlink)
+        self.write_config(
+            "targets:\n"
+            f"  - name: policy\n    layout: policy-file\n    path: {policy.as_posix()}\n"
+        )
+
+        code, out, err = self.run_sync("--write")
+
+        self.assertEqual((0, ""), (code, err))
+        self.assertIn("update goated-stack.md", out)
+        self.assertTrue(policy.is_symlink())
+        self.assertEqual(
+            (REPO_ROOT / "stack" / "AGENTS.md").read_bytes(), real.read_bytes()
+        )
+
     @unittest.skipUnless(os.name == "nt", "junctions exist only on Windows")
     def test_junction_inside_a_target_is_refused(self) -> None:
         target = self.flat_target()

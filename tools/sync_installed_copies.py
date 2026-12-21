@@ -244,7 +244,7 @@ def plan_target(repo: Path, target: Target, skills: dict[str, str]) -> TargetPla
                 plan, repo / source_folder / relative, join(dest_folder, relative)
             )
         dest_dir = plan.root / dest_folder
-        check_target_path(plan.root, dest_dir)
+        check_target_path(plan, dest_dir)
         if dest_dir.is_dir():
             for relative in list_files(dest_dir, side="target"):
                 if relative not in source_files:
@@ -254,7 +254,7 @@ def plan_target(repo: Path, target: Target, skills: dict[str, str]) -> TargetPla
 
 def compare_file(plan: TargetPlan, source: Path, relative: str) -> None:
     dest = plan.root / relative
-    check_target_path(plan.root, dest)
+    check_target_path(plan, dest)
     plan.sources[relative] = source
     if not dest.exists():
         plan.adds.append(relative)
@@ -285,18 +285,20 @@ def list_files(folder: Path, side: str) -> set[str]:
     return found
 
 
-def check_target_path(root: Path, path: Path) -> None:
-    """Refuse a link at path or between root and path, or a file in the way.
+def check_target_path(plan: TargetPlan, path: Path) -> None:
+    """Refuse a link at path or between the plan's root and path, or a file
+    in the way.
 
     A symlink or junction there could send a write outside the target. The
-    root is the path the user configured and may itself be a link.
+    path the user configured is their choice and may itself be a link: a
+    folder target's root, or a policy-file target's file.
     """
 
-    current = root
-    parts = path.relative_to(root).parts
+    current = plan.root
+    parts = path.relative_to(plan.root).parts
     for depth, part in enumerate(parts, start=1):
         current = current / part
-        if is_link(current):
+        if current != plan.target.path and is_link(current):
             raise SyncError(f"target holds a link, which sync refuses: {current}")
         if depth < len(parts) and current.exists() and not current.is_dir():
             raise SyncError(f"{current} is in the way: it is not a folder")
