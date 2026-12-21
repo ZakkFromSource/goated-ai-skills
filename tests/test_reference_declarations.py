@@ -204,6 +204,17 @@ class CurrentRegistryTests(unittest.TestCase):
             entries["decision-log.md"].get("signal"),
         )
 
+    def test_the_two_bakeoff_copies_share_their_steps(self) -> None:
+        # Ticket 136: each installed skill carries its own copy, so the shared
+        # Steps section must stay identical; only the sections after it differ.
+        def steps(skill: str) -> str:
+            text = (
+                REPO_ROOT / "skills" / "engineering" / skill / "references" / "bakeoff.md"
+            ).read_text(encoding="utf-8")
+            return text.split("## Steps", 1)[1].split("## In This Skill", 1)[0]
+
+        self.assertEqual(steps("prototype"), steps("design-codebase-architecture"))
+
     def test_the_design_reference_no_signal_selects_is_advisory(self) -> None:
         # Ticket 089: only the removed design-reads line named differences.md.
         design = {

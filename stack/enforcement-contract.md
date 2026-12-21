@@ -2019,8 +2019,8 @@ once the turn's sensitive changes span two categories; `write-a-spec`'s
 `spec-template.md` before a write under `docs/specs/`; and
 `spec-to-tickets`'s `ticket-slicing-templates.md` before a write under
 `tickets/`. The registry's other `write-under-path` entries (`docs/adr/`,
-`docs/setup/`, `docs/wayfinding/`, `docs/agents/external-docs/`) are
-enforced the same way.
+`docs/setup/`, `docs/wayfinding/`, `docs/agents/external-docs/`,
+`.local/goated/decision-logs/`) are enforced the same way.
 
 A reference added to the registry later is enforced with no core change, as
 long as it names a pattern, file kind, and gate listed here. References

@@ -89,6 +89,7 @@ Fallback: If companion skills or docs are unavailable, inspect minimal local evi
    - For logic/API prototypes, keep a small interface around the validated behavior and delete the throwaway driver.
    - For UI prototypes, delete losing variants and the switcher; fold the chosen design into the real route or promote the winning throwaway route into a real route deliberately.
    - If the user still needs to inspect it, leave an explicit handoff note with the question, entrypoint, verdict status, cleanup owner, and cleanup trigger.
+   - Close the work as complete only when every remaining prototype artifact is explained.
    - Use `verification-before-completion` before claiming the prototype answered the question, cleanup is complete, or production absorption is ready; for rough exploratory prototypes, verify only the claim made and state residual risk.
 
 ## Output Contract
@@ -126,7 +127,7 @@ narrow or stop on `BLOCKED`, and work sequentially without delegation.
 
 - Do not ship prototype code, switchers, query-param variant branches, losing UI variants, or throwaway terminal drivers as production behavior.
 - Do not add persistence, real mutations, production database writes, network side effects, or durable background jobs unless the question explicitly requires that boundary.
-- Build with what the project already has; a prototype does not justify new frameworks, services, design systems, or major dependencies.
+- Build with what the project already has; a prototype does not justify new frameworks, package managers, services, design systems, or major dependencies.
 - Every prototype route, switch, variant, script, fixture, or scratch file ends deleted, absorbed, or covered by an explicit handoff with a cleanup trigger.
 - Keep credentials, private data, and real user or client data out of prototype fixtures.
 - Prefer a small honest verdict over a large impressive demo that does not answer the question.

@@ -42,13 +42,13 @@ file gets its `references` entry in `stack/goated-stack.yaml`.
 
 ## Acceptance Criteria
 
-- [ ] `prototype` and `design-codebase-architecture` carry the bakeoff mode,
+- [x] `prototype` and `design-codebase-architecture` carry the bakeoff mode,
       with a fixture showing divergent candidates sent back to reframing.
-- [ ] `handoff` carries the optional decision log, stored only in ignored or
+- [x] `handoff` carries the optional decision log, stored only in ignored or
       temporary locations.
-- [ ] Registry entries match any reference added, and the R7 decisions are
+- [x] Registry entries match any reference added, and the R7 decisions are
       recorded.
-- [ ] Each skill stays under the soft line cap, and the repo checks in
+- [x] Each skill stays under the soft line cap, and the repo checks in
       `AGENTS.md` pass.
 
 ## Expected Proof
@@ -90,6 +90,23 @@ Fixtures: `stack/fixtures/architecture-planning/architecture-bakeoff-divergent-r
 ## Blocked By
 
 - Phase B of the parent spec: Tickets 131 and 132.
+
+## Closeout
+
+- Each skill carries its own `references/bakeoff.md`. The Steps section is
+  identical in both copies, and a test in
+  `tests/test_reference_declarations.py` fails when they drift; only the
+  "In This Skill" and "Report" sections differ.
+- `prototype/SKILL.md` ends at 1,440 words, leaving room for Ticket 133's
+  `measurement-vetting` lines at merge. Its handoff-note template moved to
+  `references/prototype-handoff.md`. After review, the rule that work closes
+  only when every remaining prototype artifact is explained, and "package
+  managers" in the no-new-dependencies guardrail, were restored.
+- The decision log's `write-under-path` signal has a conformance scenario in
+  `stack/fixtures/enforcement/writes.yaml`, and
+  `stack/enforcement-contract.md` lists `.local/goated/decision-logs/` with
+  the other enforced paths.
+- No CHANGELOG line, as settled for Wave 26.
 
 ## Scope Exclusions
 
