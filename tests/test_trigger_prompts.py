@@ -14,6 +14,7 @@ from pathlib import Path
 from scripts.validation.trigger_prompts import (
     PROMPTS_PATH,
     DescriptionIndex,
+    TriggerFindings,
     find_trigger_collisions,
 )
 
@@ -105,10 +106,24 @@ class DescriptionIndexTests(unittest.TestCase):
 
 
 class FindTriggerCollisionsTests(unittest.TestCase):
-    """Each warning names the skill and the prompt a maintainer should look at."""
+    """Each finding names what to look at, and its kind says why it is there."""
 
     def collisions(self, prompts: object, catalog: dict[str, str] = CATALOG) -> list[str]:
-        """The formatted warnings for a small repository with these files."""
+        """The formatted score warnings, for prompts that have no setup fault."""
+
+        findings = self.findings(prompts, catalog)
+        self.assertEqual(findings.setup_faults, [])
+        return [finding.format() for finding in findings.score_warnings]
+
+    def setup_faults(self, prompts: object) -> list[str]:
+        """The formatted setup faults, for prompts that otherwise fit."""
+
+        findings = self.findings(prompts, CATALOG)
+        self.assertEqual(findings.score_warnings, [])
+        return [finding.format() for finding in findings.setup_faults]
+
+    def findings(self, prompts: object, catalog: dict[str, str]) -> TriggerFindings:
+        """Check a small repository with these files."""
 
         with tempfile.TemporaryDirectory() as folder:
             repo = Path(folder)
@@ -123,7 +138,7 @@ class FindTriggerCollisionsTests(unittest.TestCase):
                 prompts_file = repo / PROMPTS_PATH
                 prompts_file.parent.mkdir(parents=True)
                 prompts_file.write_text(json.dumps({"skills": prompts}), encoding="utf-8")
-            return [finding.format() for finding in find_trigger_collisions(repo)]
+            return find_trigger_collisions(repo)
 
     def test_prompts_that_fit_their_skills_give_no_warning(self) -> None:
         self.assertEqual(self.collisions(FITTING_PROMPTS), [])
@@ -196,17 +211,19 @@ class FindTriggerCollisionsTests(unittest.TestCase):
     def test_a_skill_without_sample_prompts_is_named(self) -> None:
         prompts = {skill: FITTING_PROMPTS[skill] for skill in ("bake", "clean")}
 
-        self.assertEqual(self.collisions(prompts), [
+        self.assertEqual(self.setup_faults(prompts), [
             f"skills/engineering/brew/SKILL.md: brew has no sample prompts in {PROMPTS_PATH}",
         ])
 
-    def test_faults_in_the_prompts_file_are_warnings_too(self) -> None:
+    def test_faults_in_the_prompts_file_are_named(self) -> None:
         fitting = FITTING_PROMPTS["brew"]
         unknown_owner = [{"prompt": "bake a cake", "owner": "baker"}]
         for prompts, expected in (
             (None, "missing required file"),
             ([], "skills must map each skill to its prompts"),
-            ({**FITTING_PROMPTS, "fry": fitting}, "fry is not an implemented skill"),
+            ({**FITTING_PROMPTS, "fry": fitting}, "'fry' is not an implemented skill"),
+            # Escaped, so that a console that cannot encode it still prints it.
+            ({**FITTING_PROMPTS, "\u2192": fitting}, "'\\u2192' is not an implemented skill"),
             ({**FITTING_PROMPTS, "brew": ["tea"]}, "brew needs a list of positive prompts"),
             (
                 {**FITTING_PROMPTS, "brew": {**fitting, "positive": []}},
@@ -224,14 +241,14 @@ class FindTriggerCollisionsTests(unittest.TestCase):
             ),
         ):
             with self.subTest(expected=expected, prompts=prompts):
-                self.assertEqual(self.collisions(prompts), [f"{PROMPTS_PATH}: {expected}"])
+                self.assertEqual(self.setup_faults(prompts), [f"{PROMPTS_PATH}: {expected}"])
 
     def test_a_repository_without_skills_has_nothing_to_compare(self) -> None:
         self.assertEqual(self.collisions(None, {}), [])
 
     def test_the_shipped_prompts_file_has_no_faults(self) -> None:
         faults = [
-            finding for finding in find_trigger_collisions(REPO_ROOT)
+            finding for finding in find_trigger_collisions(REPO_ROOT).setup_faults
             if finding.path == PROMPTS_PATH
         ]
 
@@ -239,29 +256,76 @@ class FindTriggerCollisionsTests(unittest.TestCase):
 
 
 class ValidatorCommandTests(unittest.TestCase):
-    """The command prints the warnings and keeps its exit code."""
+    """What the command prints by default and on request; neither can fail it."""
 
-    def test_warnings_are_printed_in_full_and_leave_the_exit_code_at_zero(self) -> None:
-        # The whole catalog without its prompts gives one warning per skill,
-        # which is more than the 30 lines other finding groups stop at.
-        with tempfile.TemporaryDirectory() as folder:
-            repo = Path(folder)
-            for name in ("adapters", "skills", "stack"):
-                shutil.copytree(REPO_ROOT / name, repo / name)
-            (repo / PROMPTS_PATH).write_text("skills: {}\n", encoding="utf-8")
-            skills = sorted(path.parent.name for path in repo.glob("skills/*/*/SKILL.md"))
-            result = subprocess.run(
-                [sys.executable, str(REPO_ROOT / "scripts" / "validate_skills.py"), "--repo", folder],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+    def setUp(self) -> None:
+        # The real catalog, with prompts for tdd alone. No description has
+        # these made-up words, so tdd misses every one of them. Both kinds
+        # pass the 30 lines at which other finding groups are cut short.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.repo = Path(folder.name)
+        for name in ("adapters", "skills", "stack"):
+            shutil.copytree(REPO_ROOT / name, self.repo / name)
+        self.missed_prompts = [f"zqx{number}" for number in range(31)]
+        entry = {
+            "positive": self.missed_prompts,
+            "negative": [{"prompt": "zqx", "owner": "diagnose"}],
+        }
+        (self.repo / PROMPTS_PATH).write_text(
+            json.dumps({"skills": {"tdd": entry}}), encoding="utf-8"
+        )
+
+    def run_validator(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "scripts" / "validate_skills.py"),
+                "--repo",
+                str(self.repo),
+                *arguments,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_score_warnings_are_only_counted_by_default(self) -> None:
+        result = self.run_validator()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(
+            result.stdout.endswith(
+                "\nTrigger-collision warnings: 31 (list them with --trigger-warnings)\n"
+            ),
+            result.stdout,
+        )
+        self.assertNotIn("misses its own prompt", result.stdout)
+
+    def test_the_flag_lists_every_score_warning(self) -> None:
+        result = self.run_validator("--trigger-warnings")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("\nTrigger-collision warnings: 31\n", result.stdout)
+        for prompt in self.missed_prompts:
+            self.assertIn(f'/tdd/SKILL.md: tdd misses its own prompt "{prompt}": ', result.stdout)
+
+    def test_setup_faults_are_listed_in_full_by_default(self) -> None:
+        skills = {path.parent.name for path in self.repo.glob("skills/*/*/SKILL.md")} - {"tdd"}
+        result = self.run_validator()
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertGreater(len(skills), 30)
-        self.assertIn(f"\nTrigger-collision warnings: {len(skills)}\n", result.stdout)
+        self.assertIn(f"\nTrigger-prompt setup faults: {len(skills)}\n", result.stdout)
         for skill in skills:
             self.assertIn(f"/{skill}/SKILL.md: {skill} has no sample prompts", result.stdout)
+
+    def test_the_flag_does_not_hide_a_blocking_error(self) -> None:
+        (self.repo / "skills" / "engineering" / "tdd" / "SKILL.md").write_text(
+            "no frontmatter\n", encoding="utf-8"
+        )
+
+        self.assertEqual(self.run_validator("--trigger-warnings").returncode, 1)
 
 
 if __name__ == "__main__":

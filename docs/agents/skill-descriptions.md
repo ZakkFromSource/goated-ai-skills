@@ -42,19 +42,32 @@ stays as it was accepted.
 
 ## Reading The Warnings
 
-`uv run python scripts/validate_skills.py` prints trigger-collision warnings
-last. They never change the exit code. Each names a skill and a sample prompt
-from `stack/fixtures/routing/trigger-prompts/prompts.yaml`:
+`uv run python scripts/validate_skills.py` prints two groups last. Neither
+changes the exit code.
+
+**Trigger-prompt setup faults** are always listed in full. Fix each one: a
+skill "has no sample prompts", or
+`stack/fixtures/routing/trigger-prompts/prompts.yaml` is missing or malformed.
+
+**Trigger-collision warnings** are only counted. To list them, each with its
+skill and sample prompt, run:
+
+```
+uv run python scripts/validate_skills.py --trigger-warnings
+```
 
 - **"misses its own prompt"**: another skill scores at least as high, or no
   description shares a word with the prompt.
 - **"outranks"**: the skill scores above the one the prompt belongs to.
-- **"has no sample prompts"**: add an entry for the skill.
 
 The score counts shared words and cannot judge meaning. A warning may mean the
 description lacks a word people use, that two descriptions overlap, or only
-that the wording happened to match elsewhere. When it is the last, leave both
-the description and the prompt as they are.
+that the wording happened to match elsewhere, which was so for 13 of the 17
+warnings sampled in Ticket 149's review. When it is the last, leave both the
+description and the prompt as they are.
+
+List the warnings before and after changing a `description`, and compare the
+lines for that skill and its neighbours.
 
 Before keeping a description edit, evaluate it as
 `skills/agent-workflows/framework-agnostic-skill-creator/references/skill-evaluation.md`

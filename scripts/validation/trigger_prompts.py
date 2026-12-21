@@ -2,8 +2,8 @@
 
 Some agent frameworks choose a skill from its name and description before they
 read its body. This check compares sample prompts with every description by
-shared words. It cannot judge meaning, so its findings are warnings that ask a
-maintainer to look, never errors. `docs/agents/skill-descriptions.md` records
+shared words. It cannot judge meaning, so its findings ask a maintainer to
+look and are never errors. `docs/agents/skill-descriptions.md` records
 which frameworks this applies to and which description edits were rejected.
 
 The idea of a word-based trigger check comes from agent-skills (MIT, commit
@@ -93,13 +93,25 @@ class DescriptionIndex:
         return sorted(ranking, key=lambda ranked: (-ranked.score, ranked.skill))
 
 
-def find_trigger_collisions(repo: Path) -> list[Finding]:
-    """List each sample prompt whose words fit the wrong skill, by skill name.
+class TriggerFindings(NamedTuple):
+    """What the check found, split by how far each kind can be trusted.
+
+    A setup fault, such as a skill with no sample prompts, is certain and
+    leaves something unchecked. A score warning is a guess from shared words,
+    and often only a coincidence.
+    """
+
+    setup_faults: list[Finding]
+    score_warnings: list[Finding]
+
+
+def find_trigger_collisions(repo: Path) -> TriggerFindings:
+    """Check every skill's sample prompts against every description.
 
     A skill should score above every other on its positive prompts, and not
-    above the owner on its negative ones. A skill with no sample prompts and a
-    fault in the prompts file are listed too, so nothing goes unchecked in
-    silence. Prompts are quoted in ASCII, which any console can print.
+    above the owner on its negative ones; each prompt that breaks this is a
+    score warning, in skill order. Prompts are quoted in ASCII, which any
+    console can print.
     """
 
     skill_paths: dict[str, str] = {}
@@ -114,10 +126,11 @@ def find_trigger_collisions(repo: Path) -> list[Finding]:
             # Frameworks list the name beside the description, so its words count.
             descriptions[skill] = f"{skill}. {frontmatter['description']}"
     if not descriptions:
-        return []
+        return TriggerFindings([], [])
 
-    samples, findings = _load_samples(repo, skill_paths)
+    samples, setup_faults = _load_samples(repo, skill_paths)
     index = DescriptionIndex(descriptions)
+    score_warnings: list[Finding] = []
     for skill in sorted(samples):
         label = skill_paths[skill]
         for prompt in samples[skill].positive:
@@ -130,19 +143,19 @@ def find_trigger_collisions(repo: Path) -> list[Finding]:
                 reason = "no description shares a word with it"
             else:
                 continue
-            findings.append(
+            score_warnings.append(
                 Finding(label, f"{skill} misses its own prompt {json.dumps(prompt)}: {reason}")
             )
         for prompt, owner in samples[skill].negative:
             scores = dict(index.rank(prompt))
             if scores[skill] > scores[owner]:
-                findings.append(
+                score_warnings.append(
                     Finding(
                         label,
                         f"{skill} outranks {owner} on {json.dumps(prompt)}, a prompt for {owner}",
                     )
                 )
-    return findings
+    return TriggerFindings(setup_faults, score_warnings)
 
 
 class _Samples(NamedTuple):
@@ -167,7 +180,7 @@ def _load_samples(
     samples: dict[str, _Samples] = {}
     for skill, entry in entries.items():
         if skill not in skill_paths:
-            findings.append(Finding(PROMPTS_PATH, f"{skill} is not an implemented skill"))
+            findings.append(Finding(PROMPTS_PATH, f"{skill!a} is not an implemented skill"))
             continue
         fields = entry if isinstance(entry, dict) else {}
         positive, negative = fields.get("positive"), fields.get("negative")

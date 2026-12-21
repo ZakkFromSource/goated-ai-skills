@@ -2,9 +2,10 @@
 
 `prompts.yaml` holds sample prompts for every skill. The trigger-collision
 check in `scripts/validation/trigger_prompts.py` scores them against each
-skill's name and description, and `scripts/validate_skills.py` prints a
-warning for each prompt that fits the wrong skill. Warnings never change the
-exit code. How to read them, and why the check exists, is in
+skill's name and description. `scripts/validate_skills.py` counts the prompts
+that fit the wrong skill, and lists them with `--trigger-warnings`. A skill
+with no prompts, or a fault in the file, is always listed. None of these
+changes the exit code. How to read them, and why the check exists, is in
 `docs/agents/skill-descriptions.md`.
 
 These are not route scenarios. The YAML files one folder up are, which is why

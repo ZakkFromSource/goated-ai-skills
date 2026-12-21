@@ -411,9 +411,9 @@ class ValidatorCompatibilityTests(unittest.TestCase):
         result = run_validator()
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        # The warnings come last and are not pinned, so that they cannot fail
-        # the build; tests/test_trigger_prompts.py covers them.
-        pinned_output = result.stdout.partition("\nTrigger-collision warnings: ")[0]
+        # The trigger findings come last and are not pinned, so that they cannot
+        # fail the build; tests/test_trigger_prompts.py covers them.
+        pinned_output = result.stdout.partition("\nTrigger-prompt setup faults: ")[0]
         self.assertEqual(pinned_output, EXPECTED_SUCCESS_OUTPUT)
         self.assertEqual(result.stderr, "")
 
@@ -424,7 +424,8 @@ class ValidatorCompatibilityTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(
             result.stdout,
-            EXPECTED_EMPTY_REPOSITORY_OUTPUT + "\nTrigger-collision warnings: 0\n",
+            EXPECTED_EMPTY_REPOSITORY_OUTPUT
+            + "\nTrigger-prompt setup faults: 0\n\nTrigger-collision warnings: 0\n",
         )
         self.assertEqual(result.stderr, "")
 

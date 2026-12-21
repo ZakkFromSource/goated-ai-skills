@@ -195,8 +195,12 @@ outranks the right skill.
 
 - **Prompts:** a fixture of positive and negative sample prompts per skill
   under `stack/fixtures/routing/`.
-- **Output:** a warning printed by `scripts/validate_skills.py` that names the
-  skill and the prompt; warnings do not change the exit code. This adds the
+- **Output** (amended; approved by the maintainer on 2026-12-21, because most
+  score warnings were word coincidences that buried the other output):
+  `scripts/validate_skills.py` prints each setup fault in full, such as a skill
+  with no sample prompts or a broken prompts file. It prints only a count of
+  the score warnings, and `--trigger-warnings` lists them, each naming its
+  skill and prompt. Neither kind changes the exit code. This adds the
   validator's first warning class.
 - **Before building it,** record whether any supported framework routes from
   descriptions alone. If none does, record that and stop.
@@ -286,9 +290,11 @@ passage carries agent-skills' MIT notice. The install docs note that
       and a near miss.
 - [ ] AC6: the trigger-collision check either is skipped with its recorded
       reason, or runs in the validator, where each skill's positive prompts
-      rank it first or a warning names it, and the exit code is unchanged.
-      In either case the rejected-edit ledger exists with its column
-      headings.
+      rank it first or a warning counts it, `--trigger-warnings` names each
+      warning's skill and prompt, setup faults always print in full, and the
+      exit code is unchanged (output amended with the maintainer's approval,
+      2026-12-21). In either case the rejected-edit ledger exists with its
+      column headings.
 - [ ] AC7: GOATED has `CHANGELOG.md`, the audit's result is recorded, D3 is in
       `docs/agents/project-standards.md`, the changelog rule is in
       `AGENTS.md`, and the two tags exist locally; pushing them waits on the
