@@ -231,6 +231,29 @@ class CoreLogTests(unittest.TestCase):
         for private in ("private-client", "--root", "--repo", "acme-payroll", "/opt/agent"):
             self.assertNotIn(private, text)
 
+    def test_a_script_run_from_the_skill_folder_counts_in_each_relative_form(self) -> None:
+        inventory = ("documentation-cleanup", "scripts/inventory_docs.py")
+        skill = "~/.claude/skills/documentation-cleanup"
+        windows = "D:\\agent\\.claude\\skills\\documentation-cleanup"
+        runs = [
+            f"cd {skill} && python ./scripts/inventory_docs.py",
+            f"cd {skill} && ./scripts/inventory_docs.py",
+            f"cd {windows}; python .\\scripts\\inventory_docs.py",
+            f"cd {windows}; .\\scripts\\inventory_docs.py",
+            # A relative folder change joins the folder it was made from.
+            "cd ~/.claude/skills && cd documentation-cleanup && python scripts/inventory_docs.py",
+            f"cd {skill}/scripts && cd .. && python scripts/inventory_docs.py",
+        ]
+        for command in runs:
+            with self.subTest(command=command):
+                self.assertEqual(usage_log.scripts_run(command, {inventory}), [inventory])
+        # Near misses: a folder change undone, or made relative to an unknown folder.
+        for command in (f"pushd {skill} && popd && python scripts/inventory_docs.py",
+                        f"cd {skill} && cd - && python scripts/inventory_docs.py",
+                        "cd documentation-cleanup && python scripts/inventory_docs.py"):
+            with self.subTest(command=command):
+                self.assertEqual(usage_log.scripts_run(command, {inventory}), [])
+
     def test_the_report_counts_script_runs_per_skill_and_with_the_skill_loaded(self) -> None:
         core_log(self.root, SCRIPT_RUNS, self.log_path)
         done = report_command("--log", str(self.log_path))
@@ -435,8 +458,8 @@ class CoreLogTests(unittest.TestCase):
     def test_every_entry_written_matches_the_documented_format(self) -> None:
         validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
         (self.root / "scripts").mkdir()
-        entries =[*core_log(self.root, ROUTED_EDIT, self.log_path), *recorded_session()["log"],
-                   *core_log(self.root / "scripts", SCRIPT_RUNS, self.log_path)]
+        entries = [*core_log(self.root, ROUTED_EDIT, self.log_path), *recorded_session()["log"],
+                    *core_log(self.root / "scripts", SCRIPT_RUNS, self.log_path)]
         self.assertEqual({e["type"] for e in entries} - {"prompt", "hold", "load", "route",
                                                           "outcome", "override", "skip", "ref",
                                                           "skill_read", "file_read", "change",

@@ -33,6 +33,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import posixpath
 import re
 import time
 from collections.abc import Callable
@@ -69,8 +70,12 @@ _NEEDS = {"prompt": ("named",), "override": ("phrases",), "load": ("skill", "cau
 # A script run's status: its shell call finished ok or not, or was sent to
 # the background, so it has none yet.
 SCRIPT_OK, SCRIPT_FAILED, SCRIPT_STARTED = "ok", "failed", "started"
-# The commands that change the folder later commands in a shell call run in.
+# The commands that change the folder later commands in a shell call run in,
+# and those that return to a folder this reading cannot name.
 _FOLDER_CHANGES = frozenset({"cd", "pushd", "chdir", "set-location", "sl"})
+_FOLDER_RETURNS = frozenset({"popd", "pop-location"})
+# A path that names its folder whole: a drive, a slash, or a home folder.
+_WHOLE_PATH = re.compile(r"[A-Za-z]:|[\\/~]")
 
 # Why a skill loaded, in the order the mod judges it (`hooks/classify.ts`):
 # a person's typed command, a subagent's own choice, the person's prompt
@@ -705,27 +710,40 @@ def scripts_run(command: str, registered: set[tuple[str, str]]) -> list[tuple[st
     `uv run python x.py`, `pwsh -File x.ps1`), and the script's path lies in
     that skill's folder under a `skills` folder, given whole or relative to a
     folder change before it in the command (`cd <skill folder> && python
-    scripts/x.py`). Printing, importing or naming a script runs none, nor
-    does code given inline (`python -c`, `bash -c`)."""
+    ./scripts/x.py`), where a relative change joins the folder it was made
+    from. `popd`, `cd -` or a bare `cd` leaves the folder unknown, so a
+    relative path after it names no skill's. Printing, importing or naming a
+    script runs none, nor does code given inline (`python -c`, `bash -c`)."""
 
     found: dict[tuple[str, str], None] = {}
-    folder = ""
+    folder = ""  # Where later commands run, as written; "" when unknown.
     for segment in shell._segments(command):
         name, word, args = shell._resolve(segment.words)
+        if name in _FOLDER_RETURNS:
+            folder = ""
+            continue
         if name in _FOLDER_CHANGES:
-            targets = [a for a in args if not a.startswith("-")]
-            folder = targets[0] if targets else ""
+            # `cd -` and a bare `cd` go where this reading cannot follow.
+            target = next((a for a in args if not a.startswith("-")), "")
+            folder = _joined(folder, target) if target else ""
             continue
         program = _program(name, word, args)
         if not program:
             continue
-        if folder and not re.match(r"[A-Za-z]:|[\\/~]", program):
-            program = f"{folder}/{program}"
-        for skill, below in _skill_paths(program):
-            path = "/".join(part for part in below if part != ".")
-            if (skill, path) in registered:
-                found[(skill, path)] = None
+        for skill, below in _skill_paths(_joined(folder, program)):
+            if (skill, "/".join(below)) in registered:
+                found[(skill, "/".join(below))] = None
     return list(found)
+
+
+def _joined(folder: str, path: str) -> str:
+    """`path` as seen from `folder`, with forward slashes and its `.` and
+    `..` parts resolved: `path` itself when it names its folder whole, or
+    when `folder` is unknown (""), so a relative path stays relative."""
+
+    if folder and not _WHOLE_PATH.match(path):
+        path = f"{folder}/{path}"
+    return posixpath.normpath(path.replace("\\", "/"))
 
 
 def _program(name: str, word: str, args: list[str]) -> str | None:
