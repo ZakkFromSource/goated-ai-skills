@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from .shared import Finding
+from .shared import NEAR_LIMIT_WORDS, SKILL_WORD_LIMIT, Finding
 
 
 FIXTURE_DIRECTORIES = {
@@ -104,7 +104,7 @@ def build_validation_report(
     drift: Sequence[Finding],
     skill_count: int,
     registry_summary: tuple[int, int, list[str]],
-    skills_near_limit: Sequence[str] = (),
+    skills_near_limit: Sequence[str],
 ) -> ValidationReport:
     """Build the immutable report data used by command presentation."""
 
@@ -169,15 +169,13 @@ def render_validation_report(report: ValidationReport) -> int:
             f"Word-budget report: shared policy {report.policy_words} words "
             f"({report.policy_budget_status})."
         )
-        if report.skills_over_budget:
-            print(
-                "Skills above the 1,500-word decomposition threshold: "
-                + ", ".join(report.skills_over_budget)
-            )
-        else:
-            print("Skills above the 1,500-word decomposition threshold: 0")
         print(
-            "Skills within 25 words of the 1,500-word threshold: "
+            f"Skills above the {SKILL_WORD_LIMIT:,}-word decomposition "
+            "threshold: " + (", ".join(report.skills_over_budget) or "0")
+        )
+        print(
+            f"Skills within {NEAR_LIMIT_WORDS} words of the "
+            f"{SKILL_WORD_LIMIT:,}-word threshold: "
             + (", ".join(report.skills_near_limit) or "0")
         )
         print(

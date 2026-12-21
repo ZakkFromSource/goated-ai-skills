@@ -9,16 +9,15 @@ from jsonschema.exceptions import SchemaError
 
 from .references import validate_skill_references
 from .skill_scripts import validate_skill_scripts
-from .shared import Finding, load_mapping, read_text, relative
+from .shared import (
+    NEAR_LIMIT_WORDS,
+    SKILL_WORD_LIMIT,
+    Finding,
+    load_mapping,
+    read_text,
+    relative,
+)
 from .skill_packages import find_skill_files, split_frontmatter
-
-
-# A SKILL.md above this many words is split into a reference. The rule and its
-# router exception are in docs/agents/project-standards.md.
-SKILL_WORD_LIMIT = 1500
-# How close below the limit a skill is reported, so a ticket can plan a split
-# before it adds words.
-NEAR_LIMIT_WORDS = 25
 
 
 def format_schema_path(path_parts: object) -> str:

@@ -77,6 +77,13 @@ expected skills and seven others:
 The line names skills without their counts, so the compatibility test
 changes only when a skill enters or leaves the range.
 
+## Older Wording Replaced
+
+The V2 spec's Compression Policy allowed a "recorded justification" above
+1,500 words. It now points to the standards profile's row, which owns the
+rule. ADR 0008 repeats the old wording and stays as written: accepted ADRs
+aren't rewritten, and its decision hasn't changed.
+
 ## Expected Proof
 
 - The validator output on `main`, and the repo checks.

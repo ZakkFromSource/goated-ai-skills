@@ -468,7 +468,8 @@ Soft word budgets are:
 | Complex controller | 1,200-1,500 words |
 | Shared core policy | 800-1,200 words |
 
-Content above 1,500 words requires a decomposition or recorded justification.
+For a `SKILL.md` that would pass 1,500 words, follow the split rule in
+`docs/agents/project-standards.md`.
 The validator reports budget status but does not fail solely on a soft limit.
 
 Tables, schemas, enums, and concise decision maps should communicate dense

@@ -781,6 +781,7 @@ class ReportingConcernTests(unittest.TestCase):
             drift=[],
             skill_count=37,
             registry_summary=(37, 1193, []),
+            skills_near_limit=[],
         )
         output = StringIO()
 
