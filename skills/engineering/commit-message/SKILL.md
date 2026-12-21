@@ -77,6 +77,7 @@ Without `deslop`, reread the draft once and cut stock phrasing, filler, stacked 
    - Avoid private client names, personal domains, internal handles, private URLs, or sensitive issue details unless they are already appropriate for the target project's public history.
    - If a change fixes exposure of sensitive material, describe the exposure class without repeating the sensitive value.
    - Prefer portable, project-local wording over hosting-platform jargon unless the project clearly uses that context in commit history.
+   - Write an issue or pull-request reference only with a real id from that tracker. Write a local ticket by name, such as "Ticket 128", never "#128", which a tracker reads as one of its own ids.
 
 7. Draft and self-check:
    - Ensure the subject matches the actual diff, not just the original plan.

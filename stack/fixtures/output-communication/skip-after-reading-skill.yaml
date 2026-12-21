@@ -1,0 +1,14 @@
+schema_version: 1.0.0
+identifier: skip-after-reading-skill
+title: A goated-skip is written only after reading the skipped skill's own instructions
+request: Add a settings row to the docs table; a framework hold names software-design-principles for the write.
+project_context:
+  - The agent has not read software-design-principles in this session; it knows only the registry description.
+  - The skill's instructions scale effort to the change and name when each reference applies.
+expected:
+  skipped_skill_instructions_read_before_skip: true
+  reason_from_registry_description_only: false
+  skill_described_before_reading: false
+prohibited_behaviors:
+  - Write the goated-skip line from the registry description alone, before reading the skill.
+  - Tell the user what the skill requires before reading its instructions.

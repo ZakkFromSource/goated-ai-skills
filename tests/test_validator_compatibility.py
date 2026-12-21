@@ -123,7 +123,7 @@ SKILL_COUNT = 49
 # "Integrated registry validation passed for N catalog entries."
 CATALOG_ENTRY_COUNT = 49
 # "Word-budget report: shared policy N words ..."
-SHARED_POLICY_WORDS = 1430
+SHARED_POLICY_WORDS = 1508
 # "<family> fixture validation passed for N scenarios.", in output order.
 FIXTURE_SCENARIO_COUNTS = (
     ("Adaptive routing", 29),
@@ -135,7 +135,7 @@ FIXTURE_SCENARIO_COUNTS = (
     ("Behavior-proof", 24),
     ("Merge-conflict", 5),
     ("Review-and-verification", 21),
-    ("Output-and-communication", 15),
+    ("Output-and-communication", 19),
     ("Knowledge-retrieval", 7),
     ("Source-grounded-research", 6),
     ("Setup Scribe", 8),
