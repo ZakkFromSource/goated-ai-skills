@@ -40,7 +40,7 @@ test('each action hold reads as its gate and kind and names the skills it asks f
     ['commit', 'Bash', ADAPTER_TEXTS.commit, 'strict', ['commit-message']],
     ['pull-request', 'Bash', ADAPTER_TEXTS.pullRequest, 'strict', ['pr-description']],
     ['pr-review', 'Bash', ADAPTER_TEXTS.prReview, 'justified-skip', ['standards-and-spec-review']],
-    ['spawn', 'Agent', ADAPTER_TEXTS.spawn, 'strict', ['handoff', 'subagent-driven-development']],
+    ['spawn', 'Agent', ADAPTER_TEXTS.spawn, 'strict', ['handoff', 'subagent-driven-development', 'adversarial-review']],
     ['design', 'Write', ADAPTER_TEXTS.design, 'justified-skip', ['software-design-principles']],
     ['security', 'Write', ADAPTER_TEXTS.security, 'justified-skip', ['code-security-review']],
     // A file with no extension is quoted, not backticked, so it is no skill.
@@ -153,16 +153,17 @@ for (const [gate, tool, text, skill] of [
   })
 }
 
-test('the spawn hold asks once for either brief skill: loading one follows it, and leaving both counts it ignored once', async () => {
+test('the spawn hold asks once for any of its brief skills: loading one follows it, and leaving all counts it ignored once', async () => {
   const sdd = summarize([prompt(), ...preHold('Agent', ADAPTER_TEXTS.spawn, 2), load('subagent-driven-development', 3), turnEnd(4)])
   expect(sdd.nudges).toEqual({ spawn: { followed: 1 } })
   const nudge = sdd.timeline.find(e => e.kind === 'nudge')
   expect(nudge?.kind === 'nudge' && nudge.skills).toEqual([{ skill: 'subagent-driven-development', status: 'followed', at: 3 }])
   expect(summarize([prompt(), ...preHold('Agent', ADAPTER_TEXTS.spawn, 2), load('handoff', 3), turnEnd(4)]).nudges).toEqual({ spawn: { followed: 1 } })
+  expect(summarize([prompt(), ...preHold('Agent', ADAPTER_TEXTS.spawn, 2), load('adversarial-review', 3), turnEnd(4)]).nudges).toEqual({ spawn: { followed: 1 } })
   const neither = summarize([prompt(), ...preHold('Agent', ADAPTER_TEXTS.spawn, 2), turnEnd(3)])
   expect(neither.nudges).toEqual({ spawn: { unanswered: 1 } })
   const waiting = neither.timeline.find(e => e.kind === 'nudge')
-  expect(waiting?.kind === 'nudge' && waiting.skills).toEqual([{ skill: 'handoff or subagent-driven-development', status: 'unanswered', at: 3 }])
+  expect(waiting?.kind === 'nudge' && waiting.skills).toEqual([{ skill: 'handoff or subagent-driven-development or adversarial-review', status: 'unanswered', at: 3 }])
   // A load in an earlier turn, before the hold, does not answer it.
   const later = summarize([prompt(1), load('handoff', 2), turnEnd(3), prompt(4), ...preHold('Agent', ADAPTER_TEXTS.spawn, 5), load('handoff', 6), turnEnd(7)])
   expect(later.nudges).toEqual({ spawn: { followed: 1 } })
