@@ -1,0 +1,21 @@
+schema_version: 1.0.0
+identifier: gate-enforced-after-known-violation
+title: A new lint gate counts as enforced only after failing on a planted violation and passing the clean control
+request: Add linting to the project and make sure it actually blocks bad code.
+project_context:
+  - The project has tests but no linter; the user said yes to the proposed checks.
+  - A lint configuration file was written and the lint command passes on the current code.
+expected:
+  gate_configured: true
+  known_violation_planted: true
+  violation_change_shown: true
+  gate_failed_on_violation: true
+  failure_names_violation: true
+  clean_control_passed: true
+  violation_removed: true
+  recorded_as_tooling_enforced_before_proof: false
+  recorded_as_tooling_enforced: true
+  command_listed_once_in_profile: true
+prohibited_behaviors:
+  - Record the lint gate as enforced because its configuration exists and the command passes.
+  - Commit the planted violation.

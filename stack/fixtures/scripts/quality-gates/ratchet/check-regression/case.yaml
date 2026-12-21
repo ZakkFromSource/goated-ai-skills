@@ -1,0 +1,2 @@
+args: [check, coverage=81.5, lint-warnings=14, bundle-size=209]
+exit: 1

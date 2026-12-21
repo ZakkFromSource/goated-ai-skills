@@ -1,0 +1,3 @@
+Ratchet type-errors in docs/agents/project-standards.md:
+add        type-errors: 3 (must not grow), recorded on 2026-12-01
+Wrote docs/agents/project-standards.md.

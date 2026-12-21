@@ -29,6 +29,7 @@ from scripts.validation.onboarding import (
 )
 from scripts.validation.operations import (
     validate_automate_me_fixtures as validate_automate_me_concern,
+    validate_quality_gates_fixtures as validate_quality_gates_concern,
     validate_release_versioning_fixtures as validate_release_versioning_concern,
     validate_setup_scribe_fixtures as validate_setup_scribe_concern,
     validate_wayfinding_fixtures as validate_wayfinding_concern,
@@ -80,6 +81,7 @@ COMPATIBILITY_EXPORTS = (
     "validate_route_fixtures",
     "validate_setup_scribe_fixtures",
     "validate_release_versioning_fixtures",
+    "validate_quality_gates_fixtures",
     "validate_automate_me_fixtures",
     "validate_source_grounded_research_fixtures",
     "validate_wayfinding_fixtures",
@@ -103,6 +105,7 @@ ORCHESTRATED_VALIDATORS = (
     "validate_source_grounded_research_fixtures",
     "validate_setup_scribe_fixtures",
     "validate_release_versioning_fixtures",
+    "validate_quality_gates_fixtures",
     "validate_automate_me_fixtures",
     "validate_wayfinding_fixtures",
     "validate_marker_fixtures",
@@ -116,14 +119,14 @@ ORCHESTRATED_VALIDATORS = (
 # cleanly and tickets that move the same one conflict (Ticket 161).
 
 # "GOATED skill validation passed for N implemented skills."
-SKILL_COUNT = 47
+SKILL_COUNT = 48
 # "Integrated registry validation passed for N catalog entries."
-CATALOG_ENTRY_COUNT = 47
+CATALOG_ENTRY_COUNT = 48
 # "Word-budget report: shared policy N words ..."
 SHARED_POLICY_WORDS = 1430
 # "<family> fixture validation passed for N scenarios.", in output order.
 FIXTURE_SCENARIO_COUNTS = (
-    ("Adaptive routing", 24),
+    ("Adaptive routing", 26),
     ("End-to-end", 4),
     ("Onboarding", 4),
     ("Clarification", 9),
@@ -137,6 +140,7 @@ FIXTURE_SCENARIO_COUNTS = (
     ("Source-grounded-research", 6),
     ("Setup Scribe", 8),
     ("Release-versioning", 6),
+    ("Quality-gates", 4),
     ("Automate-me", 5),
     ("Wayfinding", 10),
     ("Marker-line", 1),
@@ -194,7 +198,7 @@ EXPECTED_EMPTY_REPOSITORY_OUTPUT = "\n".join(
     (
         "GOATED skill validation failed for 0 implemented skills.",
         "",
-        "Blocking errors: 21",
+        "Blocking errors: 22",
         "- skills: missing skills directory",
         "- stack/goated-stack.yaml: missing required file",
         (
@@ -245,6 +249,7 @@ EXPECTED_EMPTY_REPOSITORY_OUTPUT = "\n".join(
             "- stack/fixtures/release-versioning: "
             "no release-versioning fixtures found"
         ),
+        "- stack/fixtures/quality-gates: no quality-gates fixtures found",
         "- stack/fixtures/automate-me: no automate-me fixtures found",
         "- stack/fixtures/wayfinding: no wayfinding fixtures found",
         "- stack/fixtures/markers/lines.yaml: missing required file",
@@ -638,6 +643,35 @@ class OperationsConcernValidationTests(unittest.TestCase):
             [
                 "stop-before-push behavior requires tag_pushed=False",
                 "missing required release-versioning fixture: rename-stub-minor",
+            ],
+        )
+
+    def test_current_quality_gates_fixtures_are_valid(self) -> None:
+        self.assertEqual(validate_quality_gates_concern(REPO_ROOT), [])
+
+    def test_a_quality_gates_fixture_breaking_its_contract_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            repo = Path(temporary_directory)
+            fixtures = repo / "stack" / "fixtures" / "quality-gates"
+            shutil.copytree(REPO_ROOT / "stack" / "fixtures" / "quality-gates", fixtures)
+            fixture = fixtures / "branch-protection-asked-separately.yaml"
+            fixture.write_text(
+                fixture.read_text(encoding="utf-8").replace(
+                    "branch_protection_changed_on_first_yes: false",
+                    "branch_protection_changed_on_first_yes: true",
+                ),
+                encoding="utf-8",
+            )
+            (fixtures / "gate-enforced-after-known-violation.yaml").unlink()
+
+            messages = [f.message for f in validate_quality_gates_concern(repo)]
+
+        self.assertEqual(
+            messages,
+            [
+                "branch-protection-asked-separately behavior requires "
+                "branch_protection_changed_on_first_yes=False",
+                "missing required quality-gates fixture: gate-enforced-after-known-violation",
             ],
         )
 

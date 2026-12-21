@@ -1,0 +1,3 @@
+Ratchet clippy-warnings in STANDARDS.md:
+add        clippy-warnings: 7 (must not grow), recorded on 2026-12-01, in a new Ratchets section
+Wrote STANDARDS.md.

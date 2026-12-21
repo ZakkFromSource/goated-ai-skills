@@ -90,7 +90,7 @@ GOATED_SKILLS = frozenset(
         "grill-me", "grill-with-docs", "handoff", "idea-refine", "knowledge-retrieval",
         "learning-capture", "measurement-vetting",
         "pr-description", "project-context-calibration", "project-standards-calibration",
-        "prototype", "receiving-code-review", "release-versioning",
+        "prototype", "quality-gates", "receiving-code-review", "release-versioning",
         "resolving-merge-conflicts", "retrospective",
         "review-codebase-architecture", "session-start-progressive-disclosure",
         "setup-scribe", "software-design-principles", "source-grounded-research",

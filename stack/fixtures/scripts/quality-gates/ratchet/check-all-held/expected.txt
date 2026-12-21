@@ -1,0 +1,4 @@
+Ratchets in docs/agents/project-standards.md:
+improved   coverage: 82 (recorded 81.5%, must not fall); record it to tighten the ratchet
+held       lint-warnings: 12 (recorded 12, must not grow)
+All 2 measures held or improved.

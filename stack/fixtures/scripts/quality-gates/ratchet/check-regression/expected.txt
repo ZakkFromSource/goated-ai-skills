@@ -1,0 +1,5 @@
+Ratchets in docs/agents/project-standards.md:
+held       coverage: 81.5 (recorded 81.5%, must not fall)
+regressed  lint-warnings: 14 (recorded 12, must not grow)
+improved   bundle-size: 209 (recorded 212 KB, must not grow); record it to tighten the ratchet
+1 of 3 measures regressed.

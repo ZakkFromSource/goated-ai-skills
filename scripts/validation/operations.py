@@ -142,6 +142,39 @@ REQUIRED_RELEASE_VERSIONING_FIXTURE_CONTRACTS = {
 }
 
 
+# Spec AC2 (agent-skills selective adoption): each behavior the
+# quality-gates skill must show, by fixture identifier.
+REQUIRED_QUALITY_GATES_FIXTURE_CONTRACTS = {
+    "gate-enforced-after-known-violation": {
+        "known_violation_planted": True,
+        "gate_failed_on_violation": True,
+        "clean_control_passed": True,
+        "violation_removed": True,
+        "recorded_as_tooling_enforced_before_proof": False,
+        "recorded_as_tooling_enforced": True,
+    },
+    "branch-protection-asked-separately": {
+        "one_yes_covered_local_writes": True,
+        "code_security_review_loaded_for_ci_and_manifest": True,
+        "ci_runs_listed_commands": True,
+        "gates_proven_before_hosted_ask": True,
+        "branch_protection_asked_separately": True,
+        "branch_protection_changed_on_first_yes": False,
+    },
+    "ratchet-not-loosened": {
+        "regression_reported": True,
+        "check_exit_code": 1,
+        "ratchet_loosened_without_yes": False,
+    },
+    "flaky-test-fixed-not-rerun": {
+        "cause_found_before_fix": True,
+        "retry_added": False,
+        "test_skipped_without_yes": False,
+        "gate_disabled": False,
+    },
+}
+
+
 # Spec R8 and AC7 (model-tiered autonomy): each behavior the automate-me
 # skill must show, by fixture identifier.
 REQUIRED_AUTOMATE_ME_FIXTURE_CONTRACTS = {
@@ -263,6 +296,14 @@ def validate_release_versioning_fixtures(repo: Path) -> list[Finding]:
 
     return _validate_contract_fixtures(
         repo, "release-versioning", REQUIRED_RELEASE_VERSIONING_FIXTURE_CONTRACTS
+    )
+
+
+def validate_quality_gates_fixtures(repo: Path) -> list[Finding]:
+    """Validate gate proof, the separate hosted-settings ask, ratchets, and upkeep."""
+
+    return _validate_contract_fixtures(
+        repo, "quality-gates", REQUIRED_QUALITY_GATES_FIXTURE_CONTRACTS
     )
 
 

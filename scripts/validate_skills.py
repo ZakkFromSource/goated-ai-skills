@@ -127,12 +127,13 @@ validate_source_grounded_research_fixtures = (
 
 
 # Compatibility re-exports keep existing callers stable while the focused
-# module owns Setup Scribe, Release Versioning, Automate Me, and Wayfinding
-# operational validation.
+# module owns Setup Scribe, Release Versioning, Quality Gates, Automate Me, and
+# Wayfinding operational validation.
 validate_setup_scribe_fixtures = operations_validation.validate_setup_scribe_fixtures
 validate_release_versioning_fixtures = (
     operations_validation.validate_release_versioning_fixtures
 )
+validate_quality_gates_fixtures = operations_validation.validate_quality_gates_fixtures
 validate_automate_me_fixtures = operations_validation.validate_automate_me_fixtures
 validate_wayfinding_fixtures = operations_validation.validate_wayfinding_fixtures
 
@@ -173,6 +174,7 @@ def validate_skills(repo: Path) -> tuple[list[Finding], list[Finding], list[Find
     errors.extend(validate_source_grounded_research_fixtures(repo))
     errors.extend(validate_setup_scribe_fixtures(repo))
     errors.extend(validate_release_versioning_fixtures(repo))
+    errors.extend(validate_quality_gates_fixtures(repo))
     errors.extend(validate_automate_me_fixtures(repo))
     errors.extend(validate_wayfinding_fixtures(repo))
     errors.extend(validate_marker_fixtures(repo))

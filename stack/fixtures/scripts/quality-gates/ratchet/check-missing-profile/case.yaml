@@ -1,0 +1,2 @@
+args: [check, coverage=80]
+exit: 1

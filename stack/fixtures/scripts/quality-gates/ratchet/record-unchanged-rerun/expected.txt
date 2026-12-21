@@ -1,0 +1,3 @@
+Ratchet bundle-size in docs/agents/project-standards.md:
+unchanged  bundle-size: 212 KB (must not grow) already holds 212
+Nothing to write.
