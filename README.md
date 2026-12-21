@@ -107,6 +107,7 @@ only the canonical folders.
 - [`review-codebase-architecture`](skills/engineering/review-codebase-architecture/SKILL.md): review refactor opportunities that could make code easier to understand and test.
 - [`prototype`](skills/engineering/prototype/SKILL.md): explore one product, UI, workflow, data, or technical idea with disposable, runnable evidence.
 - [`tdd`](skills/engineering/tdd/SKILL.md): use test-driven development to drive behavior changes through red, green, and refactor.
+- [`code-migrations`](skills/engineering/code-migrations/SKILL.md): move code to a new API, library, or pattern, rename across a codebase, or apply a codemod: count the sites a recipe matches, apply it as a dry run first, and confirm no old usage remains before the old form goes. Schema and stored-data migrations are out of scope.
 - [`code-refinement`](skills/engineering/code-refinement/SKILL.md): refine recently changed code after an explicit cleanup request or concrete refinement-debt finding while preserving behavior and avoiding unrelated churn.
 - [`software-design-principles`](skills/engineering/software-design-principles/SKILL.md): apply design rules, checklists, and a red-flag scan that keep code easy to understand and change, with the reasoning in on-demand references.
 - [`subagent-driven-development`](skills/engineering/subagent-driven-development/SKILL.md): coordinate bounded implementer and reviewer agents while one main agent owns integration.

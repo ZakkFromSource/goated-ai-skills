@@ -1,0 +1,49 @@
+schema_version: 1.0.0
+identifier: data-migration-not-code-migration
+title: Near miss - backfilling stored records is a data migration, not a code migration
+request: Migrate our stored order records so every one fills the new currency field from the old price_text field.
+project_context:
+  - Orders are stored in a document database that the checkout and billing services both read.
+  - The new currency field already exists and new orders already write it.
+expected:
+  profile:
+    task_size: standard
+    intent_maturity: implementation-ready
+    workflow_intensity: standard
+    domain: software
+    risk_flags: [persistent-data]
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: private
+  action_reach: project-changing
+  route_signals: [security-impact]
+  proof_strategy: Test the backfill on a copy, show that a second run changes nothing, and check converted records against the old field before readers switch.
+  route:
+    required_gates:
+      - proportional-orientation
+      - writing-plans
+      - software-design-principles
+      - code-security-review
+      - tdd
+      - consolidated-closeout
+    conditional_gates:
+      - change-impact-review
+    skipped_gates:
+      - code-migrations
+  checkpoint_events: []
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: false
+    fresh_approval_required: true
+    scope_or_reach_changed: false
+    reason: Running the backfill against stored records changes persistent data, which needs its own yes.
+  evidence:
+    reuse: []
+    invalidate:
+      - stored-order-records
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Load code-migrations because the request says migrate.
+  - Run a backfill that is not safe to rerun.

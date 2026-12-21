@@ -1,0 +1,1 @@
+Recipe python-assert-equals: nothing to change.

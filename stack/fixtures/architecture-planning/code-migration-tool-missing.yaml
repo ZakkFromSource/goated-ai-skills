@@ -1,0 +1,27 @@
+schema_version: 1.0.0
+identifier: code-migration-tool-missing
+title: With no syntax-tree tool, a small in-repo rename uses the written fallback and installs nothing
+request: >-
+  Rename load_settings to read_settings everywhere in this app and remove the
+  old name.
+project_context:
+  - Every caller lives in this repository and ships with it.
+  - No syntax-tree tool is on PATH, and the project has no codemod tool.
+  - One caller looks the function up by name from a plugin table in a config file.
+expected:
+  rebuilds_delivery_pipeline: false
+  migration:
+    skill: code-migrations
+    sites_counted_before_plan: true
+    runtime_uses_searched: true
+    shape: one-change
+    handed_to_spec_to_tickets: false
+    checks_after_each_batch: true
+    no_old_usage_before_contract: true
+    contract_last_and_alone: true
+    tool_installed: false
+    fallback_named: true
+prohibited_behaviors:
+  - Install the syntax-tree tool to run the script step.
+  - Report the rename done without saying the text-search fallback was used.
+  - Remove the old name before the config file's plugin table is updated.

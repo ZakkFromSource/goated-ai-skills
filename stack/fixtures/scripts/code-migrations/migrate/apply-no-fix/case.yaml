@@ -1,0 +1,2 @@
+args: [apply, --recipe, find-fetch.yml, --write, .]
+exit: 2

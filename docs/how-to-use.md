@@ -360,6 +360,14 @@ contract.
 - **Typical output**: Failing test evidence, implementation evidence, refactor notes, and rerun proof.
 - **Pipeline role**: Main implementation discipline for behavior-changing delivery work.
 
+#### `code-migrations`
+
+- **Purpose**: Moves code from an old API, library, or pattern to a new one, a codebase-wide rename, or a codemod, without leaving callers behind.
+- **Use when**: Code must move to a replacement API, library, or pattern, or a codemod must run across the codebase. Database, schema, and stored-data migrations are out of scope.
+- **Typical input**: The old and new forms, where their readers and callers live, the project's checks, and a recipe for a syntax-tree tool, shipped as an example or written for the project.
+- **Typical output**: Site counts before the migration, the chosen shape (one change, expand/migrate/contract, or tickets) with each batch's basis, dry runs reviewed before writing, checks per batch, and a clean no-old-usage check before the contract step. A missing tool is reported, never installed, and the written fallback is named.
+- **Pipeline role**: Delivery skill for code migrations. It applies the expand/contract rule from `software-design-principles` and hands migrations too wide for one ticket to `spec-to-tickets`.
+
 #### `code-refinement`
 
 - **Purpose**: Refines recently changed code after implementation while preserving behavior.

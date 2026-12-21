@@ -119,19 +119,19 @@ ORCHESTRATED_VALIDATORS = (
 # cleanly and tickets that move the same one conflict (Ticket 161).
 
 # "GOATED skill validation passed for N implemented skills."
-SKILL_COUNT = 48
+SKILL_COUNT = 49
 # "Integrated registry validation passed for N catalog entries."
-CATALOG_ENTRY_COUNT = 48
+CATALOG_ENTRY_COUNT = 49
 # "Word-budget report: shared policy N words ..."
 SHARED_POLICY_WORDS = 1430
 # "<family> fixture validation passed for N scenarios.", in output order.
 FIXTURE_SCENARIO_COUNTS = (
-    ("Adaptive routing", 26),
+    ("Adaptive routing", 29),
     ("End-to-end", 4),
     ("Onboarding", 4),
     ("Clarification", 9),
     ("Planning", 5),
-    ("Architecture and implementation-planning", 7),
+    ("Architecture and implementation-planning", 9),
     ("Behavior-proof", 24),
     ("Merge-conflict", 5),
     ("Review-and-verification", 21),
@@ -161,6 +161,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         ),
         (
             "Skills above the 1,500-word decomposition threshold: "
+            "skills/agent-workflows/using-goated-ai-skills/SKILL.md, "
             "skills/engineering/architecture-design-map/SKILL.md, "
             "skills/engineering/code-refinement/SKILL.md, "
             "skills/engineering/code-security-review/SKILL.md, "

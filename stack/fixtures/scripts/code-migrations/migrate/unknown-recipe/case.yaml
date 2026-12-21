@@ -1,0 +1,2 @@
+args: [count, --recipe, no-such-recipe, .]
+exit: 2

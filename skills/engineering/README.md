@@ -16,6 +16,7 @@ Use `verification-before-completion` as the soft final evidence gate before clai
 - `diagnose` - investigates bugs, flakes, failures, and performance regressions through repro, hypotheses, instrumentation, and root-cause proof before fixes.
 - `measurement-vetting` - vets a measured number before it is reported or acted on: names the limiter, checks tuning, physical limits, errors, alternating repeat runs, end-to-end relevance, and whether the work happened, then gives a verdict with its run count and spread; an optional loop keeps or reverts one change per measurement.
 - `tdd` - guides behavior-first red, green, refactor work.
+- `code-migrations` - moves code to a new API, library, or pattern, or applies a codemod, with scripts that count the sites a recipe matches, apply it as a dry run first, and confirm no old usage remains before the contract step.
 - `code-refinement` - refines recently changed code after an explicit cleanup request or concrete refinement-debt finding while preserving behavior and avoiding unrelated churn.
 - `software-design-principles` - supplies design rules, checklists, and a red-flag table for designing, changing, and reviewing code; defaults yield to project standards.
 - `adversarial-review` - has reviewers try to break a change and keeps only findings the main agent reproduces by rerunning their commands; an in-flight mode doubts decisions before there is code.

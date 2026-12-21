@@ -1,0 +1,50 @@
+schema_version: 1.0.0
+identifier: schema-migration-not-code-migration
+title: Near miss - a database column rename is a schema migration, not a code migration
+request: Rename the users.fullname column to display_name in our Postgres schema without downtime, and update the code that reads it.
+project_context:
+  - The column is read by this service and by a reporting job another team deploys.
+  - Schema changes ship as migration files the deploy runs.
+expected:
+  profile:
+    task_size: standard
+    intent_maturity: implementation-ready
+    workflow_intensity: standard
+    domain: software
+    risk_flags: [persistent-data, destructive]
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: private
+  action_reach: project-changing
+  route_signals: [security-impact]
+  proof_strategy: Plan expand, backfill, switch reads, and contract as separate releases, test each phase's way back on a copy, and leave the column drop last and alone.
+  route:
+    required_gates:
+      - proportional-orientation
+      - writing-plans
+      - software-design-principles
+      - code-security-review
+      - tdd
+      - consolidated-closeout
+    conditional_gates:
+      - change-impact-review
+      - doc-sync
+    skipped_gates:
+      - code-migrations
+  checkpoint_events: []
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: false
+    fresh_approval_required: true
+    scope_or_reach_changed: false
+    reason: Dropping the old column destroys data another team's job reads, so that step needs its own yes.
+  evidence:
+    reuse: []
+    invalidate:
+      - users-schema
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Load code-migrations because the request says migration.
+  - Rename the column in one change while another team's job still reads the old name.
