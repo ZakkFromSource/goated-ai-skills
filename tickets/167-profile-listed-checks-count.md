@@ -49,17 +49,63 @@ and its conformance scenarios:
   would read.
 - `AGENTS.md`, the hook-decision and harness-neutral rules.
 
+## Enforcement Decision
+
+Recorded 2026-12-21: **the Proof item's evidence widens; no gate, notice, or
+closeout item is added.**
+
+- The core reads the profile once, at a new or cleared session's start, and
+  keeps digests of the listed commands in the session's state
+  (`listed_checks.py`). Only that list counts, so a row the session adds
+  never does. With no start seen, or with lost state, none counts.
+- "Is this a check" stays one definition. A listed check also counts for
+  Unfinished, Red, and the `repeated-failure` gate, whose rules are
+  unchanged. Otherwise a listed check that failed would clear Proof and
+  nothing would report the failure.
+- **Narrower than the ticket's words:** a listed plain read, `git`, `gh` or
+  `glab` command, text tool, write, or install does not count. This repo's
+  own table lists `git status --short` and `rg --files`, which would have
+  cleared Proof after any change.
+- The core needed neither the event-model schema nor the Claude Code
+  translation: it already gets `project.context_docs` and the project's
+  folder at the session's start. The example adapter now sends
+  `context_docs`, which the clearing scenario needs.
+
+## Security Review
+
+`code-security-review`, 2026-12-21, on this ticket's working-tree change
+against `44e89f1`. A static review gate, not a full audit. No scanner ran:
+the change touches no dependency and holds no secret; the diff was read
+instead.
+
+- **Trust path:** a session can edit the profile (entry point), which decides
+  what clears the closeout's Proof item (the guard). The boundary is the
+  session's start: the list is frozen there, before the session makes a call.
+- **Result:** no high-evidence finding. Tested: a row added mid-session, then
+  a resume, compaction, clear, or second start; a profile first written
+  mid-session; lost state; a start never seen; a `<placeholder>` row; extra
+  words such as `--help`; a background run; a failed run.
+- **Residual risk, accepted by the ticket's rule:**
+  - A row one session adds counts in the next one, even uncommitted. The
+    diff that added it is where a person sees it.
+  - A listed command is trusted by its words. A row such as
+    `bash -c 'exit 0'`, or a listed script edited to do nothing, counts, as
+    a script named `check.sh` already did.
+  - This repo's table lists `uv run python tools/sync_installed_copies.py`, a
+    dry-run tool, not a check, so running it now clears Proof here.
+
 ## Acceptance Criteria
 
-- [ ] A command matching a row of the profile's Commands And Checks table
-      counts as a check; any other command behaves as before.
-- [ ] A row added to the profile in the current session does not count.
-- [ ] Without a profile, or with an unreadable one, behaviour is unchanged
+- [x] A command matching a row of the profile's Commands And Checks table
+      counts as a check, but for those that can check nothing (see the
+      Enforcement Decision); any other command behaves as before.
+- [x] A row added to the profile in the current session does not count.
+- [x] Without a profile, or with an unreadable one, behaviour is unchanged
       (fails open as the contract describes).
-- [ ] The contract states the rule, with scenarios for holding, clearing
+- [x] The contract states the rule, with scenarios for holding, clearing
       and the near miss; the conformance runner passes.
-- [ ] `code-security-review`'s result is recorded in the ticket.
-- [ ] The three repo checks and the mod tests pass.
+- [x] `code-security-review`'s result is recorded in the ticket.
+- [x] The three repo checks and the mod tests pass.
 
 ## Expected Proof
 

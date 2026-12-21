@@ -2069,7 +2069,8 @@ def _repeated_check(turn: Turn, project: Project | None) -> str | None:
         if not failed and key not in in_a_row:
             continue  # A pass of a command that never failed changes nothing.
         if key not in is_check:
-            is_check[key] = shell.analyze(command).is_check
+            is_check[key] = shell.analyze(
+                command, listed_checks=_listed_checks(project)).is_check
         if is_check[key]:
             in_a_row[key] = in_a_row.get(key, 0) + 1 if failed else 0
     return next((shown[k] for k, n in in_a_row.items() if n >= REPEATED_FAILURES), None)
@@ -2093,7 +2094,7 @@ def _test_never_failed(turn: Turn, project: Project | None) -> str | None:
     written = None  # The latest test file written, while no run since has failed.
     judged = True  # Whether a check has run since `written` was written.
     for call in turn.calls:
-        if written is not None and call.ran and _checks([call]):
+        if written is not None and call.ran and _checks([call], project):
             judged = True
             if _run_failed(call, _check_key(call.command, cwd).piped):
                 written = None
@@ -2585,7 +2586,7 @@ def _code_items(changes: "_Changes", proof: _Proof) -> list[_Item]:
     last = code[-1].index
     unproven = [c.index for c in code if not c.proven]
     items = []
-    checks = _checks(proof.turn.calls[max(unproven, default=last) + 1 :])
+    checks = _checks(proof.turn.calls[max(unproven, default=last) + 1 :], changes.project)
     # Loading a verification skill is not proof; a check run, or a skip, is.
     if unproven and not checks and not proof.skipped(PROOF_SKILL):
         skip = f"`goated-skip: {PROOF_SKILL}: <reason>`"
@@ -3098,7 +3099,7 @@ def _changes(turn: Turn, subagents: dict, project: Project | None, own_checkout:
                     and design_reads.comment_only(calls[i].path, calls[i]))]
                 proven = bool(code) and (
                     not unproven or _proves_itself(calls[unproven[-1]], project)
-                    or bool(_checks(calls[unproven[-1] + 1 :]))
+                    or bool(_checks(calls[unproven[-1] + 1 :], project))
                 )
                 yield _Change(index, [p for paths in changed for p in paths], proven,
                               by_subagent=True)
@@ -3214,13 +3215,16 @@ def _other_checkout_between(path: str, root: str) -> bool:
 class Project(NamedTuple):
     """Where the project is: `roots`, the folders whose files count as the
     project's, in comparable form, `cwd`, the session's folder as the
-    harness names it, which relative paths start from, and `homes`, the
+    harness names it, which relative paths start from, `homes`, the
     folders a leading `~` names, or None to read it from this process's
-    environment (see `_readings`)."""
+    environment (see `_readings`), and `listed_checks`, the checks the
+    project listed for itself when the session started (`listed_checks`,
+    the module), which count wherever a check does."""
 
     roots: tuple[str, ...]
     cwd: str
     homes: tuple[str, ...] | None = None
+    listed_checks: frozenset[str] = frozenset()
 
 
 def find_project(cwd: str | None, *project_dirs: str | None,
@@ -3538,23 +3542,27 @@ def _proves_itself(call, project: Project | None) -> bool:
 
     if call.kind != events.SHELL_COMMAND or call.background:
         return False
-    command = shell.analyze(call.command, call.shell)
+    command = shell.analyze(call.command, call.shell, _listed_checks(project))
     return not command.unchecked_unknown_writes and not any(
         is_code(_norm(target)) for target in command.unchecked_targets
         if target and _in_project(target, project, target not in command.unplaced_targets)
     )
 
 
-def _checks(calls) -> list:
-    """The shell calls in `calls` that ran a check. One the harness ran in the
-    background is not a check (Ticket 116): its launch proves nothing, and
-    its result is not read."""
+def _checks(calls, project: Project | None) -> list:
+    """The shell calls in `calls` that ran a check, one `project` lists for
+    itself included. One the harness ran in the background is not a check
+    (Ticket 116): its launch proves nothing, and its result is not read."""
 
     return [
         call for call in calls
         if call.kind == events.SHELL_COMMAND and not call.background
-        and shell.analyze(call.command).is_check
+        and shell.analyze(call.command, listed_checks=_listed_checks(project)).is_check
     ]
+
+
+def _listed_checks(project: Project | None) -> frozenset[str]:
+    return project.listed_checks if project else frozenset()
 
 
 # Paths and edits ----------------------------------------------------------------

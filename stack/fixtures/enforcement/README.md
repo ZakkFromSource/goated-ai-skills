@@ -37,7 +37,8 @@ Rules for every scenario:
   `remote_branch: <name>` step records one later, as a push or fetch does;
   no remote is ever reached. `files` puts files in the project before the
   first step, such as the changelog and standards profile the Changelog item
-  reads; they are never committed.
+  reads, or a profile listing the project's own checks, which count only
+  after a `session_start: new` step; they are never committed.
 
 The repo proves every scenario against the Claude Code adapter through
 `tests/claude_code_scenarios.py`, which translates each step into that

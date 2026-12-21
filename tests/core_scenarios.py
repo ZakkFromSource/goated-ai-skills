@@ -190,7 +190,9 @@ class _Run:
                         "working_folder": self.project.as_posix(),
                         "home": self.home.as_posix(),
                         "agent_folders": [(self.home / AGENT_FOLDER).as_posix()],
-                        "installed_skills": self.installed},
+                        "installed_skills": self.installed,
+                        "context_docs": [doc for doc in core_request.gates.CONTEXT_DOCS
+                                         if (self.project / doc).is_file()]},
             "turns": self._since_compaction(),
             "event": event,
         }

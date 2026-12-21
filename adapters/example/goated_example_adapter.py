@@ -41,6 +41,9 @@ NAME = "GOATED example adapter"
 # The adapter's name in the core's usage log, so its entries are told apart
 # from another harness's.
 LOG_NAME = "toy-loop-example"
+# The context documents the event model's `project.context_docs` may name.
+CONTEXT_DOCS = ("CONTEXT.md", "docs/agents/context-matrix.md",
+                "docs/agents/project-standards.md")
 # What only this harness can say about where a route or skip line goes: the
 # toy loop keeps reply text whole, so a line there counts.
 WHERE_LINES_GO = ("In this loop, a route or skip line goes on its own line in your reply "
@@ -244,7 +247,11 @@ class GoatedAdapter(Hooks):
         with every hold in one message, as the contract's Hold Messages
         section lays it out; show each notice as the core wrote it."""
 
-        request = {"event_model": EVENT_MODEL, "session": self.session, "project": self.project,
+        # Looked up each time, since the session may write or delete one.
+        root = Path(self.project["folders"][0])
+        docs = [doc for doc in CONTEXT_DOCS if (root / doc).is_file()]
+        request = {"event_model": EVENT_MODEL, "session": self.session,
+                   "project": {**self.project, "context_docs": docs},
                    "turns": turns_from(loop.transcript, leave_out), "event": event}
         decision = self.judge(request)
         self.decisions.append((event["type"], decision))

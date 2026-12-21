@@ -1807,3 +1807,88 @@ scenarios:
         expect:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: a check the project's profile lists is proof, and an unlisted command or a listed plain read is not
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: proof}
+    setup:
+      files: &listed_check
+        docs/agents/project-standards.md: "# Project Standards\n\n## Commands And Checks\n\n| Command | Purpose |\n| --- | --- |\n| `acme plugin run-suite .` | Run the plugin suite. |\n| `git status --short` | Look at the worktree. |\n"
+    steps:
+      - session_start: new
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *limit
+      - call: {kind: skill_load, skill: doc-sync}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - call: {kind: shell_command, shell: posix, command: acme plugin list .}
+        result: {ok: true, output: "export"}
+      - call: {kind: shell_command, shell: posix, command: git status --short}
+        result: {ok: true, output: " M src/export.py"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
+      - call: &listed_suite {kind: shell_command, shell: posix, command: acme plugin run-suite .}
+        result: {ok: true, output: "4 plugins ok"}
+      - turn_end: true
+
+  - name: a listed check that failed leaves the work unfinished
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      files: *listed_check
+    steps:
+      - session_start: new
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *limit
+      - call: *listed_suite
+        result: {ok: false, output: "1 plugin broken"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Unfinished, Docs]}]
+
+  - name: a check the session itself listed is no proof
+    covers:
+      - {gate: closeout, case: holds}
+    steps:
+      - session_start: new
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &lists_suite
+          kind: file_write
+          path: docs/agents/project-standards.md
+          edits: [{removed: "| --- | --- |\n", added: "| --- | --- |\n| `acme plugin run-suite .` | Run the plugin suite. |\n"}]
+      - call: *limit
+      - call: *listed_suite
+        result: {ok: true, output: "4 plugins ok"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
+
+  - name: a listed check is no proof when no session start shows it was listed before
+    covers:
+      - {gate: closeout, case: holds}
+    setup:
+      # The row is on disk when the check runs, as after the session's own edit.
+      files: *listed_check
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *lists_suite
+      - call: *limit
+      - call: *listed_suite
+        result: {ok: true, output: "4 plugins ok"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
