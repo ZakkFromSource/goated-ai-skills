@@ -24,32 +24,29 @@ Extend the same script so it also lists the commands these sources declare
 or imply, each with its kind and its source line, as the existing sources
 do:
 
-- **JVM:** Gradle (`build.gradle`, `build.gradle.kts`, and the wrapper
-  when present) and Maven (`pom.xml`): the toolchain's implied build and
-  test commands, and tasks or plugin goals the build file declares where
-  they can be read without running the build.
+This ticket covers the sources that are data files, which the standard
+library reads reliably:
+
+- **JVM:** Maven (`pom.xml`) and Gradle (`build.gradle`,
+  `build.gradle.kts`): the toolchain's implied build and test commands
+  only, using the Gradle wrapper when one is present. Tasks declared inside
+  a build file are not read.
 - **.NET:** a `*.sln` or `*.csproj`: the implied `dotnet build` and
   `dotnet test`.
 - **PHP:** `composer.json` scripts.
 - **Deno:** `deno.json` / `deno.jsonc` tasks.
-- **Ruby:** `Rakefile` tasks.
-- **Elixir:** `mix.exs` aliases, and the implied `mix compile` and
-  `mix test`.
 - **Dart and Flutter:** `pubspec.yaml`, with the implied test command.
 - **Task runners:** `Taskfile.yml` / `Taskfile.yaml` tasks.
-- **CMake:** `CMakeLists.txt`, with the implied configure, build and test
-  commands.
-- **CI:** `Jenkinsfile` `sh` steps, `azure-pipelines.yml` script steps, and
-  `.circleci/config.yml` `run` steps.
+- **CI:** `azure-pipelines.yml` script steps and `.circleci/config.yml`
+  `run` steps.
 
 The script stays standard library only, read-only, and inside its own skill
-folder. It parses rather than runs: a source it can only partly read lists
-what it found, and a source that does not parse is an `unreadable` row, as
-today. Where a source can only be read approximately (a Gradle or Rake
-file is code, not data), the script says which form it reads, and the
-limit is recorded in the script's docstring and in this ticket, as Ticket
-156 did for folded YAML. Output stays stable and sorted as it is now, so
-existing golden cases do not change unless this ticket says why.
+folder. It parses rather than runs: a source that does not parse is an
+`unreadable` row, as today. The YAML sources are read line by line, like
+the existing CI files; any limit that brings is recorded in the script's
+docstring and in this ticket, as Ticket 156 did for folded YAML. Output
+stays stable and sorted as it is now, so existing golden cases do not
+change unless this ticket says why.
 
 Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
 
@@ -76,7 +73,7 @@ Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
       `uv run python scripts/update_golden.py`.
 - [ ] The script still writes nothing, runs nothing, uses only the
       standard library, and parses on Python 3.11.
-- [ ] Approximate readings are recorded in the script's docstring and in
+- [ ] Any reading limits are recorded in the script's docstring and in
       this ticket.
 - [ ] `project-standards-calibration/SKILL.md` stays under 1,500 words
       (it was at 1,496 after Ticket 156), so any wording change there moves
@@ -97,6 +94,11 @@ Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
 
 ## Scope Exclusions
 
+- Sources that are code rather than data, which the standard library can
+  read only approximately: tasks declared in a Gradle build file, `Rakefile`
+  tasks, `mix.exs` aliases, `CMakeLists.txt`, and `Jenkinsfile` `sh` steps.
+  They are deferred until a user asks for one; each would be a small,
+  self-contained addition with its own golden case and documented limit.
 - `context-matrix-map`'s source inventory. Its gaps (file extensions for
   shell, R, Julia, Haskell, F#, Zig and others; test-file names such as
   `*Tests.cs` and `*Test.php`; entry points declared in Cargo, Maven, .NET
