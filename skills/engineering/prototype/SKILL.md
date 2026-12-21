@@ -11,16 +11,16 @@ metadata:
 
 Build a disposable target-project-local experiment that answers one focused question quickly.
 
-Use this skill before spec creation, during ticket exploration, or before committing to a production design when a short prototype can reveal whether a UI direction, state model, data shape, integration path, or workflow idea is worth pursuing. The prototype is not a first draft of production code; it is a learning instrument that should be deleted, absorbed deliberately, or handed off with an explicit cleanup note.
+Use it before a spec, during ticket exploration, or before a production design when a short experiment can show whether a UI direction, state model, data shape, integration path, or workflow idea is worth pursuing. A prototype is a learning instrument, not a first draft of production code: delete it, absorb it deliberately, or hand it off with a cleanup note.
 
 ## Inputs
 
 - User request, spec draft, ticket, product question, design uncertainty, or technical risk.
 - Target-project root path.
 - One focused prototype question, stated before building.
-- Relevant nearby route, component, module, command, schema, API, workflow, or test surface.
+- The nearby route, component, module, command, schema, API, or test surface the question touches.
 - Existing project docs, standards, ADRs, context matrix, or planning artifacts when they affect the question.
-- Existing run commands, routing conventions, task runners, fixture patterns, and local development constraints.
+- Existing run commands, task runners, fixture patterns, and local constraints.
 
 ## Dependencies
 
@@ -54,10 +54,11 @@ Fallback: If companion skills or docs are unavailable, inspect minimal local evi
 3. Read the branch needed for the experiment:
    - Read [Logic Prototype](references/logic-prototype.md) when exercising behavior, state, data, API shape, validation, or an integration boundary.
    - Read [UI Prototype](references/ui-prototype.md) when evaluating visual structure, flow, or interaction feel.
-   - Use nearby evidence to resolve the branch. Ask only when the choice materially changes the outcome and cannot be reasonably inferred; otherwise record the assumption.
+   - Resolve the branch from nearby evidence. Ask only when the choice changes the outcome and cannot be inferred; otherwise record the assumption.
 
 4. Choose the artifact shape from the selected branch:
    - Choose the simplest artifact and number of alternatives that can distinguish the live outcomes. Use the branch reference for optional presentation and interaction recipes.
+   - When several candidate variants should compete and one be kept, read [Bakeoff](references/bakeoff.md) before building any of them.
    - Preserve the real surrounding context needed to judge the result. Use a nearby host when useful; isolate the experiment when the host would add irrelevant work or risk.
    - Stub external effects unless the question requires the integration boundary and authorization covers exercising it.
 
@@ -85,11 +86,11 @@ Fallback: If companion skills or docs are unavailable, inspect minimal local evi
 8. Clean up or hand off before final closeout:
    - Delete the prototype when it has served its purpose and no user review is pending.
    - Absorb only the validated idea into production code, then treat that production work as normal implementation with appropriate tests, docs, and review.
-   - For logic/API prototypes, keep a small useful interface around the validated behavior, delete the throwaway driver, and avoid carrying production-like scaffolding forward.
+   - For logic/API prototypes, keep a small interface around the validated behavior and delete the throwaway driver.
    - For UI prototypes, delete losing variants and the switcher; fold the chosen design into the real route or promote the winning throwaway route into a real route deliberately.
    - If the user still needs to inspect it, leave an explicit handoff note with the question, entrypoint, verdict status, cleanup owner, and cleanup trigger.
    - Close the work as complete only when every remaining prototype artifact is explained.
-   - Use `verification-before-completion` before claiming the prototype answered the question, cleanup is complete, or production absorption is ready; for rough exploratory prototypes, verify only the verdict or handoff claim being made and state residual risk.
+   - Use `verification-before-completion` before claiming the prototype answered the question, cleanup is complete, or production absorption is ready; for rough exploratory prototypes, verify only the claim made and state residual risk.
 
 ## Output Contract
 
@@ -98,8 +99,8 @@ During or after the prototype, report:
 - Question: the focused question stated before building.
 - Branch chosen: `logic/state/data/API` or `UI/look/layout`.
 - Branch assumption: any assumption made when the branch was ambiguous, or `none`.
-- Approach: the shape used, such as full-frame terminal interaction, local script, fixture harness, isolated module, UI variants on an existing host, story, preview, or integration stub.
-- Entrypoint: one command, URL, story, preview, toggle, script path, fixture, or inspection path.
+- Approach: the shape used, such as a terminal interaction, local script, fixture harness, isolated module, UI variants on a host, story, or integration stub.
+- Entrypoint: the one command, URL, story, toggle, script, or path that runs or shows it.
 - Artifacts touched: prototype files, nearby host files, commands, URLs, stories, fixtures, or scratch data.
 - Verdict: answer, observations, confidence, and what remains unknown.
 - Cleanup state: `deleted`, `absorbed`, or `handed off`, with paths and rationale.
@@ -110,20 +111,7 @@ affected decisions, remaining uncertainty, route signals, and next action as a
 shared envelope delta. Do not produce a duplicate full task closeout or label
 prototype artifacts as production changes.
 
-If a handoff is needed because the user must inspect the prototype later, include this minimum note in or near the prototype:
-
-```markdown
-# Prototype Handoff: <short topic>
-
-Question: <focused question>
-Branch chosen: <logic/state/data/API | UI/look/layout>
-Branch assumption: <none or assumption>
-Entrypoint: <command, URL, story, or file>
-Approach: <what was built and where>
-Verdict status: <answered | partially answered | waiting for user review>
-Cleanup trigger: <when to delete or absorb>
-Cleanup owner: <agent, user, or future implementer>
-```
+If the user must inspect the prototype later, read [Prototype Handoff](references/prototype-handoff.md) and leave its minimum note in or near the prototype.
 
 ## Delegation
 
@@ -146,4 +134,4 @@ narrow or stop on `BLOCKED`, and work sequentially without delegation.
 
 ## References
 
-Linked support files, read at the branch gates above: [Logic Prototype](references/logic-prototype.md) and [UI Prototype](references/ui-prototype.md).
+Linked support files, read at the gates above: [Logic Prototype](references/logic-prototype.md), [UI Prototype](references/ui-prototype.md), [Bakeoff](references/bakeoff.md), and [Prototype Handoff](references/prototype-handoff.md).

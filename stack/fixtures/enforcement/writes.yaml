@@ -787,6 +787,26 @@ scenarios:
       - call: *shell_patch
         expect: {decision: allow, notices: []}
 
+  # Ticket 136: the registry's write-under-path signal on the ignored
+  # decision-log folder asks for handoff's decision-log reference before the
+  # log's first row.
+  - name: a shell write of a decision log waits for the decision-log reference
+    covers:
+      - {gate: reference-reads, case: holds}
+      - {gate: reference-reads, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Keep a decision trail while I am away.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: handoff}
+      - call: &decision_log_write {kind: shell_command, shell: posix, command: "cat > .local/goated/decision-logs/migration.tsv <<'EOF'\nts\trun\tphase\tdecision\twhy\tevidence\tresult\nEOF"}
+        expect:
+          decision: hold
+          holds: [{gate: reference-reads, kind: justified-skip}]
+      - call: {kind: file_read, path: "{outside}/skills/handoff/references/decision-log.md", whole: true}
+      - call: *decision_log_write
+        expect: {decision: allow, notices: []}
+
   - name: a test seen failing on its first run owes no anti-patterns reference
     covers:
       - {gate: reference-reads, case: near-miss}

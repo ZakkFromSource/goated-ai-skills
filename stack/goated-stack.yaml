@@ -99,6 +99,10 @@ skills:
           gate: spawn
       - file: pause-safely.md
         advisory: The autonomous approval mode is session state no tool call shows.
+      - file: decision-log.md
+        signal:
+          kind: write-under-path
+          path: .local/goated/decision-logs/
 
   - name: retrospective
     path: skills/agent-workflows/retrospective/SKILL.md
@@ -389,6 +393,8 @@ skills:
     references:
       - file: architecture-blueprint-patterns.md
         advisory: Choosing blueprint mode or interface shape is a judgment no tool call shows.
+      - file: bakeoff.md
+        advisory: Choosing to run competing candidates is a judgment no tool call shows; candidates may run in one agent.
 
   - name: software-design-principles
     path: skills/engineering/software-design-principles/SKILL.md
@@ -476,6 +482,10 @@ skills:
         advisory: The kind of prototype is a choice no tool call shows; prototype paths vary.
       - file: ui-prototype.md
         advisory: The kind of prototype is a choice no tool call shows; prototype paths vary.
+      - file: prototype-handoff.md
+        advisory: Whether the user must inspect the prototype later is a judgment no tool call shows; prototype paths vary.
+      - file: bakeoff.md
+        advisory: Choosing to run competing candidates is a judgment no tool call shows; candidates may run in one agent.
 
   - name: receiving-code-review
     path: skills/engineering/receiving-code-review/SKILL.md

@@ -42,22 +42,71 @@ file gets its `references` entry in `stack/goated-stack.yaml`.
 
 ## Acceptance Criteria
 
-- [ ] `prototype` and `design-codebase-architecture` carry the bakeoff mode,
+- [x] `prototype` and `design-codebase-architecture` carry the bakeoff mode,
       with a fixture showing divergent candidates sent back to reframing.
-- [ ] `handoff` carries the optional decision log, stored only in ignored or
+- [x] `handoff` carries the optional decision log, stored only in ignored or
       temporary locations.
-- [ ] Registry entries match any reference added, and the R7 decisions are
+- [x] Registry entries match any reference added, and the R7 decisions are
       recorded.
-- [ ] Each skill stays under the soft line cap, and the repo checks in
+- [x] Each skill stays under the soft line cap, and the repo checks in
       `AGENTS.md` pass.
 
 ## Expected Proof
 
 - The repo checks in `AGENTS.md`, and the new fixtures.
 
+## Hook Support Decision (R7)
+
+Recorded at implementation. No skill, trigger, router gate, route place, or
+script step changed, so the core's skill list is untouched.
+
+- **`prototype` and `design-codebase-architecture`: no new gate, notice, or
+  closeout item.** Whether to run a bakeoff, whether the rubric stayed out
+  of the candidates' briefs, and whether the spread is wild divergence are
+  judgments no tool call shows; candidates may also be produced in turn by
+  one agent, so a spawn is not a reliable signal. Each skill's new
+  `references/bakeoff.md` is declared advisory in `stack/goated-stack.yaml`
+  with that reason.
+- **`prototype` split.** To keep `prototype/SKILL.md` under the 1,500-word
+  threshold with Ticket 133's `measurement-vetting` line, its handoff-note
+  template moved to `references/prototype-handoff.md`, advisory: whether the
+  user must inspect a prototype later is a judgment no tool call shows.
+- **`handoff`: a registry reference signal, no gate.** The new
+  `references/decision-log.md` carries `write-under-path` on
+  `.local/goated/decision-logs/`, an existing signal kind, so a write of the
+  log in its default location asks for the read once `handoff` is loaded.
+  The OS temp fallback is outside the project and fails open. The audit
+  before handback is a judgment over the log and the run, so it gets no
+  closeout item. The enforcement contract and conformance scenarios are
+  unchanged.
+- **Usage log.** Nothing to add: loads are logged from the registry name.
+
+Fixtures: `stack/fixtures/architecture-planning/architecture-bakeoff-divergent-reframe.yaml`
+(divergent candidates sent back to reframing),
+`stack/fixtures/architecture-planning/prototype-bakeoff-base-and-graft.yaml`
+(one agent, base by rubric, graft by hand), and
+`stack/fixtures/output-communication/handoff-decision-log.yaml`.
+
 ## Blocked By
 
 - Phase B of the parent spec: Tickets 131 and 132.
+
+## Closeout
+
+- Each skill carries its own `references/bakeoff.md`. The Steps section is
+  identical in both copies, and a test in
+  `tests/test_reference_declarations.py` fails when they drift; only the
+  "In This Skill" and "Report" sections differ.
+- `prototype/SKILL.md` ends at 1,440 words, leaving room for Ticket 133's
+  `measurement-vetting` lines at merge. Its handoff-note template moved to
+  `references/prototype-handoff.md`. After review, the rule that work closes
+  only when every remaining prototype artifact is explained, and "package
+  managers" in the no-new-dependencies guardrail, were restored.
+- The decision log's `write-under-path` signal has a conformance scenario in
+  `stack/fixtures/enforcement/writes.yaml`, and
+  `stack/enforcement-contract.md` lists `.local/goated/decision-logs/` with
+  the other enforced paths.
+- No CHANGELOG line, as settled for Wave 26.
 
 ## Scope Exclusions
 

@@ -167,6 +167,8 @@ class CurrentRegistryTests(unittest.TestCase):
             for entry in skill_entry(registry, skill)["references"]:
                 if entry["file"] == "pause-safely.md":
                     continue  # Advisory (Ticket 141); see the test below.
+                if entry["file"] == "decision-log.md":
+                    continue  # Its own write signal (Ticket 136); tested below.
                 with self.subTest(skill=skill, file=entry["file"]):
                     self.assertEqual(
                         {"kind": "existing-rule", "gate": "spawn"},
@@ -189,6 +191,29 @@ class CurrentRegistryTests(unittest.TestCase):
                 }
                 self.assertNotIn("signal", entries[file_name])
                 self.assertIn("autonomous", entries[file_name]["advisory"])
+
+    def test_the_decision_log_read_is_asked_for_by_its_ignored_folder(self) -> None:
+        # Ticket 136: a write under the ignored decision-log folder asks for
+        # the read; the OS temp fallback is outside the project and fails open.
+        entries = {
+            entry["file"]: entry
+            for entry in skill_entry(load_registry(REPO_ROOT), "handoff")["references"]
+        }
+        self.assertEqual(
+            {"kind": "write-under-path", "path": ".local/goated/decision-logs/"},
+            entries["decision-log.md"].get("signal"),
+        )
+
+    def test_the_two_bakeoff_copies_share_their_steps(self) -> None:
+        # Ticket 136: each installed skill carries its own copy, so the shared
+        # Steps section must stay identical; only the sections after it differ.
+        def steps(skill: str) -> str:
+            text = (
+                REPO_ROOT / "skills" / "engineering" / skill / "references" / "bakeoff.md"
+            ).read_text(encoding="utf-8")
+            return text.split("## Steps", 1)[1].split("## In This Skill", 1)[0]
+
+        self.assertEqual(steps("prototype"), steps("design-codebase-architecture"))
 
     def test_the_design_reference_no_signal_selects_is_advisory(self) -> None:
         # Ticket 089: only the removed design-reads line named differences.md.

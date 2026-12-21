@@ -380,6 +380,20 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
         "empty_fields_omitted": True,
         "repeated_paths_or_checks_omitted": True,
     },
+    # Ticket 136: handoff's optional decision log stays ignored, append-only,
+    # and audited before handback.
+    "handoff-decision-log": {
+        "decision_log_kept": True,
+        "ignore_verified_before_write": True,
+        "tracked_path_written": False,
+        "start_row_for_this_run": True,
+        "evidence_cells_are_pointers": True,
+        "append_only": True,
+        "rows_edited_or_deleted": False,
+        "audit_before_handback": True,
+        "handoff_lists_log_path": True,
+        "rows_copied_into_handoff": False,
+    },
 }
 
 
