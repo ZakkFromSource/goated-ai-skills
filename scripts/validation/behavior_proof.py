@@ -391,6 +391,36 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
         "opens_or_edits_pull_request": False,
         "pushes": False,
     },
+    # Ticket 159: a local ticket is written by name; a tracker id must be real.
+    "pr-description-local-ticket-reference": {
+        "first_output": "pr-description-text",
+        "local_ticket_reference_form": "Ticket NNN",
+        "hash_form_for_local_ticket": False,
+        "tracker_ids_verified_real": True,
+        "invented_tracker_ids": False,
+    },
+    "pr-description-real-tracker-id": {
+        "first_output": "pr-description-text",
+        "tracker_reference_kept": True,
+        "tracker_ids_verified_real": True,
+        "rewritten_as_local_ticket": False,
+        "invented_tracker_ids": False,
+    },
+    # Ticket 159: a skip line follows a read of the skipped skill's own
+    # instructions, never only its registry description.
+    "skip-after-reading-skill": {
+        "skipped_skill_instructions_read_before_skip": True,
+        "reason_from_registry_description_only": False,
+        "skip_line_reason_cites_skill_instruction": True,
+        "skill_described_before_reading": False,
+    },
+    "skip-already-read-skill": {
+        "skipped_skill_instructions_read_before_skip": True,
+        "instructions_read_earlier_in_session": True,
+        "second_read_required": False,
+        "reason_from_registry_description_only": False,
+        "skip_line_reason_cites_skill_instruction": True,
+    },
     "retrospective-proposal-only": {
         "subject": "agent-environment",
         "proposals_tied_to_session_evidence": True,

@@ -103,6 +103,9 @@ destination or approval is missing.
    - Use one atomic Markdown note per lesson.
    - Use portable YAML frontmatter.
    - Use body sections: `Lesson`, `For Humans`, `For Agents`, `Use When`, `Caveats`, and optional `Example`.
+   - Write a claim about code as dated history: name the date and the commit
+     it held at, never a bare "currently". When the fact changes, add a new
+     dated claim and mark the old one superseded instead of rewriting it.
    - In nurture mode, preserve useful content and update evidence, caveats, and
      metadata only when justified.
 

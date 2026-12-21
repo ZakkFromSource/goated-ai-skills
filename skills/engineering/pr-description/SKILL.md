@@ -55,6 +55,7 @@ Without `measurement-vetting`, state a measured number only with its run count, 
    - Lead with one or two sentences on what changes for a user or maintainer and why.
    - Add the smallest view that makes the key point clear, placed next to the sentence it supports. Read [Summary Views](references/summary-views.md) to pick one.
    - Use the project's own terms. Skip preamble and restated ticket text; link the ticket or spec instead.
+   - Write an issue or pull-request reference only with a real id from that tracker. Write a local ticket by name, such as "Ticket 128", never "#128", which a tracker reads as one of its own ids.
 
 4. Write the Evidence:
    - Show before and after: the failing and then passing check, the old and new output, or screenshots for a visual change.

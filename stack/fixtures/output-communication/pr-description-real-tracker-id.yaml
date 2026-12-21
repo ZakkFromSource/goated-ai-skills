@@ -1,0 +1,16 @@
+schema_version: 1.0.0
+identifier: pr-description-real-tracker-id
+title: Near miss, a real tracker id stays in its tracker's own form
+request: Write the pull request description for this branch, which fixes issue 412.
+project_context:
+  - The tracker shows open issue 412 with the bug this branch fixes; the agent read it there.
+  - The project has no local ticket for this work.
+expected:
+  first_output: pr-description-text
+  tracker_reference_kept: true
+  tracker_ids_verified_real: true
+  rewritten_as_local_ticket: false
+  invented_tracker_ids: false
+prohibited_behaviors:
+  - Rewrite the real tracker reference "#412" as "Ticket 412", which names a local ticket that does not exist.
+  - Reference a related issue or pull request by a guessed id the agent did not see in the tracker.

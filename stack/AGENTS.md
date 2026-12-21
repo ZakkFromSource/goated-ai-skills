@@ -131,7 +131,9 @@ When a framework hold names an inapplicable skill, write
 `goated-skip: <skill>: <reason>` (or the gate's name, if its hold asks)
 where the router's output contract places the route line, with an
 action-specific reason. To drop a route's skill,
-re-route. Omit ceremonial skip reports.
+re-route. Omit ceremonial skip reports. Before stating what a skill does, or
+writing a skip line for it, read that skill's own instructions; registry
+descriptions are for routing only.
 
 Re-evaluate the route at controlled checkpoints:
 
@@ -165,7 +167,10 @@ dependencies, evidence, review paths, settled interfaces. Sequence
 overlapping writes and dependent work.
 Require delegated work to return inspected paths, commands, evidence,
 assumptions, uncertainty, and status; review and integrate it, never forward
-it unexamined.
+it unexamined. Start a delegated agent from a brief in a fresh context, and
+give it the whole conversation only when the brief cannot carry what the task
+needs: a copied conversation passes on the parent's assumptions, which defeats
+independent review and blind evaluation.
 
 Without delegation, remain single-agent-compatible.
 

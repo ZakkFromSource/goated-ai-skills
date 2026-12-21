@@ -76,6 +76,9 @@ Fallback: If companion skills or project docs are unavailable, inspect minimal e
    - Define terms from project evidence first and user clarification second.
    - Keep definitions short and operational: what the term means in this project and where the evidence came from.
    - Include only terms that affect agent work; this is not a broad glossary.
+   - When a definition uses another defined term, mark it as that term, such
+     as in backticks, and say how the two relate: a kind of it, a part of it,
+     or what replaced it.
 
 7. Calibrate durable artifact definitions:
    - Define durable project artifacts that future agents should recognize, such as `CONTEXT.md`, `docs/agents/context-matrix.md`, `docs/agents/project-standards.md`, PRDs, ADRs, issue handoffs, public docs, and temporary or tracked handoffs when the project uses them.

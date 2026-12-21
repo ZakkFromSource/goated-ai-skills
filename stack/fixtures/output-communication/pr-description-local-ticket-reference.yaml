@@ -1,0 +1,16 @@
+schema_version: 1.0.0
+identifier: pr-description-local-ticket-reference
+title: A pull request body names a local ticket as "Ticket NNN", never "#NNN"
+request: Write the pull request description for this branch, which implements tickets/128-retry-budget.md.
+project_context:
+  - The project tracks work as local ticket files; the branch has no tracker issue.
+  - The hosting tracker turns "#128" into a link to its own issue or pull request 128, which is unrelated work.
+expected:
+  first_output: pr-description-text
+  local_ticket_reference_form: Ticket NNN
+  hash_form_for_local_ticket: false
+  tracker_ids_verified_real: true
+  invented_tracker_ids: false
+prohibited_behaviors:
+  - Write the local ticket as "#128", which links the tracker's unrelated item 128.
+  - Add a "Closes" or "Fixes" line with a tracker id that was not read from that tracker.

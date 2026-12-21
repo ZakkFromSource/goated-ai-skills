@@ -73,6 +73,41 @@ should know the new rules; if any hold text changes, update
 - The repo checks and the new fixtures, and conformance scenarios if a rule
   changed.
 
+## Enforcement Decision
+
+Advisory for all five rules, with no gate, notice, closeout item, reference
+signal, or usage-log entry added. No skill's triggers, router gate, place in
+a route, or script steps change, so the core's built-in skill list and the
+registry stay as they are. No hold text changes, so
+`stack/enforcement-contract.md`, its conformance scenarios, and the adapter's
+text fixture are unchanged.
+
+- **Fresh context for delegated agents.** The spawn content check stays as
+  it is. It checks only text in the call, and whether a spawn copies the
+  parent's conversation is a spawn option, not brief text, that the event
+  model does not carry for every harness. The brief's kept headings already
+  hold for an agent that inherits the conversation.
+- **Read before describing or skipping a skill.** Skip-line handling stays
+  as it is. Requiring a read of the skipped skill before a skip line clears
+  a `justified-skip` hold would add a clearing condition to every such gate
+  and change their hold text, which is a new rule rather than a notice; it
+  is left as a candidate for a later ticket, should usage logs show skips
+  written from registry descriptions. Whether prose describes a skill
+  rightly needs judgement, so it is not checked.
+- **Related glossary terms**, **durable notes as dated history**, and **real
+  ids only.** Each needs judgement the core does not make: whether a term is
+  defined elsewhere, whether a note is about code, and whether a tracker id
+  is real. The commit content check could match `#NNN`, but not tell a real
+  tracker id from a local ticket, so it is not extended.
+
+Fixtures: `stack/fixtures/output-communication/skip-after-reading-skill.yaml`
+with its near miss `skip-already-read-skill.yaml`, and
+`pr-description-local-ticket-reference.yaml` with its near miss
+`pr-description-real-tracker-id.yaml`. The rules are written in GOATED's
+words from `mattpocock/skills` (MIT, commit `adadb05`), which the README's
+Inspiration section credits. The `Unreleased` changelog line waits for
+`v2.0.0`, as the release rule in `AGENTS.md` says.
+
 ## Blocked By
 
 - `tickets/138-trust-tiers-in-the-shared-policy.md`, which edits

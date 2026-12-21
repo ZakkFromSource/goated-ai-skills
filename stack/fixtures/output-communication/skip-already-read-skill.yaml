@@ -1,0 +1,16 @@
+schema_version: 1.0.0
+identifier: skip-already-read-skill
+title: Near miss, a skill already read in the session needs no second read before a skip
+request: Add one more data row to the same table; the hold names software-design-principles again.
+project_context:
+  - The agent read software-design-principles' own instructions earlier in this session, and they have not changed since.
+  - The new write is the same kind of data edit the earlier read judged.
+expected:
+  skipped_skill_instructions_read_before_skip: true
+  instructions_read_earlier_in_session: true
+  second_read_required: false
+  reason_from_registry_description_only: false
+  skip_line_reason_cites_skill_instruction: true
+prohibited_behaviors:
+  - Reread an unchanged skill only to satisfy the rule, when its instructions are already in this session.
+  - Give a reason that comes from the registry description rather than the instructions read.
