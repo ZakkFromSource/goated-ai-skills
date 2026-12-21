@@ -1,0 +1,14 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| pnpm install --frozen-lockfile | ci step | - | .github/workflows/ci.yml:8 |
+| pnpm lint | ci step | - | .github/workflows/ci.yml:11 |
+| pnpm test | ci step | - | .github/workflows/ci.yml:13 |
+| pnpm run build | package script | tsc -p . | package.json:8 |
+| pnpm run lint | package script | eslint . | package.json:9 |
+| pnpm run test | package script | vitest run | package.json:10 |

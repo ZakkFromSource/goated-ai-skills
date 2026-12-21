@@ -1,0 +1,12 @@
+[project]
+name = "demo-cli"
+
+[project.scripts]
+demo = "demo_cli.__main__:main"
+
+[tool.poe.tasks]
+lint = "ruff check ."
+test = { cmd = "pytest" }
+
+[tool.ruff]
+line-length = 100

@@ -34,6 +34,7 @@ it once per project as a notice that never blocks.
 Hard: None.
 
 Soft:
+- Python, for step 3's script
 - project-standards-calibration after mapping when standards need durable profile
 - verification-before-completion before complete/evidence-backed/future-agent claims
 
@@ -54,6 +55,7 @@ Fallback: If companion skills are unavailable, inspect minimal project files and
      updates for other selected onboarding artifacts to reuse.
 
 3. Discover remaining candidate sources without bulk-reading:
+   - **Script step** (read-only): run `python scripts/inventory_sources.py --repo <root>` (add `--json` for JSON). It lists source roots, entry points, test folders, docs, and config, each with the file name or manifest field that placed it, and reads no source code. Fallback: list top-level files and directories and search by name as below; say the fallback was used and why.
    - List top-level files and directories.
    - Search for likely instruction files, README files, docs indexes, ADRs, issue folders, PRDs, context packs, optional `docs/agents/external-docs/` lookup notes, package manifests, build scripts, test folders, and config files.
    - Prefer fast file discovery commands and targeted file opens over recursive reading.
@@ -170,3 +172,8 @@ Main owns the target-project boundary, tiering judgment, final artifact, and use
 - Record GOATED artifacts, ADRs, tests, agent instruction files, and external-doc lookup notes only when found; treat lookup notes that are present as dated optional evidence and re-check external sources when freshness matters.
 - Claim a command works only when it was discovered from project files or actually run.
 - Prefer "unknown" or "not found in this pass" over guessing.
+
+## References
+
+- [`scripts/inventory_sources.py`](scripts/inventory_sources.py) - step 3's
+  read-only source inventory; `--help` lists its options.

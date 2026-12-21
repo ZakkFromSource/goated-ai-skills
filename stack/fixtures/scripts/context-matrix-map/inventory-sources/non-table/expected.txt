@@ -1,0 +1,10 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| entry point | pyproject.toml | pyproject.toml: unreadable, `project` is not a table, entry fields not read |
+| config | pyproject.toml | manifest |

@@ -14,7 +14,6 @@ hard project rules, observed conventions, user preferences, and open questions.
 
 Activate it only when the onboarding artifact budget includes a standards
 profile because agents would otherwise rediscover or misapply important norms.
-Onboarding without that need proceeds without one.
 
 A project with no `docs/agents/project-standards.md` is a candidate for this
 skill, not a reason to activate it; an installed enforcement adapter may name
@@ -35,6 +34,7 @@ it once per project as a notice that never blocks.
 Hard: None.
 
 Soft:
+- Python, for step 3's script
 - context-matrix-map when docs/agents/context-matrix.md exists or is needed
 - verification-before-completion before complete/checked/future-agent claims
 
@@ -55,14 +55,14 @@ Fallback: If companion skills are unavailable, inspect minimal project files and
    - Return compact evidence updates for other selected onboarding artifacts.
 
 3. Inspect documented standards before asking questions:
-   - Read only the relevant sections of README files, contributor docs, agent instructions, ADRs, style guides, testing docs, release docs, and review checklists.
-   - Inspect command definitions from package manifests, build files, CI configs, task runners, Makefiles, scripts, or equivalent project sources.
+   - Read only the relevant sections of README files, contributor docs, agent instructions, ADRs, style guides, and testing, release, and review docs.
+   - **Script step** (read-only): run `python scripts/detect_commands.py --repo <root>`. It lists each command that manifests, task runners, and CI files declare, with its source line, and runs none. Fallback: read those files; say the fallback was used and why.
    - Inspect formatter, linter, typechecker, editor, compiler, schema, migration, and test configuration files.
    - Record each documented standard with a source path and a short evidence note.
 
 4. Infer conventions from local evidence:
-   - Sample representative source files, tests, docs, and recent patterns only as needed.
-   - Look for naming, layout, module boundaries, error handling, dependency patterns, test style, fixture style, docs style, logging, configuration, and migration conventions.
+   - Sample representative source, tests, and docs only as needed.
+   - Look for naming, layout, module boundaries, error handling, dependencies, test, fixture, and docs style, logging, configuration, and migrations.
    - Treat repeated patterns as inferred conventions, not documented standards, unless a source explicitly says they are required.
    - Record the exact provenance and a freshness marker such as a commit,
      modification date, retrieval date, or current-working-tree observation.
@@ -187,11 +187,11 @@ never promote unevidenced summaries into standards.
 
 - Treat common ecosystem habits as project standards only with local evidence.
 - Keep documented standards, inferred conventions, and user preferences in separate sections.
-- Documented standards, formatter or linter behavior, contributor docs, existing style guides, stronger project instructions, and tooling-enforced checks override a `preference-only` code-style posture.
+- Documented standards and tooling override a `preference-only` code-style posture, as the Output Contract states.
 - Keep credentials, client data, and private or ignored notes out of the standards profile unless the user explicitly requests a private artifact.
 - Keep the profile to applicable standards, not a broad architecture essay, exhaustive command catalog, style lecture, or review of a specific diff.
 - Prefer "unknown", "not found in this pass", or an unresolved question over guessing.
 
 ## References
 
-Linked support file, read at the workflow gate above: [Ratchets And Circularity](references/ratchets-and-circularity.md).
+Linked support files, used at the workflow gates above: [Ratchets And Circularity](references/ratchets-and-circularity.md) and [`scripts/detect_commands.py`](scripts/detect_commands.py).

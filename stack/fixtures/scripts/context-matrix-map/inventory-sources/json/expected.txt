@@ -1,0 +1,37 @@
+[
+  {
+    "kind": "source root",
+    "path": "cmd",
+    "evidence": "1 code file"
+  },
+  {
+    "kind": "source root",
+    "path": "internal",
+    "evidence": "1 code file"
+  },
+  {
+    "kind": "entry point",
+    "path": "cmd/demo/main.go",
+    "evidence": "file name"
+  },
+  {
+    "kind": "tests",
+    "path": "internal/store",
+    "evidence": "1 test file"
+  },
+  {
+    "kind": "docs",
+    "path": "README.md",
+    "evidence": "top-level doc"
+  },
+  {
+    "kind": "config",
+    "path": "go.mod",
+    "evidence": "manifest"
+  },
+  {
+    "kind": "config",
+    "path": "justfile",
+    "evidence": "task runner"
+  }
+]

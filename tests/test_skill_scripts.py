@@ -70,9 +70,11 @@ class CurrentRegistryTests(unittest.TestCase):
         # so tickets that each add a hybrid merge cleanly (Ticket 161).
         hybrids = {
             "code-migrations",
+            "context-matrix-map",
             "doc-sync",
             "documentation-cleanup",
             "framework-agnostic-skill-creator",
+            "project-standards-calibration",
             "quality-gates",
             "release-versioning",
             "resolving-merge-conflicts",

@@ -53,6 +53,14 @@ standard.
    - Blocked by: `tickets/150-script-foundation.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: `docs/install.md` and `README.md` with any ticket editing them in Wave 26.
    - Enables: the factory spec's opt-in layer.
+10. `tickets/163-more-command-sources.md`
+   - Blocked by: `tickets/156-onboarding-inventories.md`
+   - Overlaps: none.
+   - Enables: final delivery.
+11. `tickets/164-wider-source-inventory.md`
+   - Blocked by: `tickets/156-onboarding-inventories.md`
+   - Overlaps: none; it may run beside 163.
+   - Enables: final delivery.
 
 ## Waves
 
@@ -64,6 +72,8 @@ standard.
   spec's Rollout first said, because it follows Ticket 145. Tickets 154 to
   158 also follow Ticket 144, which creates `CHANGELOG.md`. Tickets 156 and
   157 may slip to Wave 27 without blocking anything.
+- Later: 163 and 164, follow-ups to 156 added on 2026-12-21, in any wave
+  after 156 merges.
 
 ## Merge Notes
 
@@ -98,7 +108,7 @@ standard.
 - AC5 (the `script` usage entry and report) → 154
 - AC6 (R5 amendments and kinds for other new skills) → 143, 146, 148, 149,
   and 131, 133, 134, 135, 137, 142, 147
-- AC7 (the R6 areas) → 151, 152, 153, 155, 156, 157
+- AC7 (the R6 areas) → 151, 152, 153, 155, 156, 157, 163, 164
 - AC8 (`tools/` and installed-copy sync) → 158
 - AC9 (an enforcement decision per ticket) → every ticket
 - AC10 (`code-migrations` evaluation) → 155

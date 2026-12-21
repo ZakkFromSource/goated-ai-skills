@@ -1,0 +1,9 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| - | unreadable | `tool.poe` is not a table | pyproject.toml:1 |

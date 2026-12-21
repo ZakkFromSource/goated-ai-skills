@@ -1,0 +1,21 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | bin | 1 code file |
+| source root | src | 2 code files |
+| entry point | bin/demo.js | package.json: bin.demo |
+| entry point | dist/index.js | package.json: main (not found) |
+| entry point | src/index.ts | file name |
+| tests | tests | 1 test file |
+| docs | docs | 1 doc file |
+| docs | README.md | top-level doc |
+| config | .github/workflows/ci.yml | ci |
+| config | eslint.config.js | lint or format |
+| config | package.json | manifest |
+| config | pnpm-lock.yaml | lockfile |
+| config | tsconfig.json | build |

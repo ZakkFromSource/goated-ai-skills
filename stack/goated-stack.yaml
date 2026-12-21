@@ -43,13 +43,18 @@ skills:
   - name: context-matrix-map
     path: skills/agent-workflows/context-matrix-map/SKILL.md
     category: agent-workflows
-    kind: judgment
+    kind: hybrid
     aliases: []
     workflow_role: onboarding
     domains: [software, research, documentation, content, other]
     profile_eligibility: [standard, full]
     accepts_signals: [evidence-stale]
     emits_signals: [documentation-impact]
+    scripts:
+      - path: scripts/inventory_sources.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/context-matrix-map/inventory-sources
 
   - name: framework-agnostic-skill-creator
     path: skills/agent-workflows/framework-agnostic-skill-creator/SKILL.md
@@ -145,7 +150,7 @@ skills:
   - name: project-standards-calibration
     path: skills/agent-workflows/project-standards-calibration/SKILL.md
     category: agent-workflows
-    kind: judgment
+    kind: hybrid
     aliases: []
     workflow_role: onboarding
     domains: [software, research, documentation, content, other]
@@ -155,6 +160,11 @@ skills:
     references:
       - file: ratchets-and-circularity.md
         advisory: Classifying a check's enforcement is a judgment made by reading the project; no tool call shows it.
+    scripts:
+      - path: scripts/detect_commands.py
+        tier: goated
+        writes: false
+        golden: stack/fixtures/scripts/project-standards-calibration/detect-commands
 
   - name: session-start-progressive-disclosure
     path: skills/agent-workflows/session-start-progressive-disclosure/SKILL.md

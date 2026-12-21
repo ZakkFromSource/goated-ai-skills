@@ -1,0 +1,12 @@
+{
+  "name": "demo-web",
+  "main": "dist/index.js",
+  "bin": {
+    "demo": "bin/demo.js"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "lint": "eslint .",
+    "test": "vitest run"
+  }
+}
