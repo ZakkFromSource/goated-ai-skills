@@ -91,7 +91,8 @@ Fallback: Without the shared policy or registry, use the rules in this file.
      `setup-scribe` for setup knowledge; `release-versioning` for releases
      and changelog lines. Leave an uninstalled skill out of `requires:`.
    - Before stating what a skill does, or writing a `goated-skip` for it,
-     read that skill's own instructions; registry descriptions only route.
+     read that skill's own instructions, unless read earlier in the session
+     and unchanged since; registry descriptions only route.
    - Reject Wayfinder for merely large work, session-sized discussion, or
      settled implementation. Its chart needs approval of destination,
      location, visible frontier, action reach, and initial write scope before

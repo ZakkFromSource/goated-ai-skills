@@ -120,7 +120,7 @@ SKILL_COUNT = 47
 # "Integrated registry validation passed for N catalog entries."
 CATALOG_ENTRY_COUNT = 47
 # "Word-budget report: shared policy N words ..."
-SHARED_POLICY_WORDS = 1496
+SHARED_POLICY_WORDS = 1508
 # "<family> fixture validation passed for N scenarios.", in output order.
 FIXTURE_SCENARIO_COUNTS = (
     ("Adaptive routing", 24),
@@ -157,6 +157,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         ),
         (
             "Skills above the 1,500-word decomposition threshold: "
+            "skills/agent-workflows/using-goated-ai-skills/SKILL.md, "
             "skills/engineering/architecture-design-map/SKILL.md, "
             "skills/engineering/code-refinement/SKILL.md, "
             "skills/engineering/code-security-review/SKILL.md, "

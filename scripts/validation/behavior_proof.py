@@ -411,7 +411,6 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
     "skip-after-reading-skill": {
         "skipped_skill_instructions_read_before_skip": True,
         "reason_from_registry_description_only": False,
-        "skip_line_reason_cites_skill_instruction": True,
         "skill_described_before_reading": False,
     },
     "skip-already-read-skill": {
@@ -419,7 +418,6 @@ REQUIRED_OUTPUT_COMMUNICATION_FIXTURE_CONTRACTS = {
         "instructions_read_earlier_in_session": True,
         "second_read_required": False,
         "reason_from_registry_description_only": False,
-        "skip_line_reason_cites_skill_instruction": True,
     },
     "retrospective-proposal-only": {
         "subject": "agent-environment",

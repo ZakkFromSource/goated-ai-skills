@@ -132,8 +132,9 @@ When a framework hold names an inapplicable skill, write
 where the router's output contract places the route line, with an
 action-specific reason. To drop a route's skill,
 re-route. Omit ceremonial skip reports. Before stating what a skill does, or
-writing a skip line for it, read that skill's own instructions; registry
-descriptions are for routing only.
+writing a skip line for it, read that skill's own instructions; a read earlier
+in the session counts while the skill is unchanged. Registry descriptions are
+for routing only.
 
 Re-evaluate the route at controlled checkpoints:
 

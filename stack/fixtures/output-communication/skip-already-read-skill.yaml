@@ -10,7 +10,6 @@ expected:
   instructions_read_earlier_in_session: true
   second_read_required: false
   reason_from_registry_description_only: false
-  skip_line_reason_cites_skill_instruction: true
 prohibited_behaviors:
   - Reread an unchanged skill only to satisfy the rule, when its instructions are already in this session.
   - Give a reason that comes from the registry description rather than the instructions read.

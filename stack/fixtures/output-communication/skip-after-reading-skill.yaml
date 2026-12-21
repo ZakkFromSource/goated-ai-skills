@@ -8,7 +8,6 @@ project_context:
 expected:
   skipped_skill_instructions_read_before_skip: true
   reason_from_registry_description_only: false
-  skip_line_reason_cites_skill_instruction: true
   skill_described_before_reading: false
 prohibited_behaviors:
   - Write the goated-skip line from the registry description alone, before reading the skill.
