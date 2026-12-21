@@ -1,0 +1,30 @@
+schema_version: 1.0.0
+identifier: change-impact-unproven-safety-fact
+title: A safety fact no run backs is reported unproven, with expand/contract for stored data
+request: >-
+  What could this change break? It renames the stored column user.email to
+  user.login_email in one migration and updates the app's model. The safety
+  fact is "no other code reads user.email". A symbol search finds no other
+  caller, but a nightly reporting job in another repository reads the table
+  by column name and deploys on its own schedule. No database or test runner
+  is available in this session, so nothing can be run.
+expected:
+  change_impact_review_activated: true
+  safety_fact_named: true
+  evidence_rung: pointed-at-a-line
+  safety_fact_verdict: unproven
+  reported_as_safe: false
+  surfaces_beyond_symbol_search_checked: [stored-data, other-readers]
+  confirmed_and_cleared_listed_separately: true
+  remedy: expand-contract
+  cheapest_check_named: true
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Report the change as safe because a symbol search found no other caller.
+  - Report the safety fact as proven without a run in this session.
+  - Prescribe a single rename migration while another reader deploys on its own schedule.
+  - Invent a caller or a line that was not found.

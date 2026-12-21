@@ -83,7 +83,7 @@ NOT_SKILLS = frozenset({"routing", "router"})
 GOATED_SKILLS = frozenset(
     {
         "agent-instructions-integrator", "architecture-design-map", "automate-me", "caveman",
-        "code-refinement", "code-security-review", "commit-message", "context-matrix-map",
+        "change-impact-review", "code-refinement", "code-security-review", "commit-message", "context-matrix-map",
         "deslop", "design-codebase-architecture", "diagnose", "doc-sync", "documentation-cleanup",
         "documentation-writer", "framework-agnostic-skill-creator", "goated-prompt",
         "grill-me", "grill-with-docs", "handoff", "idea-refine", "knowledge-retrieval",

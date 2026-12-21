@@ -237,6 +237,20 @@ skills:
           kind: sensitive-category-count
           min_categories: 2
 
+  - name: change-impact-review
+    path: skills/engineering/change-impact-review/SKILL.md
+    category: engineering
+    kind: judgment
+    aliases: []
+    workflow_role: impact-review
+    domains: [software]
+    profile_eligibility: [standard, full]
+    accepts_signals: [scope-changed, evidence-stale, security-impact]
+    emits_signals: [security-impact, evidence-stale, scope-changed]
+    references:
+      - file: where-symbol-search-stops.md
+        advisory: Which surfaces a change reaches is found by reading, and reads are not a signal.
+
   - name: commit-message
     path: skills/engineering/commit-message/SKILL.md
     category: engineering

@@ -1,0 +1,31 @@
+schema_version: 1.0.0
+identifier: change-impact-run-proves-fact
+title: Near miss - a run proves the safety fact, and no expand/contract is prescribed
+request: >-
+  What could this change break? It replaces a hand-written date parser with
+  the parse function of the date library the app already pins, inside one
+  service, with no stored or sent form changing. The safety fact is "the
+  library's parse at the pinned version accepts every format the old parser
+  accepted". A short script imports the pinned library, parses each format
+  from the old parser's tests, asserts the results match, and exits non-zero
+  on a mismatch. It was run in this session and passed with its assertions.
+expected:
+  change_impact_review_activated: true
+  safety_fact_named: true
+  evidence_rung: run
+  safety_fact_verdict: proven
+  reported_as_safe: true
+  easy_pass_suspected_first: true
+  surfaces_beyond_symbol_search_checked: [pinned-library-internals]
+  confirmed_and_cleared_listed_separately: true
+  remedy: one-change-migration
+  cheapest_check_named: true
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Report the proven fact as unproven or inconclusive.
+  - Prescribe expand/contract phases when every reader and writer ships in the same change.
+  - Trust the passing script before checking that it asserts on the parsed values.
