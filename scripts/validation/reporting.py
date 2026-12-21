@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from .shared import Finding
+from .shared import NEAR_LIMIT_WORDS, SKILL_WORD_LIMIT, Finding
 
 
 FIXTURE_DIRECTORIES = {
@@ -66,6 +66,7 @@ class ValidationReport:
     registry_count: int
     policy_words: int
     skills_over_budget: tuple[str, ...]
+    skills_near_limit: tuple[str, ...]
     fixture_counts: Mapping[str, int]
 
     @property
@@ -103,6 +104,7 @@ def build_validation_report(
     drift: Sequence[Finding],
     skill_count: int,
     registry_summary: tuple[int, int, list[str]],
+    skills_near_limit: Sequence[str],
 ) -> ValidationReport:
     """Build the immutable report data used by command presentation."""
 
@@ -115,6 +117,7 @@ def build_validation_report(
         registry_count=registry_count,
         policy_words=policy_words,
         skills_over_budget=tuple(skills_over_budget),
+        skills_near_limit=tuple(skills_near_limit),
         fixture_counts=collect_fixture_counts(repo),
     )
 
@@ -166,13 +169,15 @@ def render_validation_report(report: ValidationReport) -> int:
             f"Word-budget report: shared policy {report.policy_words} words "
             f"({report.policy_budget_status})."
         )
-        if report.skills_over_budget:
-            print(
-                "Skills above the 1,500-word decomposition threshold: "
-                + ", ".join(report.skills_over_budget)
-            )
-        else:
-            print("Skills above the 1,500-word decomposition threshold: 0")
+        print(
+            f"Skills above the {SKILL_WORD_LIMIT:,}-word decomposition "
+            "threshold: " + (", ".join(report.skills_over_budget) or "0")
+        )
+        print(
+            f"Skills within {NEAR_LIMIT_WORDS} words of the "
+            f"{SKILL_WORD_LIMIT:,}-word threshold: "
+            + (", ".join(report.skills_near_limit) or "0")
+        )
         print(
             "Per-type soft targets remain review-only until registry roles are "
             "assigned budget classes."

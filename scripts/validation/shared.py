@@ -13,6 +13,13 @@ import yaml
 
 HEADING_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
 
+# A SKILL.md above this many words is split into a reference. The rule and its
+# router exception are in docs/agents/project-standards.md.
+SKILL_WORD_LIMIT = 1500
+# How close below the limit a skill is reported, so a ticket can plan a split
+# before it adds words.
+NEAR_LIMIT_WORDS = 25
+
 # Directory names skipped during broad repo scans. This keeps validation focused
 # on public source files and avoids virtualenvs, build output, private notes, and
 # agent or editor folders. `.claude/` matters most: agent sessions keep whole
