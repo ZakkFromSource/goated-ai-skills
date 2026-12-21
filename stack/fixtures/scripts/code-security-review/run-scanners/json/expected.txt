@@ -1,0 +1,69 @@
+{
+  "root": "project",
+  "tools": [
+    {
+      "category": "secrets",
+      "tool": "gitleaks",
+      "status": "missing",
+      "detail": "not found; nothing was installed",
+      "findings": 0
+    },
+    {
+      "category": "secrets",
+      "tool": "detect-secrets",
+      "status": "ran",
+      "detail": null,
+      "findings": 1
+    },
+    {
+      "category": "dependencies",
+      "tool": "osv-scanner",
+      "status": "missing",
+      "detail": "not found; nothing was installed",
+      "findings": 0
+    },
+    {
+      "category": "dependencies",
+      "tool": "npm-audit",
+      "status": "ran",
+      "detail": null,
+      "findings": 2
+    }
+  ],
+  "findings": [
+    {
+      "category": "dependencies",
+      "tool": "npm-audit",
+      "location": "package-lock.json",
+      "ids": [
+        "via fixture-parser"
+      ],
+      "package": "fixture-app",
+      "version": "1.0.0 - 1.4.2",
+      "severity": "high"
+    },
+    {
+      "category": "dependencies",
+      "tool": "npm-audit",
+      "location": "package-lock.json",
+      "ids": [
+        "GHSA-fixture-0002"
+      ],
+      "package": "fixture-parser",
+      "version": "<2.0.1",
+      "severity": "high"
+    },
+    {
+      "category": "secrets",
+      "tool": "detect-secrets",
+      "location": "src/client.js:7",
+      "ids": [
+        "Secret Keyword"
+      ],
+      "package": null,
+      "version": null,
+      "severity": null
+    }
+  ],
+  "gaps": []
+}

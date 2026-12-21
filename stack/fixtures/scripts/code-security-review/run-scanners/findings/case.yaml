@@ -1,0 +1,2 @@
+args: [--recorded, recorded, project]
+exit: 1

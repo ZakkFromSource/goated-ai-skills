@@ -29,17 +29,18 @@ material to the route, without a ceremonial security report.
 ## Inputs
 
 - User request and target-project root path.
-- Fixed point for the review, such as a base commit, branch, tag, PR base, issue-start commit, or supplied patch.
-- Changed files, diffs, commits, staged changes, unstaged changes, generated files, migrations, config changes, or source area under review.
-- Originating issue, PRD, ticket, accepted plan, standards/spec review, TDD evidence, or user-stated intent when available.
-- Relevant source files, tests, schemas, permissions, policies, routes, controllers, services, repositories, UI surfaces, CLI commands, jobs, deployment config, dependency manifests, lockfiles, and security docs.
-- Project security model when present: roles, tenants, auth providers, data classification, secrets policy, sandbox policy, threat model, privacy constraints, compliance notes, or documented trusted boundaries.
+- Fixed point for the review, such as a base commit, branch, PR base, or supplied patch.
+- Changed files, diffs, commits, working-tree changes, migrations, config changes, or source area under review.
+- Originating ticket, spec, plan, review, TDD evidence, or user-stated intent when available.
+- Relevant source, tests, schemas, policies, routes, jobs, deployment config, dependency manifests, lockfiles, and security docs.
+- Project security model when present: roles, tenants, data classification, secrets policy, threat model, or documented trusted boundaries.
 
 ## Dependencies
 
 Hard: None.
 
 Soft:
+- Python and the project's own secret scanner or dependency auditor, for step 2's script
 - standards-and-spec-review when issue, changed files, or intended behavior are unclear
 - doc-sync when security assumptions, public behavior, config, or threat-model docs may drift
 - verification-before-completion for complex, high-risk, delegated,
@@ -53,13 +54,18 @@ Fallback: If companion skills, git history, security docs, dependency metadata, 
    - Reuse fresh envelope evidence for the diff, fixed point, intended behavior,
      guards, and relevant tests. Refresh evidence changed by implementation or
      too shallow for the security claim.
-   - Identify the target-project root and whether the review covers committed changes, staged changes, unstaged changes, a supplied patch, or a named source area.
+   - Identify the target-project root and whether the review covers committed or working-tree changes, a supplied patch, or a named source area.
    - Identify the fixed point. Prefer an explicit user-provided base, PR metadata, branch upstream, merge-base with the likely trunk branch, or the issue-start commit.
-   - List changed files before reviewing. In git projects, use an equivalent of `git status --short`, `git diff --name-status <fixed-point>...HEAD`, and working-tree diff commands as appropriate for the requested scope.
-   - Identify the originating issue, standards/spec review, PRD, ticket, or explicit request when it helps determine intended behavior.
+   - List changed files before reviewing, such as with `git status --short` and `git diff --name-status <fixed-point>...HEAD`.
+   - Identify the originating ticket, spec, or request when it helps determine intended behavior.
    - Use non-mutating commands by default.
 
 2. Build an evidence path before judging:
+   - **Script step** (read-only; exit 1 means a finding or a failed scanner):
+     when secrets or dependencies are in scope, read
+     [Scanner Step](references/scanner-step.md) and run
+     `python scripts/run_scanners.py <project-root>`. Fallback: where no scanner ran, read the diff, manifests,
+     and lockfiles for those surfaces; say the fallback was used and why.
    - For each security-relevant change, TRACE a concrete path from reachable trigger or entry point to trust boundary to sensitive asset or dangerous sink.
    - A finding needs a reachable trigger, crossed trust boundary, missing or broken guard, affected asset or sink, and impact.
    - Read [Security Review Checklist](references/security-review-checklist.md) when the scope spans multiple surfaces or you need entry point, trust-boundary, asset, sink, risk-class, or severity examples.
@@ -88,9 +94,7 @@ Fallback: If companion skills, git history, security docs, dependency metadata, 
 6. Report and route next work:
    - Keep this review separate from standards/spec review: report style, naming, test coverage, architecture, or unrequested-scope concerns only when they directly create exploitable risk.
    - Include precise affected paths and line references when possible.
-   - Include CWE or OWASP labels only when they fit confidently.
-   - If web access is available and the label matters for reviewer clarity, verify the label against the optional references below.
-   - If no exact label is known, use a plain vulnerability category instead of inventing a CWE, OWASP, or CVE ID.
+   - Include CWE or OWASP labels only when they fit confidently, checked against the optional references below when it matters; otherwise use a plain category, never an invented ID.
    - Recommend concrete remediation that matches the project architecture and framework defaults.
    - State assumptions, skipped checks, unavailable evidence, and residual risk.
    - Recommend implementation fixes for findings, `doc-sync` for changed security assumptions or public docs, and a fuller audit only when the reviewed scope leaves material unexamined risk.
@@ -142,7 +146,7 @@ narrow or stop on `BLOCKED`, and review sequentially without delegation.
 
 External references are optional lookup aids, not runtime dependencies.
 
-- Local support file, read at the workflow gate above: [Security Review Checklist](references/security-review-checklist.md).
+- Local support files, read at the workflow gates above: [Security Review Checklist](references/security-review-checklist.md) and [Scanner Step](references/scanner-step.md), with [`scripts/run_scanners.py`](scripts/run_scanners.py).
 - [MITRE CWE List](https://cwe.mitre.org/data/index.html) - use for CWE IDs and weakness definitions when an exact CWE label matters.
 - [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/Glossary.html) - use for practical security topic guidance and remediation context.
 - [OWASP Top Ten](https://owasp.org/www-project-top-ten/) - use for broad web-application risk categories when they clarify a finding.

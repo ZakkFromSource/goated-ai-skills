@@ -1,0 +1,38 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "fixture-parser": {
+      "name": "fixture-parser",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1000001,
+          "name": "fixture-parser",
+          "dependency": "fixture-parser",
+          "title": "Fixture prototype pollution",
+          "url": "https://github.com/advisories/GHSA-fixture-0002",
+          "severity": "high",
+          "range": "<2.0.1"
+        }
+      ],
+      "effects": ["fixture-app"],
+      "range": "<2.0.1",
+      "nodes": ["node_modules/fixture-parser"],
+      "fixAvailable": true
+    },
+    "fixture-app": {
+      "name": "fixture-app",
+      "severity": "high",
+      "isDirect": false,
+      "via": ["fixture-parser"],
+      "effects": [],
+      "range": "1.0.0 - 1.4.2",
+      "nodes": ["node_modules/fixture-app"],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {"info": 0, "low": 0, "moderate": 0, "high": 2, "critical": 0, "total": 2}
+  }
+}

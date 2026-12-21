@@ -1,0 +1,12 @@
+Security scans of project, read-only: nothing was installed or written. Findings are leads to verify, not verdicts.
+
+Tools:
+- secrets/gitleaks: ran, 2 findings
+- secrets/detect-secrets: missing (not found; nothing was installed)
+- dependencies/osv-scanner: ran, 1 finding
+- dependencies/npm-audit: not applicable (no package-lock.json)
+
+Findings:
+- dependencies/osv-scanner: requirements.txt: django 3.2.0: GHSA-fixture-0001, PYSEC-fixture-0001 (severity 9.8)
+- secrets/gitleaks: config/settings.py:12: generic-api-key
+- secrets/gitleaks: deploy/.env:3: aws-access-token

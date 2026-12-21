@@ -260,7 +260,7 @@ const REGISTRY_LINES: readonly string[] = [
   "  - name: code-security-review",
   "    path: skills/engineering/code-security-review/SKILL.md",
   "    category: engineering",
-  "    kind: judgment",
+  "    kind: hybrid",
   "    aliases: []",
   "    workflow_role: security-review",
   "    domains: [software]",
@@ -272,6 +272,14 @@ const REGISTRY_LINES: readonly string[] = [
   "        signal:",
   "          kind: sensitive-category-count",
   "          min_categories: 2",
+  "      - file: scanner-step.md",
+  "        advisory: Whether secrets or dependencies are in a review's scope is a judgment no tool call shows.",
+  "    scripts:",
+  "      - path: scripts/run_scanners.py",
+  "        tier: toolchain",
+  "        writes: false",
+  "        golden: stack/fixtures/scripts/code-security-review/run-scanners",
+  "        tool: python",
   "",
   "  - name: change-impact-review",
   "    path: skills/engineering/change-impact-review/SKILL.md",
@@ -953,7 +961,8 @@ export const REGISTRY_FIXTURE = {
       "refinement-patterns.md": "advisory"
     },
     "code-security-review": {
-      "security-review-checklist.md": "enforced"
+      "security-review-checklist.md": "enforced",
+      "scanner-step.md": "advisory"
     },
     "change-impact-review": {
       "where-symbol-search-stops.md": "advisory"

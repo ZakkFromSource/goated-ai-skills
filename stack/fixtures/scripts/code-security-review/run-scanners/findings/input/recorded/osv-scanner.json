@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "requirements.txt",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "django",
+            "version": "3.2.0",
+            "ecosystem": "PyPI"
+          },
+          "vulnerabilities": [
+            {"id": "GHSA-fixture-0001", "summary": "Fixture advisory one", "aliases": ["PYSEC-fixture-0001"]},
+            {"id": "PYSEC-fixture-0001", "summary": "Fixture advisory one", "aliases": ["GHSA-fixture-0001"]}
+          ],
+          "groups": [
+            {
+              "ids": ["GHSA-fixture-0001", "PYSEC-fixture-0001"],
+              "aliases": ["GHSA-fixture-0001", "PYSEC-fixture-0001"],
+              "max_severity": "9.8"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "experimental_config": {"licenses": {"summary": false, "allowlist": null}}
+}
