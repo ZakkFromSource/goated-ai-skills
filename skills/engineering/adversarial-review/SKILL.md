@@ -23,7 +23,8 @@ It has two modes:
 
 This is a correctness review. Spec fit, standards, and maintainability belong
 to `standards-and-spec-review`; trust boundaries belong to
-`code-security-review`.
+`code-security-review`; reach beyond the diff, such as callers and consumers
+of a changed interface, belongs to `change-impact-review`.
 
 ## Inputs
 

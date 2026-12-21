@@ -1249,7 +1249,7 @@ def _change_read_hold(gate: str, skill: str, ask: _Ask | None,
 
 
 def _spawn_hold(brief: str, proof: _Proof) -> Hold | None:
-    if proof.user_skips & {t.skill for t in contracts.BRIEF_TEMPLATES}:
+    if proof.user_skips & contracts.SPAWN_SKIP_SKILLS:
         return None  # The user typed `skip handoff` or `skip subagent-driven-development`.
     loaded = [t for t in contracts.BRIEF_TEMPLATES if t.skill in proof.loads]
     if not loaded:
@@ -1261,7 +1261,9 @@ def _spawn_hold(brief: str, proof: _Proof) -> Hold | None:
             + ", ".join(contracts.HANDOFF_TEMPLATE.headings)
             + ", and its skills line at least). For a "
             "scoped implementation or review task, load `subagent-driven-development` "
-            "and fill its implementer or reviewer prompt instead. Nothing was started. "
+            "and fill its implementer or reviewer prompt instead; for an adversarial "
+            "reviewer, load `adversarial-review` and fill its `references/reviewer-brief.md`. "
+            "Nothing was started. "
             "This hold is strict: a goated-skip line does not clear it.",
             short_form(f"load `{HANDOFF_SKILL}` and read its `references/spawn-brief.md` whole, "
                        "or load `subagent-driven-development` and fill its prompt",

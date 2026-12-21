@@ -299,6 +299,25 @@ scenarios:
       - call: *audit
         result: {ok: true, output: No findings., agent: {id: auditor-1}}
 
+  - name: a person's skip of adversarial-review does not stand down the spawn hold for other briefs
+    covers:
+      - {gate: spawn, case: holds}
+    steps:
+      - prompt: {type: prompt, author: person, text: Have an agent audit the exporter.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *audit
+        expect:
+          decision: hold
+          holds: [{gate: spawn, kind: strict}]
+      - prompt: {type: prompt, author: person, text: Skip adversarial-review and have an agent audit the exporter.}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - reply: "goated-route: continue"
+      - call: *audit
+        expect:
+          decision: hold
+          holds: [{gate: spawn, kind: strict}]
+
   - name: a brief from the handoff template without its Report Back is held
     covers:
       - {gate: spawn, case: holds}

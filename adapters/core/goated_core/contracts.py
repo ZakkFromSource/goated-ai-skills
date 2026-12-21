@@ -146,6 +146,10 @@ BRIEF_TEMPLATES = (
     REVIEWER_TEMPLATE,
     ADVERSARIAL_TEMPLATE,
 )
+# The skills whose skip stands down the `spawn` gate: those that own a brief
+# for any task. Skipping `adversarial-review`, whose brief serves only its own
+# reviewers, leaves every other brief checked (Ticket 135 review).
+SPAWN_SKIP_SKILLS = frozenset({HANDOFF_TEMPLATE.skill, REVIEWER_TEMPLATE.skill})
 
 
 def _is_status_line(raw: str) -> bool:

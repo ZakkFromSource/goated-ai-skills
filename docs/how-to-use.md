@@ -359,6 +359,14 @@ contract.
 - **Typical output**: Refinements made or proposed, behavior-preservation proof, public-interface impact, docs/security follow-up, deferred candidates, and residual risk.
 - **Pipeline role**: Conditional behavior-preserving cleanup after `tdd` or implementation proof and before relevant review gates.
 
+#### `adversarial-review`
+
+- **Purpose**: Has reviewers try to break a change and keeps only the findings a rerun reproduces.
+- **Use when**: The user asks to break, stress-test, interrogate, or adversarially review a change, or to doubt a decision, plan, or claim before there is code to run.
+- **Typical input**: The scope (a diff, branch, or pull request), the change's intent from the request, commits, and pull request description, and whether subagents are approved.
+- **Typical output**: The intent, verified findings each with its command and output, and per reviewer a count of dropped findings and why; in-flight mode classifies findings and reports its cycles. No fixes are applied.
+- **Pipeline role**: Optional correctness review before `receiving-code-review` acts on the findings. Without approved subagents, one agent runs sequential passes with the same report shape. With the adapter, its reviewer brief is a spawn template, and an adversarial reviewer's report waits for `receiving-code-review` before a code edit; it does not meet the closeout's Review item.
+
 #### `receiving-code-review`
 
 - **Purpose**: Handles reviewer feedback without blindly accepting or rejecting comments.

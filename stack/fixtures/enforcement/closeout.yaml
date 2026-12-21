@@ -765,6 +765,33 @@ scenarios:
         result: {ok: true, output: "No findings."}
       - turn_end: true
 
+  - name: an adversarial reviewer meets no Review item
+    covers:
+      - {gate: closeout, case: holds}
+    setup: {branch_changed_lines: 450}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit and try to break the branch.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *limit
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
+      - call: {kind: skill_load, skill: doc-sync}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - call: {kind: skill_load, skill: verification-before-completion}
+      - call: {kind: skill_load, skill: adversarial-review}
+      - call: {kind: file_read, path: "{outside}/skills/adversarial-review/references/reviewer-brief.md", whole: true}
+      - call:
+          kind: spawn
+          starts_now: true
+          brief: "## Adversarial Mode\n\nMode: change\n\n## Contract\n\nThe export keeps every row.\n\n## Artifact\n\n- The branch.\n\n## Break This\n\nProve each finding with a run.\n\ngoated-skills: none: the brief is self-contained\n\n## Required Report Format\n\n- Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED\n- Findings, each with its command and output.\n"
+        result: {ok: true, output: "No verified findings."}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Review]}]
+
   - name: a review and a check in one turn meet a large branch's follow-up turn of the same task
     covers:
       - {gate: closeout, case: holds}

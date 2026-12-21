@@ -158,5 +158,17 @@ pass the author's claim to the reviewer.
 
 - No `CHANGELOG.md` line, by the maintainer's standing decision until
   `v2.0.0`.
-- `docs/how-to-use.md` was left out of this ticket's scope; earlier skills
-  have an entry there, so one may be added at merge.
+- `docs/how-to-use.md` has an `adversarial-review` entry (review fix).
+
+### Review Fixes
+
+- Only a person's skip of `handoff` or `subagent-driven-development` stands
+  down the `spawn` gate (`contracts.SPAWN_SKIP_SKILLS`). Adding the
+  adversarial template had let `skip adversarial-review` turn off the brief
+  check for every spawn. A `handing-on.yaml` scenario shows that skip leaves
+  an ordinary brief held, and the contract's `spawn` row says so.
+- The no-skill `spawn` hold text names `adversarial-review`'s reviewer brief.
+- A `closeout.yaml` scenario shows an adversarial reviewer meets no Review
+  item.
+- The skill's Purpose names `change-impact-review` as a neighbour, and the
+  Claude Code adapter README lists the brief among the spawn templates.
