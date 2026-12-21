@@ -49,13 +49,33 @@ limit, so a ticket can plan a split before it writes.
 
 ## Acceptance Criteria
 
-- [ ] The standards profile states the split rule, the router exception,
+- [x] The standards profile states the split rule, the router exception,
       and the split-not-trim rule, as review-enforced.
-- [ ] The validator reports skills within 25 words of 1,500 (report-only,
+- [x] The validator reports skills within 25 words of 1,500 (report-only,
       never failing). With today's tree it names `standards-and-spec-review`
       and `project-standards-calibration`.
-- [ ] The compatibility test's expected output is updated through its
+- [x] The compatibility test's expected output is updated through its
       pins; the three repo checks pass.
+
+## Near-Limit Skills On 2026-12-21
+
+The line covers 1,475 to 1,500 words, both ends included. It names the two
+expected skills and seven others:
+
+| Skill | Words |
+| --- | --- |
+| `standards-and-spec-review` | 1,498 |
+| `project-standards-calibration` | 1,496 |
+| `verification-before-completion` | 1,496 |
+| `writing-plans` | 1,496 |
+| `review-codebase-architecture` | 1,491 |
+| `prototype` | 1,483 |
+| `grill-me` | 1,482 |
+| `subagent-driven-development` | 1,481 |
+| `change-impact-review` | 1,477 |
+
+The line names skills without their counts, so the compatibility test
+changes only when a skill enters or leaves the range.
 
 ## Expected Proof
 

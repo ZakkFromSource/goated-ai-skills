@@ -66,6 +66,7 @@ class ValidationReport:
     registry_count: int
     policy_words: int
     skills_over_budget: tuple[str, ...]
+    skills_near_limit: tuple[str, ...]
     fixture_counts: Mapping[str, int]
 
     @property
@@ -103,6 +104,7 @@ def build_validation_report(
     drift: Sequence[Finding],
     skill_count: int,
     registry_summary: tuple[int, int, list[str]],
+    skills_near_limit: Sequence[str] = (),
 ) -> ValidationReport:
     """Build the immutable report data used by command presentation."""
 
@@ -115,6 +117,7 @@ def build_validation_report(
         registry_count=registry_count,
         policy_words=policy_words,
         skills_over_budget=tuple(skills_over_budget),
+        skills_near_limit=tuple(skills_near_limit),
         fixture_counts=collect_fixture_counts(repo),
     )
 
@@ -173,6 +176,10 @@ def render_validation_report(report: ValidationReport) -> int:
             )
         else:
             print("Skills above the 1,500-word decomposition threshold: 0")
+        print(
+            "Skills within 25 words of the 1,500-word threshold: "
+            + (", ".join(report.skills_near_limit) or "0")
+        )
         print(
             "Per-type soft targets remain review-only until registry roles are "
             "assigned budget classes."

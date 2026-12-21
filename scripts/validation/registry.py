@@ -13,6 +13,14 @@ from .shared import Finding, load_mapping, read_text, relative
 from .skill_packages import find_skill_files, split_frontmatter
 
 
+# A SKILL.md above this many words is split into a reference. The rule and its
+# router exception are in docs/agents/project-standards.md.
+SKILL_WORD_LIMIT = 1500
+# How close below the limit a skill is reported, so a ticket can plan a split
+# before it adds words.
+NEAR_LIMIT_WORDS = 25
+
+
 def format_schema_path(path_parts: object) -> str:
     """Format a JSON Schema error path for a human-readable finding."""
 
@@ -251,10 +259,51 @@ def registry_summary(repo: Path) -> tuple[int, int, list[str]]:
     policy_words = (
         len(read_text(policy_path).split()) if policy_path.exists() else 0
     )
-    over_budget_paths: list[str] = []
+    over_budget_paths = [
+        path
+        for path, words in _skill_word_counts(repo, skills).items()
+        if words > SKILL_WORD_LIMIT
+    ]
+    return len(skills), policy_words, over_budget_paths
+
+
+def skills_near_word_limit(repo: Path) -> list[str]:
+    """Return paths of skills at most NEAR_LIMIT_WORDS below the word limit.
+
+    A skill exactly at the limit is included; one above it is over budget and
+    belongs to `registry_summary` instead. Paths keep registry order. An
+    unreadable registry gives an empty list, since `validate_registry` already
+    reports it.
+    """
+
+    registry, errors = load_mapping(
+        repo / "stack" / "goated-stack.yaml",
+        "stack/goated-stack.yaml",
+    )
+    if registry is None or errors:
+        return []
+
+    skills = registry.get("skills", [])
+    assert isinstance(skills, list)
+    lowest_near_count = SKILL_WORD_LIMIT - NEAR_LIMIT_WORDS
+    return [
+        path
+        for path, words in _skill_word_counts(repo, skills).items()
+        if lowest_near_count <= words <= SKILL_WORD_LIMIT
+    ]
+
+
+def _skill_word_counts(repo: Path, skills: list[object]) -> dict[str, int]:
+    """Map each registered skill's path to its word count, in registry order.
+
+    Skills whose file is missing are left out.
+    """
+
+    word_counts: dict[str, int] = {}
     for skill in skills:
         assert isinstance(skill, dict)
-        skill_path = repo / str(skill["path"])
-        if skill_path.exists() and len(read_text(skill_path).split()) > 1500:
-            over_budget_paths.append(str(skill["path"]))
-    return len(skills), policy_words, over_budget_paths
+        path = str(skill["path"])
+        skill_path = repo / path
+        if skill_path.exists():
+            word_counts[path] = len(read_text(skill_path).split())
+    return word_counts

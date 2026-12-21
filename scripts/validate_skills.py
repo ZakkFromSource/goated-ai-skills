@@ -31,7 +31,11 @@ if __package__:
     from .validation import reporting as reporting_validation
     from .validation import routing as routing_validation
     from .validation import trust_config as trust_config_validation
-    from .validation.registry import registry_summary, validate_registry
+    from .validation.registry import (
+        registry_summary,
+        skills_near_word_limit,
+        validate_registry,
+    )
     from .validation.skill_packages import (
         validate_canonical_architecture_references,
         validate_skill_packages,
@@ -50,7 +54,11 @@ else:
     from validation import reporting as reporting_validation
     from validation import routing as routing_validation
     from validation import trust_config as trust_config_validation
-    from validation.registry import registry_summary, validate_registry
+    from validation.registry import (
+        registry_summary,
+        skills_near_word_limit,
+        validate_registry,
+    )
     from validation.skill_packages import (
         validate_canonical_architecture_references,
         validate_skill_packages,
@@ -206,6 +214,7 @@ def main() -> int:
         drift=drift,
         skill_count=skill_count,
         registry_summary=registry_summary(repo),
+        skills_near_limit=skills_near_word_limit(repo),
     )
     return reporting_validation.render_validation_report(report)
 

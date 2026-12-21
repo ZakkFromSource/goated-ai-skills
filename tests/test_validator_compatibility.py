@@ -171,6 +171,18 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
             "skills/engineering/tdd/SKILL.md"
         ),
         (
+            "Skills within 25 words of the 1,500-word threshold: "
+            "skills/agent-workflows/project-standards-calibration/SKILL.md, "
+            "skills/engineering/change-impact-review/SKILL.md, "
+            "skills/engineering/review-codebase-architecture/SKILL.md, "
+            "skills/engineering/prototype/SKILL.md, "
+            "skills/engineering/standards-and-spec-review/SKILL.md, "
+            "skills/engineering/subagent-driven-development/SKILL.md, "
+            "skills/engineering/verification-before-completion/SKILL.md, "
+            "skills/engineering/writing-plans/SKILL.md, "
+            "skills/productivity/grill-me/SKILL.md"
+        ),
+        (
             "Per-type soft targets remain review-only until registry roles "
             "are assigned budget classes."
         ),
