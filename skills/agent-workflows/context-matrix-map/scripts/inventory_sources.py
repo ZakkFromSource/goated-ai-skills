@@ -18,10 +18,11 @@ future agents read first stays the agent's judgment.
 - config: manifests, lockfiles, task runners, CI, lint, build, test and
   container config, each with its role.
 
-It never writes files, follows no symlinks, and skips dependency, build and
-private folders. Output is stable across machines: paths relative to the
-repo, sorted, UTF-8 with LF line endings. Exit codes: 0 for an inventory,
-even an empty one; 2 for misuse, such as a repo path that is not a folder.
+It never writes files, follows no symlinks or junctions, and skips
+dependency, build and private folders. Output is stable across machines:
+paths relative to the repo, sorted, UTF-8 with LF line endings. Exit codes:
+0 for an inventory, even an empty one; 2 for misuse, such as a repo path
+that is not a folder.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ import fnmatch
 import json
 import os
 import re
+import stat
 import sys
 import tomllib
 from dataclasses import asdict, dataclass
@@ -107,16 +109,25 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def is_link(path: Path) -> bool:
+    """True for a symlink, or a Windows junction or other reparse point,
+    which `Path.is_symlink` does not report."""
+
+    info = os.lstat(path)
+    reparse = getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    return stat.S_ISLNK(info.st_mode) or bool(reparse)
+
+
 def iter_files(repo: Path) -> list[PurePosixPath]:
     paths: list[PurePosixPath] = []
     for dirpath, dirnames, filenames in os.walk(repo):
         dirnames[:] = sorted(
             name for name in dirnames
-            if name not in SKIPPED_DIR_NAMES and not (Path(dirpath) / name).is_symlink()
+            if name not in SKIPPED_DIR_NAMES and not is_link(Path(dirpath) / name)
         )
         for filename in sorted(filenames):
             path = Path(dirpath) / filename
-            if not path.is_symlink():
+            if not is_link(path):
                 paths.append(PurePosixPath(path.relative_to(repo).as_posix()))
     return paths
 
@@ -180,7 +191,11 @@ def declared_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
         except tomllib.TOMLDecodeError:
             data = {}
             declared.append(("pyproject.toml", "pyproject.toml: unreadable, entry fields not read"))
-        scripts = data.get("project", {}).get("scripts", {})
+        project = data.get("project", {})
+        if not isinstance(project, dict):
+            project = {}
+            declared.append(("pyproject.toml", "pyproject.toml: unreadable, `project` is not a table, entry fields not read"))
+        scripts = project.get("scripts", {})
         for name, target in scripts.items() if isinstance(scripts, dict) else ():
             # "pkg.module:function" -> the module's file, under the root or src/.
             module = str(target).split(":", 1)[0].replace(".", "/")

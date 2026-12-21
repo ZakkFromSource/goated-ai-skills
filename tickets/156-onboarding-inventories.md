@@ -59,11 +59,19 @@ Recorded at implementation (2026-12-21).
 
 ## Acceptance Criteria
 
-- [ ] Both scripts are registered with golden cases from fixture projects in
+- [x] Both scripts are registered with golden cases from fixture projects in
       at least two ecosystems.
-- [ ] Neither script writes anything.
-- [ ] The enforcement decision is recorded; both skills stay under the soft
+- [x] Neither script writes anything.
+- [x] The enforcement decision is recorded; both skills stay under the soft
       line cap; the changelog line is added; the three repo checks pass.
+      The changelog line was skipped by decision: no `Unreleased` lines
+      until `v2.0.0` is cut (see the decision section above).
+
+## Known Limits
+
+- `detect_commands.py` reads CI files line by line, not as YAML, so each
+  line of a folded `run: >` block is listed as its own command, though
+  YAML joins them into one. Literal `|` blocks are listed correctly.
 
 ## Expected Proof
 

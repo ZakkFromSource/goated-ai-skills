@@ -1,0 +1,4 @@
+project = "demo"
+
+[tool]
+poe = "x"

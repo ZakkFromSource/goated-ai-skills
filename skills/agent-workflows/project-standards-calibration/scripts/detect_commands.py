@@ -7,14 +7,19 @@ poe and pdm tasks), task runners (Makefile targets, justfile recipes, tox
 environments), CI files (GitHub Actions `run` steps, GitLab CI `script`
 lines), and manifests that imply their toolchain's own commands (`go.mod`,
 `Cargo.toml`). It runs none of them: which commands are the project's real
-checks stays the agent's judgment. A manifest it cannot parse is listed as
-`unreadable`, not skipped.
+checks stays the agent's judgment. A manifest it cannot parse, or whose
+`tool` key is not a table, is listed as `unreadable`, not skipped.
 
-It never writes files, follows no symlinks, and skips dependency, build and
-private folders. Output is stable across machines: paths relative to the
-repo, sorted by source and line, UTF-8 with LF line endings. Exit codes: 0
-for an inventory, even an empty one; 2 for misuse, such as a repo path that
-is not a folder.
+Known limit: CI files are read line by line, not as YAML. Each line of a
+`run:` block scalar is listed as its own command, which is right for a
+literal block (`|`) but not for a folded one (`>`), where YAML joins the
+lines into a single command.
+
+It never writes files, follows no symlinks or junctions, and skips
+dependency, build and private folders. Output is stable across machines:
+paths relative to the repo, sorted by source and line, UTF-8 with LF line
+endings. Exit codes: 0 for an inventory, even an empty one; 2 for misuse,
+such as a repo path that is not a folder.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import sys
 import tomllib
 from dataclasses import asdict, dataclass
@@ -78,16 +84,25 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def is_link(path: Path) -> bool:
+    """True for a symlink, or a Windows junction or other reparse point,
+    which `Path.is_symlink` does not report."""
+
+    info = os.lstat(path)
+    reparse = getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    return stat.S_ISLNK(info.st_mode) or bool(reparse)
+
+
 def iter_files(repo: Path) -> list[Path]:
     paths: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(repo):
         dirnames[:] = sorted(
             name for name in dirnames
-            if name not in SKIPPED_DIR_NAMES and not (Path(dirpath) / name).is_symlink()
+            if name not in SKIPPED_DIR_NAMES and not is_link(Path(dirpath) / name)
         )
         for filename in sorted(filenames):
             path = Path(dirpath) / filename
-            if not path.is_symlink():
+            if not is_link(path):
                 paths.append(path)
     return paths
 
@@ -107,8 +122,21 @@ def line_of(lines: list[str], pattern: str, start: int = 0) -> int:
     return start + 1
 
 
-def unreadable(rel: str, error: Exception) -> list[Candidate]:
+def unreadable(rel: str, error: Exception | str) -> list[Candidate]:
     return [Candidate("-", "unreadable", str(error).splitlines()[0], f"{rel}:1")]
+
+
+def table_at(data: dict, keys: tuple[str, ...]) -> tuple[dict, str | None]:
+    """The TOML table at the dotted `keys`, empty when a key is missing. When
+    a value on the way is not a table, also a problem naming it, such as
+    "`tool.poe` is not a table", for the caller to report."""
+
+    table = data
+    for depth, key in enumerate(keys):
+        table = table.get(key, {})
+        if not isinstance(table, dict):
+            return {}, "`" + ".".join(keys[: depth + 1]) + "` is not a table"
+    return table, None
 
 
 def package_scripts(path: Path, rel: str) -> list[Candidate]:
@@ -139,14 +167,17 @@ def pyproject_tasks(path: Path, rel: str) -> list[Candidate]:
         return unreadable(rel, error)
     lines = read_lines(path)
     found: list[Candidate] = []
+    problems: list[str] = []
     # (tool table, its task table, the command prefix, the kind reported)
     for tool, table_name, prefix, kind in (
         ("poe", "tasks", "poe", "poe task"),
         ("pdm", "scripts", "pdm run", "pdm script"),
     ):
-        table = data.get("tool", {}).get(tool, {}).get(table_name, {})
-        if not isinstance(table, dict):
-            continue
+        table, problem = table_at(data, ("tool", tool, table_name))
+        # A non-table `tool` is one problem for both tools: report it once.
+        if problem and problem not in problems:
+            problems.append(problem)
+            found += unreadable(rel, problem)
         start = line_of(lines, rf"^\s*\[tool\.{tool}\.{table_name}\]") - 1
         for name, body in table.items():
             if isinstance(body, dict):
