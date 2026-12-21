@@ -1,0 +1,31 @@
+# Example config for tools/sync_installed_copies.py.
+# Copy it to ~/.goated/sync.yaml, or anywhere and pass --config, then edit
+# the paths. A path is absolute or starts with ~ for your home folder; keep
+# your real paths in your own copy, not in this repo.
+
+targets:
+  # A distribution root: stack/ and skills/<category>/<skill>/ keep their
+  # package paths, matching the registry.
+  - name: distribution
+    layout: distribution
+    path: ~/agent-framework/goated
+
+  # A flat discovery copy: one <skill>/ folder per skill, as frameworks that
+  # read <skills-dir>/<skill-name>/SKILL.md expect.
+  - name: flat-skills
+    layout: flat-skills
+    path: ~/.claude/skills
+
+  # The shared policy as one file, for frameworks that load user-level rules.
+  - name: shared-policy
+    layout: policy-file
+    path: ~/.claude/rules/goated-stack.md
+
+  # The stack files alone, where a framework keeps them apart from skills.
+  # - name: stack
+  #   layout: stack
+  #   path: ~/agent-framework/goated-stack
+
+# Optional: sync only these skills. Leave it out to sync every skill in the
+# registry.
+# skills: [using-goated-ai-skills, tdd, writing-plans]

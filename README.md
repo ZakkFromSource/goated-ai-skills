@@ -33,7 +33,9 @@ GOATED AI Skills packages those workflows as self-contained skill folders that c
 
 For install details, read [`docs/install.md`](docs/install.md). For the operator manual after installation, read [`docs/how-to-use.md`](docs/how-to-use.md).
 
-V2 remains docs-first. There is no installer script, automatic
+V2 remains docs-first: copy the folders yourself. To refresh installed copies
+from a checkout, the opt-in sync tool in [`tools/`](tools/README.md) shows a
+diff first and writes only to targets you configure. There is no automatic
 framework detection, runtime bootstrap, hook setup, or executable
 orchestration.
 

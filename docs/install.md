@@ -55,6 +55,26 @@ overwritten files, preserve unrelated personal additions, and verify content
 and required references after copying. Clearly label any intentionally pinned
 snapshot so the agent does not treat it as the current distribution.
 
+### Refresh With Installed-Copy Sync
+
+Copying by hand stays supported. To refresh from a checkout of this repo
+instead, use the opt-in sync tool in `tools/`. List your install targets in
+`~/.goated/sync.yaml`: a distribution root, a flat discovery copy, the stack
+files, or the shared policy as one file. Then run:
+
+```powershell
+uv run python tools/sync_installed_copies.py
+```
+
+The default run shows what would change in each target, with a diff, and
+writes nothing. `--write` copies new and changed files to the configured
+targets only. Installed files the source no longer has are listed and kept
+unless you also pass `--delete`. The tool keeps no backup, so read the diff
+first. [tools/README.md](../tools/README.md) documents the config format,
+its layouts, and what the tool refuses, and
+[tools/sync.example.yaml](../tools/sync.example.yaml) is a starting config.
+No skill depends on the tool.
+
 ## Individual Skill Installation
 
 1. Choose one folder under `skills/<category>/<skill-name>/`.
@@ -288,7 +308,8 @@ ignored; use OS temp when a safe ignored project-local path is unavailable.
 
 ## Out Of Scope For V2
 
-- Installer scripts.
+- Installer scripts. The opt-in installed-copy sync in `tools/` refreshes
+  targets you configure; it does not choose them for you.
 - Automatic framework detection.
 - Generated skill indexes.
 - Compatibility testing across every agent framework.
