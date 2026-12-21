@@ -34,6 +34,20 @@ def snapshot(root: Path) -> dict[str, bytes]:
     }
 
 
+def remove_directory_link(link: Path) -> None:
+    """Remove a directory symlink or junction itself, never what it points to.
+
+    Python 3.11's rmtree on Windows fails on such a link inside a temporary
+    folder, so tests remove it first. On Windows os.rmdir removes only the
+    link; elsewhere a symlink is a file entry for os.unlink.
+    """
+
+    if os.name == "nt":
+        os.rmdir(link)
+    else:
+        os.unlink(link)
+
+
 class SyncTestCase(unittest.TestCase):
     def setUp(self) -> None:
         scratch = tempfile.TemporaryDirectory()
@@ -318,6 +332,8 @@ class TargetValidation(SyncTestCase):
             os.symlink(outside, target / "tdd", target_is_directory=True)
         except OSError:
             self.skipTest("this account cannot create symlinks")
+        # Runs before the temporary folder's own cleanup.
+        self.addCleanup(remove_directory_link, target / "tdd")
 
         code, _, err = self.run_sync("--write")
 
@@ -363,6 +379,8 @@ class TargetValidation(SyncTestCase):
             check=True,
             capture_output=True,
         )
+        # Runs before the temporary folder's own cleanup.
+        self.addCleanup(remove_directory_link, target / "tdd")
 
         code, _, err = self.run_sync("--write")
 
