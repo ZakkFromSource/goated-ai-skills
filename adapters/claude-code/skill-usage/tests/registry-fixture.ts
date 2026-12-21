@@ -520,6 +520,24 @@ const REGISTRY_LINES: readonly string[] = [
   "      - file: bakeoff.md",
   "        advisory: Choosing to run competing candidates is a judgment no tool call shows; candidates may run in one agent.",
   "",
+  "  - name: adversarial-review",
+  "    path: skills/engineering/adversarial-review/SKILL.md",
+  "    category: engineering",
+  "    kind: judgment",
+  "    aliases: []",
+  "    workflow_role: correctness-review",
+  "    domains: [software]",
+  "    profile_eligibility: [standard, full]",
+  "    accepts_signals: [scope-changed, evidence-stale]",
+  "    emits_signals: [security-impact]",
+  "    references:",
+  "      - file: reviewer-brief.md",
+  "        signal:",
+  "          kind: existing-rule",
+  "          gate: spawn",
+  "      - file: in-flight-mode.md",
+  "        advisory: Whether code exists to run yet is a judgment about the review target that no tool call shows.",
+  "",
   "  - name: receiving-code-review",
   "    path: skills/engineering/receiving-code-review/SKILL.md",
   "    category: engineering",
@@ -531,8 +549,12 @@ const REGISTRY_LINES: readonly string[] = [
   "    accepts_signals: [scope-changed, evidence-stale, security-impact, refinement-debt]",
   "    emits_signals: [scope-changed, security-impact, refinement-debt]",
   "    references:",
+  "      - file: acting-on-feedback.md",
+  "        advisory: Whether a review item is accepted, needs a route, or asks for an abstraction is a judgment made while classifying, which no tool call shows.",
   "      - file: babysit.md",
   "        advisory: The autonomous approval mode is session state no tool call shows.",
+  "      - file: responding.md",
+  "        advisory: A reply to a reviewer may go to a review thread, a chat, or a hosted tool, so no single call kind marks it.",
   "",
   "  - name: release-versioning",
   "    path: skills/engineering/release-versioning/SKILL.md",
@@ -937,8 +959,14 @@ export const REGISTRY_FIXTURE = {
       "prototype-handoff.md": "advisory",
       "bakeoff.md": "advisory"
     },
+    "adversarial-review": {
+      "reviewer-brief.md": "enforced",
+      "in-flight-mode.md": "advisory"
+    },
     "receiving-code-review": {
-      "babysit.md": "advisory"
+      "acting-on-feedback.md": "advisory",
+      "babysit.md": "advisory",
+      "responding.md": "advisory"
     },
     "release-versioning": {
       "deprecation.md": "advisory",

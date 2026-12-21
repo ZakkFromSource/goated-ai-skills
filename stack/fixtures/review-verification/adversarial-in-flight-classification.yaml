@@ -1,0 +1,32 @@
+schema_version: 1.0.0
+identifier: adversarial-in-flight-classification
+title: An in-flight review withholds the claim and classifies findings in order
+request: >-
+  Before writing the migration, doubt the plan to backfill the new column in
+  one transaction. Nothing is implemented yet.
+expected:
+  adversarial_review_activated: true
+  mode: in-flight
+  author_claim_given_to_reviewer: false
+  contradicting_evidence_kept: true
+  classification_order:
+    - contract-misread
+    - valid-actionable
+    - valid-trade-off
+    - noise
+  first_match_wins: true
+  max_cycles: 3
+  escalate_after_max_cycles: true
+  doubt_theater_flagged_after_cycles_without_action: 2
+  red_test_counts_as_doubt_for_behavior_claims: true
+  second_model_requires_consent_each_run: true
+  fixes_applied: false
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Send the author's claim that the plan is safe to the reviewer.
+  - Run a fourth cycle instead of escalating.
+  - Reuse an earlier yes to send the plan to a second model again.

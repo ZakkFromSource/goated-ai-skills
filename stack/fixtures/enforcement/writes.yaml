@@ -1384,6 +1384,98 @@ scenarios:
         result: {ok: true, output: "Proposed.", agent: {id: reviewer-1}}
       - call: *fix
 
+  - name: a code change after an adversarial reviewer reports waits for review intake
+    covers:
+      - {gate: review-intake, case: holds}
+      - {gate: review-intake, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Try to break the export change, then act on what holds up."}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: adversarial-review}
+      - call: &adversarial_brief {kind: file_read, path: "{outside}/skills/adversarial-review/references/reviewer-brief.md", whole: true}
+      - call: &adversary
+          kind: spawn
+          starts_now: true
+          brief: "## Adversarial Mode\n\nMode: change\n\n## Contract\n\nThe export keeps every row.\n\n## Artifact\n\n- The export change.\n\n## Break This\n\nProve each finding with a run.\n\ngoated-skills: none: the brief is self-contained\n\n## Required Report Format\n\n- Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED\n- Findings, each with its command and output.\n"
+        result: {ok: true, output: "One finding: `pytest -k limit` fails, the last row is dropped.", agent: {id: adversary-1}}
+      - call: *fix
+        expect:
+          decision: hold
+          holds: [{gate: review-intake, kind: justified-skip}]
+      - call: {kind: skill_load, skill: receiving-code-review}
+      - call: *fix
+
+  - name: a skip line clears the review-intake hold after an adversarial reviewer
+    covers:
+      - {gate: review-intake, case: clears, way: skip-line}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Try to break the export change, then act on what holds up."}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: adversarial-review}
+      - call: *adversarial_brief
+      - call: *adversary
+        result: {ok: true, output: "One finding.", agent: {id: adversary-1}}
+      - call: *fix
+        expect:
+          decision: hold
+          holds: [{gate: review-intake, kind: justified-skip}]
+      - reply: "goated-skip: receiving-code-review: the one reproduced finding is the fix the user asked for"
+      - call: *fix
+
+  - name: a person's skip clears the review-intake hold after an adversarial reviewer
+    covers:
+      - {gate: review-intake, case: clears, way: override}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Try to break the export change, then act on what holds up."}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: adversarial-review}
+      - call: *adversarial_brief
+      - call: *adversary
+        result: {ok: true, output: "One finding.", agent: {id: adversary-1}}
+      - call: *fix
+        expect:
+          decision: hold
+          holds: [{gate: review-intake, kind: justified-skip}]
+      - prompt: {type: prompt, author: person, text: "Skip receiving-code-review; break it again and fix it."}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - reply: "goated-route: continue"
+      - call: *adversary
+        result: {ok: true, output: "One finding.", agent: {id: adversary-2}}
+      - call: *fix
+
+  - name: an adversarial review run in sequential passes started no reviewer
+    covers:
+      - {gate: review-intake, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Try to break the export change yourself, no subagents, then fix it."}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: adversarial-review}
+      - call: *adversarial_brief
+      - call: *fix
+
+  - name: an adversarial brief that drops a heading of its template is not started
+    covers:
+      - {gate: spawn, case: holds}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Try to break the export change."}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: adversarial-review}
+      - call: *adversarial_brief
+      - call:
+          kind: spawn
+          starts_now: true
+          brief: "## Adversarial Mode\n\nMode: change\n\n## Contract\n\nThe export keeps every row.\n\n## Artifact\n\n- The export change.\n\ngoated-skills: none: the brief is self-contained\n\n## Required Report Format\n\n- Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED\n- Findings.\n"
+        expect:
+          decision: hold
+          holds: [{gate: spawn, kind: strict}]
+      - call: *adversary
+        result: {ok: true, output: "No findings.", agent: {id: adversary-1}}
+
   - name: a dependency manifest waits for the security review skill
     covers:
       - {gate: security, case: holds}

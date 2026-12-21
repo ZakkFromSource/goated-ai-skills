@@ -437,8 +437,9 @@ its report instead of reporting again after the `Stop` closeout.
 
 A hold that asks for a file to be read asks for all of it: a required
 [design reference](#design-references), a [registry reference](#registry-references),
-a spawn template (`handoff`'s `references/spawn-brief.md`, and
-`subagent-driven-development`'s implementer and reviewer prompts), and
+a spawn template (`handoff`'s `references/spawn-brief.md`,
+`subagent-driven-development`'s implementer and reviewer prompts, and
+`adversarial-review`'s `references/reviewer-brief.md`), and
 `red-flags.md` for the closeout's Design item, wherever its read is judged.
 A finished `Read` counts only when its input has no `limit`, `offset`, or
 `pages` field, whatever the field's value, since a range the call does not

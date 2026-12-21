@@ -13,8 +13,10 @@ contract states plainly enough to test without judgement:
   and it always keeps Report Back, so the agent ends with a report (Ticket 125).
   `subagent-driven-development`'s implementer and reviewer prompts require the
   task or review mode, the write ownership or review inputs, and the report
-  format. Each report section also keeps its `Status` line naming the four
-  status values, so a report asked for in prose does not pass (Ticket 126).
+  format, and `adversarial-review`'s reviewer brief its mode, contract,
+  artifact, attack rules, and report format. Each report section also keeps
+  its `Status` line naming the four status values, so a report asked for in
+  prose does not pass (Ticket 126).
   Every brief also carries the skills line that `handoff`'s spawn
   brief defines (Ticket 071): `goated-skills: <skill>, <skill>` naming the
   skills the new agent reads first, or `goated-skills: none: <reason>`.
@@ -119,6 +121,17 @@ REVIEWER_TEMPLATE = BriefTemplate(
     "subagent-driven-development/references/reviewer-prompt.md",
     ("Review Mode", "Review Inputs", "Required Report Format"),
 )
+# A brief that follows this template starts an adversarial reviewer (Ticket
+# 135). Its report opens `review-intake` as the reviewer prompt's does, but
+# it is a correctness review only, so it does not meet the closeout's Review
+# item.
+ADVERSARIAL_TEMPLATE = BriefTemplate(
+    "adversarial-review",
+    "adversarial-review/references/reviewer-brief.md",
+    ("Adversarial Mode", "Contract", "Artifact", "Break This", "Required Report Format"),
+)
+# The templates whose finished spawn's report `review-intake` waits on.
+INTAKE_TEMPLATES = (REVIEWER_TEMPLATE, ADVERSARIAL_TEMPLATE)
 HANDOFF_TEMPLATE = BriefTemplate(
     "handoff", "handoff/references/spawn-brief.md",
     ("Goal", "Scope", "Done Means", "Report Back"),
@@ -131,7 +144,12 @@ BRIEF_TEMPLATES = (
         ("Task", "Ownership", "Required Report Format"),
     ),
     REVIEWER_TEMPLATE,
+    ADVERSARIAL_TEMPLATE,
 )
+# The skills whose skip stands down the `spawn` gate: those that own a brief
+# for any task. Skipping `adversarial-review`, whose brief serves only its own
+# reviewers, leaves every other brief checked (Ticket 135 review).
+SPAWN_SKIP_SKILLS = frozenset({HANDOFF_TEMPLATE.skill, REVIEWER_TEMPLATE.skill})
 
 
 def _is_status_line(raw: str) -> bool:

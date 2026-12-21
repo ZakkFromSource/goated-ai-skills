@@ -80,6 +80,13 @@ Fallback: If companion skills, review tools, git history, tests, docs, or subage
    - If you cannot verify an important claim with available evidence, say what is missing and route to clarification, investigation, or a narrower safe fix.
 
 4. Classify every item:
+   - For a reviewer's finding, test it in this order first; the first that
+     fits wins. A contract misread, flagged only because the brief or
+     requirement was unclear, is `unclear` until the contract is fixed.
+     Valid and actionable is `accepted`. A valid trade-off, real but costlier
+     to fix than to accept, is a `user decision` when the user owns that
+     risk, otherwise rejected with the trade-off written down. Noise, correct
+     under context the reviewer lacked, is rejected with that context.
    - `accepted`: evidence supports the feedback, and the requested change is in scope or explicitly approved.
    - `rejected with technical rationale`: evidence shows the suggestion is wrong, harmful, obsolete, out of scope, duplicative, incompatible, or conflicts with accepted project intent.
    - `unclear`: the technical requirement, evidence, or affected scope is not understood well enough to judge.
@@ -88,35 +95,25 @@ Fallback: If companion skills, review tools, git history, tests, docs, or subage
      matters; do not manufacture a fifth action status or hide rejected,
      unclear, or user-decision items inside a generic "handled" bucket.
 
-5. Choose the route for accepted or disputed work:
-   - Use `code-security-review` for exploitable risk, trust boundaries, auth, permissions, secrets, user data, persistence, unsafe execution, or security-sensitive config.
-   - Use `standards-and-spec-review` when the question is whether the implementation fits the issue, acceptance criteria, project standards, or allowed scope.
-   - Use `tdd` when the fix changes observable behavior, a public interface, or a regression-prone workflow that should have behavior proof.
-   - Use `code-refinement` when the accepted item is scoped cleanup, simplification, or refactoring that should preserve behavior.
-   - Use `writing-plans` before broad, risky, or multi-step feedback implementation.
-   - Use `subagent-driven-development` when independent accepted items can be delegated with clear write ownership and review evidence.
-   - Use `doc-sync` when accepted feedback changes docs, public behavior, architecture, standards, configuration, tests, or user-facing workflows.
+5. Choose the route for accepted or disputed work: security risk goes to
+   `code-security-review`, issue or standards fit to
+   `standards-and-spec-review`, behavior changes to `tdd`. Read
+   [Acting On Feedback](references/acting-on-feedback.md) for the
+   full route list.
 
-6. Implement accepted feedback one item at a time when practical:
-   - Prefer the smallest vertical slice that fixes and proves the reviewed behavior.
-   - Fix high-risk blockers first, especially correctness, security, data loss, broken builds, and failed acceptance.
-   - Then handle simple mechanical fixes, followed by more complex refactors or behavior changes.
-   - Verify each fix before moving to the next item. If items are tightly coupled and must be fixed together, name that coupling and verify the grouped behavior explicitly.
-   - Keep rejected, unclear, deferred, and non-actionable items out of the edit batch.
+6. Implement accepted feedback one item at a time, high-risk blockers
+   first, verifying each fix before the next. Read
+   [Acting On Feedback](references/acting-on-feedback.md) before fixing more
+   than one item.
 
-7. Preserve GOATED design discipline:
-   - Push back on horizontal batches, broad cleanup, speculative scaffolding, or "proper abstraction" requests unless source evidence shows they improve the current task.
-   - Evaluate abstraction suggestions through the deep-module lens: a useful abstraction should expose a small meaningful interface that hides real behavior and improves locality.
-   - Reject shallow pass-through layers, test-only hooks, and future-proofing that widen interfaces without reducing real complexity.
-   - Prefer tests through public interfaces and vertical behavior proof over implementation-detail tests created only to satisfy a review comment.
+7. Preserve GOATED design discipline. Read
+   [Acting On Feedback](references/acting-on-feedback.md) when feedback asks
+   for cleanup, an abstraction, scaffolding, or a test shape.
 
-8. Respond with evidence, not performance:
-   - For accepted items, state the technical fix and verification evidence.
-   - For rejected items, give the shortest accurate technical rationale and cite the source, test, spec, or constraint that supports it.
-   - For unclear items, ask for the missing technical fact.
-   - For user-decision items, present the decision, recommendation, and tradeoff.
-   - Acknowledge non-actionable commentary only as needed and do not invent work.
-   - When using hosted review tools, reply in the original review context or thread when the tool supports it; do not require one specific host or command.
+8. Respond with evidence, not performance: a fix with its proof, a
+   rejection with its cited rationale, a question for each unclear item, and
+   a recommendation for each user decision. Read
+   [Responding To Review](references/responding.md) before replying.
 
 9. Close through verification:
    - Run or inspect the evidence that matches the fixed items: tests, builds, diffs, source reads, docs checks, rendered artifacts, CI, manual checks, or reviewer-thread state.
