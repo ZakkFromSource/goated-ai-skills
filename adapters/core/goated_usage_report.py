@@ -5,7 +5,8 @@
 
 Prints the Markdown summary `goated_core.usage_report.report` gives: skill
 loads by skill and cause, holds by gate and outcome, closeout items, route
-lines, reference reads, the projects by key, and how many lines were
+lines, reference reads, script runs per skill, the projects by key, and how
+many lines were
 skipped as no entry. `--log` (or `GOATED_USAGE_LOG`) names the log, by
 default the core's per-user log. `--project` keeps one project's key;
 `--project-folder` keeps the project at that folder, keyed with the log's

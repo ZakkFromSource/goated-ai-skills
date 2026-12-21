@@ -50,6 +50,40 @@ ROUTED_EDIT = {"name": "a routed edit", "steps": [
 ]}
 
 
+SKILLS_HOME = "/opt/agent/.claude/skills"
+PRIVATE = "D:/work/private-client"
+
+
+def shell(command: str, ok: bool = True, **fields) -> dict:
+    return {"call": {"kind": "shell_command", "shell": "posix", "command": command, **fields},
+            "result": {"ok": ok, "output": "acme-payroll findings"}}
+
+
+# Shell calls running the registry's scripts, and near misses that run none.
+SCRIPT_RUNS = {"name": "script steps", "steps": [
+    {"prompt": {"type": "prompt", "author": "person", "text": "Check the tickets."}},
+    {"call": {"kind": "skill_load", "skill": ROUTER}},
+    {"reply": "goated-route: direct"},
+    {"call": {"kind": "skill_load", "skill": "spec-to-tickets"}},
+    # A run that exits non-zero, by path under the installed skill folder.
+    shell(f"python {SKILLS_HOME}/spec-to-tickets/scripts/check_tickets.py --root {PRIVATE}",
+          ok=False),
+    # A relative script path from a folder change into the skill folder, through a runner.
+    shell(f"cd {SKILLS_HOME}/documentation-cleanup && uv run python scripts/inventory_docs.py "
+          f"--repo {PRIVATE}"),
+    # A run sent to the background has no exit status yet.
+    shell(f"python3 {SKILLS_HOME}/spec-to-tickets/scripts/order_frontier.py", background=True),
+    # Near misses: a print, a module run, an unregistered script, a script outside
+    # any skill folder, and inline code that only names one.
+    shell(f"cat {SKILLS_HOME}/spec-to-tickets/scripts/check_tickets.py"),
+    shell(f"python -m pytest {SKILLS_HOME}/spec-to-tickets/scripts/check_tickets.py"),
+    shell(f"python {SKILLS_HOME}/spec-to-tickets/scripts/other.py"),
+    shell(f"python {PRIVATE}/scripts/check_tickets.py"),
+    shell(f"python -c 'print(1)' {SKILLS_HOME}/spec-to-tickets/scripts/check_tickets.py"),
+    {"turn_end": True},
+]}
+
+
 def clock() -> float:
     return 1000.0
 
@@ -181,6 +215,35 @@ class CoreLogTests(unittest.TestCase):
         self.assertRegex(entries[1]["file"], r"^[0-9a-f]{16}$")
         self.assertNotEqual(entries[1]["file"], again[1]["file"])
 
+    def test_a_shell_call_running_a_registered_script_logs_one_entry_without_its_words(
+            self) -> None:
+        entries = core_log(self.root, SCRIPT_RUNS, self.log_path)
+        scripts = [e for e in entries if e["type"] == "script"]
+        self.assertEqual([(e["skill"], e["script"], e["status"]) for e in scripts], [
+            ("spec-to-tickets", "check_tickets.py", "failed"),
+            ("documentation-cleanup", "inventory_docs.py", "ok"),
+            ("spec-to-tickets", "order_frontier.py", "started"),
+        ])
+        common = {"log", "t", "adapter", "session", "project", "type"}
+        self.assertTrue(all(set(e) - common == {"skill", "script", "status"} for e in scripts))
+        self.assertTrue(all(e["log"] == 3 for e in entries))
+        text = self.log_path.read_text(encoding="utf-8")
+        for private in ("private-client", "--root", "--repo", "acme-payroll", "/opt/agent"):
+            self.assertNotIn(private, text)
+
+    def test_the_report_counts_script_runs_per_skill_and_with_the_skill_loaded(self) -> None:
+        core_log(self.root, SCRIPT_RUNS, self.log_path)
+        done = report_command("--log", str(self.log_path))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("## Script runs", done.stdout)
+        self.assertIn("| skill | script | runs | ok | failed | started | with the skill loaded |",
+                      done.stdout)
+        self.assertIn("| spec-to-tickets | check_tickets.py | 1 | 0 | 1 | 0 | 1 |", done.stdout)
+        self.assertIn("| spec-to-tickets | order_frontier.py | 1 | 0 | 0 | 1 | 1 |", done.stdout)
+        # Near miss: documentation-cleanup never loaded in the session.
+        self.assertIn("| documentation-cleanup | inventory_docs.py | 1 | 1 | 0 | 0 | 0 |",
+                      done.stdout)
+
     def test_skip_reasons_mask_every_path_form_and_keep_words(self) -> None:
         cases = {
             "see `src/export.py` first": "see `<path>` first",
@@ -203,15 +266,21 @@ class CoreLogTests(unittest.TestCase):
         with self.log_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(older) + "\n")
         self.assertIn(older, usage_log.read_log(self.log_path).entries)
+        # Near miss: version 2's entries, before script entries, still read too.
+        version_2 = {**older, "log": 2, "type": "notice", "kind": "warning"}
         with self.log_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps({"log": 3, "type": "prompt"}) + "\n")
+            handle.write(json.dumps(version_2) + "\n")
+        self.assertIn(version_2, usage_log.read_log(self.log_path).entries)
+        with self.log_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"log": 4, "type": "prompt"}) + "\n")
         with self.assertRaisesRegex(
                 usage_log.LogUnreadable,
-                rf"line {written + 2} .* log version 3, which this reader does not know"):
+                rf"line {written + 3} .* log version 4, which this reader does not know "
+                rf"\(it knows versions 1, 2 and 3\)"):
             usage_log.read_log(self.log_path).entries
         done = report_command("--log", str(self.log_path))
         self.assertEqual(done.returncode, 1)
-        self.assertIn("log version 3", done.stderr)
+        self.assertIn("log version 4", done.stderr)
         self.assertEqual(done.stdout, "")
 
     def test_notices_are_logged_by_kind_and_held_files_by_class_never_by_path(self) -> None:
@@ -365,12 +434,21 @@ class CoreLogTests(unittest.TestCase):
 
     def test_every_entry_written_matches_the_documented_format(self) -> None:
         validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
-        entries = [*core_log(self.root, ROUTED_EDIT, self.log_path), *recorded_session()["log"]]
+        (self.root / "scripts").mkdir()
+        entries =[*core_log(self.root, ROUTED_EDIT, self.log_path), *recorded_session()["log"],
+                   *core_log(self.root / "scripts", SCRIPT_RUNS, self.log_path)]
         self.assertEqual({e["type"] for e in entries} - {"prompt", "hold", "load", "route",
                                                           "outcome", "override", "skip", "ref",
                                                           "skill_read", "file_read", "change",
-                                                          "turn_end", "notice"}, set())
+                                                          "turn_end", "notice", "script"}, set())
         self.assertTrue(any(e["type"] == "notice" for e in entries))
+        # Near miss: a script entry with its arguments, a path for its name, or
+        # an exit code for its status is no entry.
+        script = next(e for e in entries if e["type"] == "script")
+        self.assertTrue(list(validator.iter_errors({**script, "args": ["--root", "x"]})))
+        self.assertTrue(list(validator.iter_errors(
+            {**script, "script": "/opt/agent/skills/spec-to-tickets/scripts/check_tickets.py"})))
+        self.assertTrue(list(validator.iter_errors({**script, "status": 1})))
         self.assertTrue(any("file_class" in e for e in entries if e["type"] == "hold"))
         # Near miss: a file class outside the five, or a notice with its text, is no entry.
         held = next(e for e in entries if "file_class" in e)

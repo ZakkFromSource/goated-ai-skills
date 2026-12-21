@@ -619,7 +619,19 @@ def _recorder(settings: Settings, situation: Situation) -> usage_log_module.Reco
 
     return usage_log_module.Recorder(
         settings.usage_log, settings.state_dir, situation.session_id, situation.agent_id,
-        situation.project_folder, lambda: situation.installed_skills() or GOATED_SKILLS)
+        situation.project_folder, lambda: situation.installed_skills() or GOATED_SKILLS,
+        lambda: _registry_scripts(settings))
+
+
+def _registry_scripts(settings: Settings) -> dict[str, tuple[str, ...]]:
+    """The installed registry's script steps, for the usage log; {} when it
+    cannot be read. The log only records, so it fails open silently: the
+    reference-reads gate already warns of a registry it cannot use."""
+
+    try:
+        return reference_reads.load_scripts(settings.registry_path)
+    except reference_reads.RegistryUnreadable:
+        return {}
 
 
 def _registry_references(settings: Settings, warnings: list[str]) -> tuple:

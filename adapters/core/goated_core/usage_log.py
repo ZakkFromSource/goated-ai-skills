@@ -8,13 +8,15 @@ id. The entries are what the skill-usage mod stores and nothing more: a
 person's prompt only as the skills it names, a hold only as its gate, kind,
 what it asks for and the class of the file it was about, a notice only as
 its kind, skip reasons masked and cut as the mod keeps them,
-installed skills' files as paths within the skill, and other files read
-only as digests salted with the log's salt. No prompt text, hold text, file
-content or project path is written.
+installed skills' files as paths within the skill, a run of a skill's
+script step only as the skill, the script's name and the call's status,
+and other files read only as digests salted with the log's salt. No prompt
+text, hold text, file content, command argument or project path is written.
 
 `Recorder` is the one way in: `judge` makes one per event and says, in
 order, what the event read (`turns`: the route and skip lines, loads with
-their cause, reference reads and code changes no earlier event logged) and
+their cause, reference reads, script runs and code changes no earlier
+event logged) and
 what it showed (outcomes, holds, a prompt, a turn end). `flush` writes it
 all, one batch of lines per event under a lock on the whole log, so writers
 in many processes never lose or mix a line. How far each turn was read
@@ -37,7 +39,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
-from . import actions, events, markers, wording
+from . import actions, events, markers, shell, wording
 from .events import Call, CallFinished, Prompt, ReplyText, SkillInvoked, Turn
 from .gates import ROUTER_SKILL
 from .state import (
@@ -45,9 +47,10 @@ from .state import (
 )
 
 # Version 2 (round 6, R15) adds `notice` entries and a hold's `file_class`;
-# a version 1 entry means the same, so both read.
-LOG_VERSION = 2
-READ_VERSIONS = (1, 2)
+# version 3 (Ticket 154) adds `script` entries. An earlier version's entry
+# means the same in a later one, so all three read.
+LOG_VERSION = 3
+READ_VERSIONS = (1, 2, 3)
 LOG_ENV = "GOATED_USAGE_LOG"
 # The value of `GOATED_USAGE_LOG` (or `--usage-log`) that keeps no log.
 OFF = "off"
@@ -61,7 +64,13 @@ _NEEDS = {"prompt": ("named",), "override": ("phrases",), "load": ("skill", "cau
           "hold": ("gate", "kind", "named"), "outcome": ("gate", "outcome"),
           "skip": ("skill", "reason"), "route": ("form",), "ref": ("skill", "file"),
           "skill_read": ("skills",), "file_read": ("file",), "change": (), "turn_end": (),
-          "compaction": (), "notice": ("kind",)}
+          "compaction": (), "notice": ("kind",), "script": ("skill", "script", "status")}
+
+# A script run's status: its shell call finished ok or not, or was sent to
+# the background, so it has none yet.
+SCRIPT_OK, SCRIPT_FAILED, SCRIPT_STARTED = "ok", "failed", "started"
+# The commands that change the folder later commands in a shell call run in.
+_FOLDER_CHANGES = frozenset({"cd", "pushd", "chdir", "set-location", "sl"})
 
 # Why a skill loaded, in the order the mod judges it (`hooks/classify.ts`):
 # a person's typed command, a subagent's own choice, the person's prompt
@@ -187,7 +196,7 @@ def read_log(path: Path) -> LogReading:
             raise LogUnreadable(
                 f"line {number} of the usage log at {path} is of log version {version}, "
                 f"which this reader does not know (it knows versions "
-                f"{' and '.join(map(str, READ_VERSIONS))})")
+                f"{', '.join(map(str, READ_VERSIONS[:-1]))} and {READ_VERSIONS[-1]})")
         if known and _complete(entry):
             entries.append(entry)
         else:
@@ -209,17 +218,22 @@ class Recorder:
     in a subagent, `agent_id`. `project_folder` is the folder whose key the
     entries carry, or None for none; `skills()` gives the installed skill
     names, the ones a prompt may name and whose folders' files count as a
-    skill's, called only when needed. Say what the event read and showed, in
-    that order, then `flush`."""
+    skill's, called only when needed. `scripts()` gives the installed
+    registry's script steps, each skill's name mapped to its scripts' paths
+    within the skill folder (`reference_reads.load_scripts`), also called
+    only when needed; a shell call that runs one is logged as a `script`
+    entry. Say what the event read and showed, in that order, then `flush`."""
 
     def __init__(self, log: UsageLog, state_dir: Path, session_id: str,
                  agent_id: str | None, project_folder: str | None,
-                 skills: Callable[[], frozenset[str]]) -> None:
+                 skills: Callable[[], frozenset[str]],
+                 scripts: Callable[[], dict[str, tuple[str, ...]]] = dict) -> None:
         self.log = log
         self.session_id = session_id
         self.agent_id = agent_id
         self.project_folder = project_folder
         self.skills = skills
+        self.scripts = scripts
         self.cursor_path = (Path(state_dir) / CURSOR_DIR
                             / (_safe_name(session_id)
                                + (f".{_safe_name(agent_id)}" if agent_id else "") + ".json"))
@@ -476,6 +490,8 @@ class _Writing:
         # Only an installed skill's folder is a skill's: a project's own
         # `skills/` folder, and the files in it, are never named.
         installed = self.recorder.skills()
+        if not read_tool and call.ran:
+            self._script_runs(call, installed)
         if self.recorder.agent_id is None:
             # Only the main agent's reads answer holds by files read.
             salt = self._log_salt() if read_tool and call.ok else None
@@ -493,6 +509,20 @@ class _Writing:
                 if not call.whole:
                     entry["partial"] = True
             self.add("ref", **entry)
+
+    def _script_runs(self, call: Call, installed: frozenset[str]) -> None:
+        """A `script` entry for each registered script of an installed skill
+        that the shell call `call`, which ran, runs; the call's status is
+        each one's, as the event carries no exit code."""
+
+        registered = {(skill, path) for skill, paths in self.recorder.scripts().items()
+                      if skill in installed for path in paths}
+        if not registered:
+            return
+        status = (SCRIPT_STARTED if call.background
+                  else SCRIPT_OK if call.ok else SCRIPT_FAILED)
+        for skill, path in scripts_run(call.command, registered):
+            self.add("script", skill=skill, script=path.removeprefix("scripts/"), status=status)
 
     def _cause(self, skill: str) -> str:
         asked = skill in self.cursor["asked"]
@@ -665,6 +695,74 @@ def skill_files(text: str) -> list[tuple[str, str]]:
             continue
         found[f"{skill}/{file}"] = (skill, file)
     return list(found.values())
+
+
+def scripts_run(command: str, registered: set[tuple[str, str]]) -> list[tuple[str, str]]:
+    """The scripts of `registered`, each a skill and its script's path within
+    the skill folder (`scripts/check.py`), that a shell command runs, once
+    each, in order. A simple command runs a script when the script is its
+    program (`./x.py`) or the script an interpreter runs (`python x.py`,
+    `uv run python x.py`, `pwsh -File x.ps1`), and the script's path lies in
+    that skill's folder under a `skills` folder, given whole or relative to a
+    folder change before it in the command (`cd <skill folder> && python
+    scripts/x.py`). Printing, importing or naming a script runs none, nor
+    does code given inline (`python -c`, `bash -c`)."""
+
+    found: dict[tuple[str, str], None] = {}
+    folder = ""
+    for segment in shell._segments(command):
+        name, word, args = shell._resolve(segment.words)
+        if name in _FOLDER_CHANGES:
+            targets = [a for a in args if not a.startswith("-")]
+            folder = targets[0] if targets else ""
+            continue
+        program = _program(name, word, args)
+        if not program:
+            continue
+        if folder and not re.match(r"[A-Za-z]:|[\\/~]", program):
+            program = f"{folder}/{program}"
+        for skill, below in _skill_paths(program):
+            path = "/".join(part for part in below if part != ".")
+            if (skill, path) in registered:
+                found[(skill, path)] = None
+    return list(found)
+
+
+def _program(name: str, word: str, args: list[str]) -> str | None:
+    """The program file a simple command runs, as written: the command word
+    itself, or the script an interpreter runs (also through a runner such as
+    `uv run`); None for inline code, standard input, or a module."""
+
+    if name in shell.COMMAND_RUNNERS:
+        name, word, args = shell._runner_command(name, args)
+    if shell.VERSIONED_PYTHON_RE.match(name):
+        name = "python"
+    if name in ("pwsh", "powershell"):
+        files = [args[i + 1] for i, a in enumerate(args[:-1]) if a.lower() in ("-file", "-f")]
+        return files[0] if files else None
+    if name not in shell.INTERPRETERS:
+        return word or None
+    options = shell.INLINE_CODE.get(name)
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--":
+            return args[i + 1] if i + 1 < len(args) else None
+        if arg == "-":
+            return None
+        if not arg.startswith("-"):
+            return arg
+        if options is not None:
+            key = arg.partition("=")[0]
+            letters = "" if arg.startswith("--") else arg[1:]
+            if key in options.long_code or any(c in options.code + options.module
+                                                for c in letters):
+                return None
+            if ((key in options.long_values and "=" not in arg)
+                    or (len(letters) == 1 and letters in options.values)):
+                i += 1  # The option's value is the next word.
+        i += 1
+    return None
 
 
 def _comparable(path: str) -> str:

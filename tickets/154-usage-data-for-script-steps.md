@@ -71,3 +71,34 @@ Record the enforcement decision: logging only, no gate or closeout change
 
 - Any hold or notice for skipped script steps.
 - Deciding the release's version: the release that ships this does.
+
+## Enforcement Decision
+
+Recorded 2026-12-21: **logging only** (R7). The core gains a usage-log
+`script` entry and a report table; no gate, notice, closeout item, override
+or contract text changes, and no skill's triggers, route place or scripts
+change. A `script` entry is the hook system's whole support here: a later
+hold on skipped script steps can rest on its counts, and that would be its
+own ticket.
+
+## Log Version Migration
+
+No `CHANGELOG.md` line yet: v2.0.0 is not cut, so the release that ships
+this writes it, with this note.
+
+The usage log's version is now 3: the core writes every entry with
+`"log": 3`, and adds one entry type, `script` (`skill`, `script`,
+`status`). Version 1 and 2 entries mean the same as before, and the core's
+reader, `goated_usage_report.py` and the skill-usage mod read versions 1
+to 3 in one log, so an existing log needs no rewrite.
+
+A reader of its own that knows only versions 1 and 2 refuses a log once
+the core writes its first version 3 entry. To migrate it:
+
+1. Accept version 3 wherever it checks the version.
+2. Accept, or pass over as an unknown type, `script` entries, which need
+   `skill`, `script` and `status`.
+3. Keep refusing every other version.
+
+A reader that cannot change yet can read the log up to its first version 3
+line. Nothing else about an entry changed.

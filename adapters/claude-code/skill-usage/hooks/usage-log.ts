@@ -12,9 +12,10 @@ import { ROUTE_LINE } from './holds'
 
 /**
  * The log versions this reader knows; an entry of any other is refused, not guessed at. Version 2 adds `notice`
- * entries and a hold's `file_class`, which this mod does not count, so a version 1 entry means the same.
+ * entries and a hold's `file_class`, and version 3 `script` entries, none of which this mod counts, so an earlier
+ * version's entry means the same.
  */
-export const LOG_VERSIONS: readonly number[] = [1, 2]
+export const LOG_VERSIONS: readonly number[] = [1, 2, 3]
 /** The adapter whose sessions this mod hears for itself: its log entries are left to the mod's own reading. */
 export const OWN_ADAPTER = 'claude-code'
 
@@ -27,7 +28,7 @@ type Entry = { log: number; t: number; adapter: string; session: string; project
 const NEEDS: Readonly<Record<string, readonly string[]>> = {
   prompt: ['named'], override: ['phrases'], load: ['skill', 'cause'], hold: ['gate', 'kind', 'named'], outcome: ['gate', 'outcome'],
   skip: ['skill', 'reason'], route: ['form'], ref: ['skill', 'file'], skill_read: ['skills'], file_read: ['file'], change: [], turn_end: [], compaction: [],
-  notice: ['kind'],
+  notice: ['kind'], script: ['skill', 'script', 'status'],
 }
 
 /**
@@ -63,7 +64,7 @@ export function readUsageLog(text: string): { sessions: LoggedSession[]; skipped
       entry = null
     }
     const e = (typeof entry === 'object' && entry !== null && !Array.isArray(entry) ? entry : {}) as Partial<Entry>
-    if (Number.isInteger(e.log) && !LOG_VERSIONS.includes(e.log as number)) return { refused: `line ${index + 1} of the usage log is of log version ${e.log}, which the mod does not know (it knows versions ${LOG_VERSIONS.join(' and ')})` }
+    if (Number.isInteger(e.log) && !LOG_VERSIONS.includes(e.log as number)) return { refused: `line ${index + 1} of the usage log is of log version ${e.log}, which the mod does not know (it knows versions ${LOG_VERSIONS.slice(0, -1).join(', ')} and ${LOG_VERSIONS.at(-1)})` }
     if (!isComplete(e)) {
       skipped += 1
       continue
@@ -134,7 +135,7 @@ function eventsOf(e: Entry): UsageEvent[] {
     case 'compaction':
       return [{ kind: 'compact', t }]
     default:
-      // `outcome` is the core's own settlement, and a `notice` adds nothing the mod counts; a type a later minor
+      // `outcome` is the core's own settlement, and a `notice` or `script` adds nothing the mod counts; a type a later minor
       // change adds is not counted here.
       return []
   }

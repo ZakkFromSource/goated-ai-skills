@@ -3,8 +3,9 @@
 `report(entries, project=..., adapter=..., skipped=...)` counts what the
 entries of `usage_log.read_log` hold: skill loads by skill and cause, holds
 by gate with what became of them, held files by gate and class, closeout
-items, notices by kind, route lines by form, reference reads, and the
-projects by key with their sessions. A project
+items, notices by kind, route lines by form, reference reads, script runs
+by skill and script with their status and how many came after the skill
+loaded in the same session, and the projects by key with their sessions. A project
 key or an adapter name keeps only that project's or adapter's entries.
 `skipped` is how many lines the reader passed over; an entry whose fields
 cannot be counted, such as a closeout item with no label, adds to it.
@@ -21,9 +22,12 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 
 from .friction import ANSWERED, DECLINED, STOOD_DOWN, UNANSWERED
-from .usage_log import CAUSES
+from .usage_log import CAUSES, SCRIPT_FAILED, SCRIPT_OK, SCRIPT_STARTED
 
 OUTCOMES = (ANSWERED, DECLINED, STOOD_DOWN, UNANSWERED)
+SCRIPT_STATUSES = (SCRIPT_OK, SCRIPT_FAILED, SCRIPT_STARTED)
+# A script run's count of runs made after its skill loaded in the session.
+LOADED = "loaded"
 
 
 def report(entries: list[dict], project: str | None = None, adapter: str | None = None,
@@ -45,10 +49,21 @@ def report(entries: list[dict], project: str | None = None, adapter: str | None 
     whole: Counter = Counter()
     held_files: Counter = Counter()  # (gate, file class)
     notices: Counter = Counter()
+    # (skill, script) -> each status's runs, and the runs after the skill
+    # loaded in the same session (`LOADED`).
+    script_runs: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    loaded: dict[tuple, set[str]] = defaultdict(set)  # session -> skills it loaded
     for e in kept:
-        projects[e.get("project") or "(none)"].add((e.get("adapter"), e.get("session")))
+        session = (e.get("adapter"), e.get("session"))
+        projects[e.get("project") or "(none)"].add(session)
         try:
             _count(e, loads, holds, outcomes, items, routes, refs, whole, held_files, notices)
+            if e["type"] == "load":
+                loaded[session].add(str(e["skill"]))
+            elif e["type"] == "script":
+                skill, script, status = str(e["skill"]), str(e["script"]), str(e["status"])
+                script_runs[(skill, script)][status] += 1
+                script_runs[(skill, script)][LOADED] += skill in loaded[session]
         except (KeyError, TypeError, AttributeError):
             skipped += 1
 
@@ -79,6 +94,11 @@ def report(entries: list[dict], project: str | None = None, adapter: str | None 
     lines += _table("Route lines", ["form", "lines"], _counted(routes))
     lines += _table("Reference reads", ["reference", "reads", "whole by a file read"],
                     [[name, n, whole[name]] for name, n in _counted(refs)])
+    lines += _table("Script runs", ["skill", "script", "runs", *SCRIPT_STATUSES,
+                                    "with the skill loaded"],
+                    [[skill, script, sum(c[s] for s in SCRIPT_STATUSES),
+                      *(c[s] for s in SCRIPT_STATUSES), c[LOADED]]
+                     for (skill, script), c in sorted(script_runs.items())])
     return "\n".join(lines).rstrip() + "\n"
 
 

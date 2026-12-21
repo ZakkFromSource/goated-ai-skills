@@ -7,8 +7,8 @@
   "required": ["log", "t", "adapter", "session", "project", "type"],
   "properties": {
     "log": {
-      "description": "The log's version: a whole number every change of an entry's meaning bumps. Version 2 (round 6, R15) adds `notice` entries and a hold's `file_class`; a version 1 entry means the same in version 2, so readers take both.",
-      "enum": [1, 2]
+      "description": "The log's version: a whole number every change of an entry's meaning bumps. Version 2 (round 6, R15) adds `notice` entries and a hold's `file_class`; version 3 (Ticket 154) adds `script` entries. An earlier version's entry means the same in a later one, so readers take versions 1 to 3.",
+      "enum": [1, 2, 3]
     },
     "t": {"description": "When the core wrote the entry, in seconds since the Unix epoch.", "type": "number"},
     "adapter": {
@@ -25,7 +25,7 @@
     "agent": {"description": "The subagent acting, absent for the main agent.", "type": "string", "minLength": 1},
     "type": {
       "enum": ["prompt", "override", "load", "hold", "outcome", "skip", "route", "ref", "skill_read",
-               "file_read", "change", "turn_end", "compaction", "notice"]
+               "file_read", "change", "turn_end", "compaction", "notice", "script"]
     }
   },
   "allOf": [
@@ -40,6 +40,7 @@
     {"if": {"properties": {"type": {"const": "skill_read"}}}, "then": {"$ref": "#/$defs/skill_read"}},
     {"if": {"properties": {"type": {"const": "file_read"}}}, "then": {"$ref": "#/$defs/file_read"}},
     {"if": {"properties": {"type": {"const": "notice"}}}, "then": {"$ref": "#/$defs/notice"}},
+    {"if": {"properties": {"type": {"const": "script"}}}, "then": {"$ref": "#/$defs/script"}},
     {"if": {"properties": {"type": {"enum": ["change", "turn_end", "compaction"]}}}, "then": {"$ref": "#/$defs/bare"}}
   ],
   "$defs": {
@@ -161,6 +162,17 @@
       "description": "Version 2: a notice the event carried, by its kind alone, never its text: a kind of the event model's notices, such as `reads_owed`, `skip_carried`, `route_continued`, `override_recorded`, `closeout_note`, `session_notice`, or `warning`. A warning that the log itself could not be written is not logged.",
       "required": ["kind"],
       "properties": {"kind": {"type": "string", "pattern": "^[a-z]+(?:_[a-z]+)*$"}},
+      "$ref": "#/$defs/common",
+      "unevaluatedProperties": false
+    },
+    "script": {
+      "description": "Version 3: a finished shell call, not held, ran a script step of an installed skill, a script the installed registry lists in that skill's `scripts`: the command ran the script as its program or through an interpreter, by a path in the skill's folder, given whole or after a folder change in the same command. `script` is its path under the skill's `scripts/` folder, as the registry names it (`check_tickets.py`); never the command, its arguments, its output, or a path on the machine. `status` is the call's, as the event model carries no exit code: `ok`, `failed` (a non-zero exit or an error), or `started` (sent to the background, so it has none yet). A call that runs several logs one entry each, with the same status. An adapter that cannot see shell calls logs none.",
+      "required": ["skill", "script", "status"],
+      "properties": {
+        "skill": {"$ref": "#/$defs/skill"},
+        "script": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$"},
+        "status": {"enum": ["ok", "failed", "started"]}
+      },
       "$ref": "#/$defs/common",
       "unevaluatedProperties": false
     },
