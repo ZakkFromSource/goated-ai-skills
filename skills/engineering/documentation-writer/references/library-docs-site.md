@@ -24,8 +24,9 @@ publishing the site still needs the separate approved scope that the
 `documentation-writer` guardrails require.
 
 Treat the target below as a direction. Each gap you find is a finding, and
-each change moves the site toward the target. The target holds for any
-language and any docs tool; tools named here are examples only.
+each change moves the site toward the target. The target does not depend on
+the programming language or the site generator; tools named here are
+examples only.
 
 ## Sections Mapped Onto Diátaxis
 
@@ -34,74 +35,82 @@ onto the four Diátaxis modes:
 
 | Site section | Diátaxis mode | Owns |
 | --- | --- | --- |
-| Quick start, one per mode of use | Tutorial | The shortest path from install to working code |
-| Learn | Explanation | What each concept is, why it exists, and the order to learn it |
-| Guides | How-to | The steps and choices of one task |
-| Reference | Reference | What each public export does |
+| Quick start, one per mode of use | Tutorial | The fastest route from installing the library to code that runs |
+| Learn | Explanation | Each concept: its meaning, its reason to exist, and where it sits in the learning order |
+| Guides | How-to | One task, with its steps and the decisions along the way |
+| Reference | Reference | The behavior of each public export |
 
-A mode of use is a distinct way to use the library, such as a command-line
-tool and a library API, or one framework among several. Each mode gets its
-own quick start, placed first in the navigation.
+A mode of use is one separate way of working with the library. Examples are
+a command-line tool next to a programmatic API, or support for several
+frameworks. Every mode gets a quick start of its own, listed first in the
+navigation.
 
-Learn follows a problem-first arc in each section:
+Each Learn section opens with a problem and follows this arc:
 
-1. The problem, in the reader's words, ideally as code that hurts without
-   the concept.
-2. The concept, introduced as the answer, with links to the concepts it
-   builds on.
-3. The concept working, as a short example.
-4. What it unlocks: a line that points to the sections that build on it.
+1. The problem, told as the reader would tell it, ideally with code that is
+   painful without the concept.
+2. The concept, presented as the answer, linked to the earlier concepts it
+   depends on.
+3. A short example that shows the concept solving the problem.
+4. A closing line that names the later sections this concept makes possible.
 
 The short example in step 3 stays inside an explanation page. It shows the
 concept; it does not turn the page into a tutorial.
 
-A Guide is titled the way a developer searches for the task. Take Guide
-topics from real questions, such as issues, discussions, and search terms. A
-topic found by walking the API belongs in Reference instead.
+Name each Guide with the words a developer would type into a search box.
+Find Guide topics in questions people actually ask, such as issues,
+discussion threads, and search queries. A topic that comes from listing the
+API is Reference material, not a Guide.
 
-The quick starts, Learn, and Reference must be complete: every mode has a
-quick start, every concept has a home in Learn, and every public export has
-an entry in Reference. Guides are optional extras.
+Three parts must be complete, and Guides are optional extras:
+
+- a quick start exists for each mode of use;
+- each concept is taught under its own Learn heading;
+- each public export is described by its own Reference entry.
 
 ## One Home Per Fact
 
-Each fact lives in exactly one place, its home. Every other page that needs
-the fact links to the home, with at most a one-line gloss. A behavior change
-is then a one-place edit, and the site cannot contradict itself.
+Each fact is written down in a single place, called its home. A page that
+needs the fact elsewhere links to that home and adds no more than one line
+of summary. When behavior changes, the edit happens once, and no two pages
+can disagree.
 
-- A concept's home is a heading in Learn, with a stable anchor.
-- An export's home is its entry in Reference.
-- A quick start or a Guide teaches no concept. It links each concept to Learn
-  and each export mention to Reference.
+- A concept lives under a Learn heading whose anchor does not change.
+- An export lives in its Reference entry.
+- Quick starts and Guides do not teach concepts. They link each concept to
+  Learn and each export mention to Reference.
 
 ## Learning-Graph Order
 
-Before you write or reorder Learn, sketch the learning graph in working
-notes. Each concept is a node. Draw an edge from A to B when B makes sense
-only after A. Keep the graph in notes; do not commit it.
+Before you write or reorder Learn, map out the learning graph in scratch
+notes, with one node per concept. A concept points to another concept when the
+second one is hard to follow without the first. The graph is a planning aid;
+do not commit it.
 
-- Use no concept before its home in Learn.
-- A forward mention uses a concept before its home. Reorder the sections to
-  remove it. If a forward mention survives every ordering, keep it to the
-  concept's name and a link, and record it as a cost to remove later.
-- Go broad first: early sections show several concepts at a shallow depth.
-  Later sections return to a concept for detail.
-- Teach a concept in depth early when it unlocks most of the others.
-- Put depth that a first-time reader can skip in a collapsible block, closed
-  by default, where the docs tool supports one.
+- Teach every concept in Learn before any page uses it.
+- A forward mention is a use of a concept before Learn teaches it. Reorder
+  the sections to remove it. When no order removes it, reduce the mention to
+  the concept's name plus a link, and note it as debt to pay down.
+- Start wide: the first sections introduce several concepts lightly. The
+  next sections come back to each concept and go deeper.
+- When one concept makes most of the others possible, cover it thoroughly
+  near the start.
+- Move material a new reader can safely skip into a collapsed block that
+  opens on request, if the site generator offers one.
 
 ## Reference Entries
 
-Write Reference by hand, as native pages. Do not generate it from doc
-comments. Give each public export one entry, a heading whose anchor is the
-export's name. An entry holds:
+Write Reference pages by hand as ordinary site pages. Do not generate them
+from doc comments. Every public export gets a single entry, whose heading
+anchor matches the export's name. Each entry contains:
 
-1. the signature, as a checked code block;
-2. what the export does: parameters, return value, and errors;
-3. at least one link to the Learn concept behind the export.
+1. the signature, in a code block that the examples check covers;
+2. the export's behavior: its parameters, what it returns, and the errors
+   it can raise;
+3. a link to at least one Learn concept that explains the export.
 
 Configuration files, command-line flags, and environment variables also get
-entries, each checked against the place where its options are defined.
+entries. Check each of those against the code that defines its options.
 
 ## Five Candidate Checks
 
@@ -110,24 +119,26 @@ project decides which to adopt, which tool runs each, and where each runs.
 
 | Check | What it guarantees |
 | --- | --- |
-| Examples | Every code block is type-checked or compiled against the current source, so a rename fails the docs build, not the reader. |
-| Export coverage | Both directions hold: every public export has an entry, and every entry names a public export, so no export goes undocumented and no stale entry survives a rename or removal. |
-| Export cross-links | Every export mention in Learn, quick starts, and Guides links to its entry, and every entry links to Learn. |
-| Links and anchors | Every internal link resolves to a page that exists, and every anchor to a heading that exists. |
-| Redirects | Every page or anchor that leaves a committed list of published URLs has a redirect or an alias, so old links keep working. |
+| Examples | The current source type-checks or compiles every code sample, so a renamed symbol breaks the docs build before it misleads a reader. |
+| Export coverage | It runs in both directions: no public export lacks an entry, and no entry describes something that is not a public export. A rename or removal cannot leave a stale entry. |
+| Export cross-links | In Learn, quick starts, and Guides, each mention of an export links to that export's entry. Each entry links back to Learn. |
+| Links and anchors | No internal link points to a missing page, and no anchor points to a missing heading. |
+| Redirects | Each page or anchor dropped from the committed list of published URLs gets a redirect or an alias, so existing links stay valid. |
 
 Notes on the checks:
 
-- A code block meets the examples check when the docs tool extracts and
-  checks it, or when it is a region of a repo file that is already checked
-  or tested. Blocks marked explicitly as shell commands, output, or
-  pseudo-code are skipped. Folded setup lines are still checked.
-- Export coverage reads the package's real exports with the language's own
-  tooling, such as the compiler or a module graph, never its comments.
-- For the redirects check, the build regenerates the URL list, so a rename
-  shows up as a diff in review. A moved page gets a redirect. A moved anchor
-  gets an alias on its new heading, because a server cannot redirect a URL
-  fragment. A page with no new home redirects to its nearest parent page.
+- A code sample passes the examples check in one of two ways: the site
+  generator pulls it out and checks it, or the sample is a region of a repo
+  file that tests or checks already cover. Samples labeled explicitly as
+  shell commands, output, or pseudo-code are exempt. Lines folded out of
+  view are still checked.
+- Export coverage finds the real exports with the language's own tools, such
+  as the compiler or a module graph. It never reads comments to find them.
+- For the redirects check, the build rewrites the URL list each time, so a
+  renamed page or heading appears as a diff that a reviewer sees. A moved
+  page gets a redirect. A moved anchor gets an alias on the heading where it
+  now lives, since a server never sees the fragment part of a URL. A page
+  that no longer has a home redirects to its closest parent page.
 
 **Where each check runs.** When `quality-gates` is installed, use it to set
 each adopted check's bar, its placement (after an edit, at task end, or in
@@ -142,16 +153,16 @@ needs the user's yes.
 
 ## What Only A Review Can Judge
 
-No check judges reading order, the problem each Learn section opens with, or
-the prose. Review each changed page for:
+No check can judge the reading order, the problem that opens each Learn
+section, or the quality of the prose. Review each changed page for:
 
-- a fact restated where it should link to its home;
-- a forward mention that a different order would remove;
-- a Learn section that skips its problem;
-- a term used outside its glossary sense, or a synonym where the project has
-  a term;
-- selling outside Learn's first section, which names the problems the
-  library solves.
+- a fact written out again instead of linked to its home;
+- a forward mention that reordering the sections would remove;
+- a Learn section that never states its problem;
+- a term that drifts from its glossary meaning, or a synonym used in place
+  of the project's term;
+- persuasion anywhere except the first Learn section, whose job is to say
+  which problems the library solves.
 
 ## Source
 
