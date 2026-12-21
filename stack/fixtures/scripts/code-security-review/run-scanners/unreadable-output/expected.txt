@@ -1,0 +1,11 @@
+Security scans of project, read-only: nothing was installed or written. Findings are leads to verify, not verdicts.
+
+Tools:
+- secrets/gitleaks: failed (its output is not the report this script reads)
+- secrets/detect-secrets: missing (not found; nothing was installed)
+- dependencies/osv-scanner: failed (expected a JSON object with results)
+- dependencies/npm-audit: not applicable (no package-lock.json)
+
+Gaps:
+- no secret scanner ran: review secrets by reading the change
+- no dependency auditor ran: review dependencies by reading the change

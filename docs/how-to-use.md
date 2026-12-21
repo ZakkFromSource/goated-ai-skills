@@ -422,7 +422,7 @@ contract.
 - **Use when**: A trust boundary changes or work touches auth, permissions, secrets, private data, persistence policy, unsafe execution, dependency security, or another sensitive surface.
 - **Typical input**: Diff or source area, trust boundary, sensitive assets, entry points, sinks, and security-relevant docs.
 - **Typical output**: Security findings or a scoped no-finding result, trust path, residual risk, and route deltas.
-- **Pipeline role**: Security gate for relevant delivery work.
+- **Pipeline role**: Security gate for relevant delivery work. Its read-only script runs whichever secret scanner and dependency auditor the project already has and reports their findings in one format, naming any that is missing; it installs nothing, and the review still judges each finding.
 
 #### `change-impact-review`
 

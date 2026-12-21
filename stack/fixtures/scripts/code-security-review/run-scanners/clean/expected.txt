@@ -1,0 +1,7 @@
+Security scans of project, read-only: nothing was installed or written. Findings are leads to verify, not verdicts.
+
+Tools:
+- secrets/gitleaks: missing (not found; nothing was installed)
+- secrets/detect-secrets: ran, 0 findings
+- dependencies/osv-scanner: missing (not found; nothing was installed)
+- dependencies/npm-audit: ran, 0 findings
