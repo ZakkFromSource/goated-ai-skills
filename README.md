@@ -116,6 +116,7 @@ only the canonical folders.
 - [`source-grounded-research`](skills/engineering/source-grounded-research/SKILL.md): investigate current external questions against a question-specific source hierarchy and return cited, freshness-aware findings without requiring durable capture.
 - [`standards-and-spec-review`](skills/engineering/standards-and-spec-review/SKILL.md): review changes against project standards and the originating spec as separate axes.
 - [`code-security-review`](skills/engineering/code-security-review/SKILL.md): inspect risky diffs and trust boundaries for high-evidence security issues.
+- [`change-impact-review`](skills/engineering/change-impact-review/SKILL.md): find what a change can break outside its diff, prove the one fact it is safe because of or mark it unproven, and name expand/contract when stored data or a wire format must migrate.
 - [`documentation-writer`](skills/engineering/documentation-writer/SKILL.md): create source-grounded durable manuals, guides, runbooks, product docs, and AI-facing guide docs.
 - [`documentation-cleanup`](skills/engineering/documentation-cleanup/SKILL.md): audit and tidy docs trees, root routing docs, progress/status docs, and agent-facing docs through a role-aware, gated cleanup workflow.
 - [`doc-sync`](skills/engineering/doc-sync/SKILL.md): keep docs aligned with changed behavior, interfaces, architecture, tests, and workflows.

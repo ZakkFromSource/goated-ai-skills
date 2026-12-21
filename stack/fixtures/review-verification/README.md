@@ -21,6 +21,10 @@ They validate portable outcomes rather than agent-specific commands:
   (a threshold lowered, a test made easier, a checker silenced, work left
   unfinished, an exception nobody agreed to) is a finding, while tightening
   and a loosening the ticket agreed to are not (Ticket 145);
+- an impact review reports the one fact a change is safe because of as
+  unproven until a run backs it, names expand/contract only when stored data
+  or a wire format has readers that do not ship together, and accepts a run
+  that proves the fact (Ticket 134);
 - review feedback keeps distinct technical classifications without requiring
   repeated response boilerplate;
 - specialist results reuse envelope evidence and return findings or route

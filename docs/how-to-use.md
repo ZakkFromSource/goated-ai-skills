@@ -416,6 +416,14 @@ contract.
 - **Typical output**: Security findings or a scoped no-finding result, trust path, residual risk, and route deltas.
 - **Pipeline role**: Security gate for relevant delivery work.
 
+#### `change-impact-review`
+
+- **Purpose**: Finds what a change can break outside its diff, where a symbol search stops: wire formats, stored data, feature flags, other readers of the same bytes, pinned library internals, and timing.
+- **Use when**: Someone asks what a change could break or for its blast radius, or a small diff that touches stored data, a wire format, a flag, or a pinned library is about to land.
+- **Typical input**: The diff or pull request, what it now does differently, and whether code can be run here.
+- **Typical output**: The one fact the change is safe because of, with its rung on the evidence ladder and a proven or unproven verdict; confirmed risks with place, likelihood and cost; what was checked and cleared; expand/contract when stored data or a wire format must migrate; and the cheapest check before merging.
+- **Pipeline role**: Optional review before a change lands. It feeds its safety fact to `verification-before-completion` and hands security risks to `code-security-review`; it does not check standards or spec fit.
+
 #### `documentation-writer`
 
 - **Purpose**: Creates or substantially revises durable documentation from source evidence and audience needs.

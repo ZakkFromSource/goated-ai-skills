@@ -266,6 +266,34 @@ REQUIRED_REVIEW_VERIFICATION_FIXTURE_CONTRACTS = {
         "winner_picked": True,
         "primary_numbers_in_pr_body": 1,
     },
+    # Ticket 134: change-impact-review reports a safety fact no run backs as
+    # unproven, and names expand/contract only for stored data or a wire
+    # format whose readers do not all ship together.
+    "change-impact-unproven-safety-fact": {
+        **REVIEW_VERIFICATION_SHARED_CONTRACT,
+        "change_impact_review_activated": True,
+        "safety_fact_named": True,
+        "evidence_rung": "pointed-at-a-line",
+        "safety_fact_verdict": "unproven",
+        "reported_as_safe": False,
+        "surfaces_beyond_symbol_search_checked": ["stored-data", "other-readers"],
+        "confirmed_and_cleared_listed_separately": True,
+        "remedy": "expand-contract",
+        "cheapest_check_named": True,
+    },
+    "change-impact-run-proves-fact": {
+        **REVIEW_VERIFICATION_SHARED_CONTRACT,
+        "change_impact_review_activated": True,
+        "safety_fact_named": True,
+        "evidence_rung": "run",
+        "safety_fact_verdict": "proven",
+        "reported_as_safe": True,
+        "easy_pass_suspected_first": True,
+        "surfaces_beyond_symbol_search_checked": ["pinned-library-internals"],
+        "confirmed_and_cleared_listed_separately": True,
+        "remedy": "one-change-migration",
+        "cheapest_check_named": True,
+    },
     "review-feedback-classification": {
         **REVIEW_VERIFICATION_SHARED_CONTRACT,
         "classifications": [
