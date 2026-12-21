@@ -96,10 +96,15 @@ def planted_tools_run(script: Path, exercise: Exercise, planted_in: str, path: l
         for tool in exercise.tools:
             plant(base / planted_in, tool, markers / tool)
         entries = [entry if entry in ("", ".") else str(base / entry) for entry in path]
+        # Agent shells may set this variable, which stops Windows searching
+        # the current folder and so would hide a script that relies on it.
+        env = {name: value for name, value in os.environ.items()
+               if name.lower() != "nodefaultcurrentdirectoryinexepath"}
+        env["PATH"] = os.pathsep.join(entries)
 
         run = subprocess.run(
             [sys.executable, str(script), *exercise.args],
-            cwd=project, env=dict(os.environ, PATH=os.pathsep.join(entries)),
+            cwd=project, env=env,
             capture_output=True, timeout=TIMEOUT_SECONDS, check=False,
         )
 

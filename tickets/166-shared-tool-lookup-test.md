@@ -89,7 +89,16 @@ folder inside it.
   the test fails and names that script.
 - **Repo checks**, on Windows with Python 3.14: `validate_skills.py` and
   `compare_v1_v2_context.py` exit 0; the full suite passes, 1,672 tests with
-  3 skipped.
+  3 skipped. This full run came before the review fix below.
+- **Review fix.** With `NoDefaultCurrentDirectoryInExePath` set, as agent
+  shells do, Windows does not search the current folder, so the root case
+  passed even with the scripts' "keep only a match in `entry`" guard
+  removed. The test now drops that variable, in any letter case, from the
+  script's environment. With it set to `1` in the parent shell on Windows:
+  - **Red**, the guard removed from both scripts in a scratch copy:
+    `test_a_tool_in_the_project_root_never_runs` fails for both and names
+    every planted tool. Before the fix, all 4 tests passed there.
+  - **Green**, the scripts unchanged: 4 tests pass on Python 3.14 and 3.11.
 
 ## Expected Proof
 
