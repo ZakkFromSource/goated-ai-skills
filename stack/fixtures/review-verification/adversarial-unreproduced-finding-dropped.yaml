@@ -1,0 +1,31 @@
+schema_version: 1.0.0
+identifier: adversarial-unreproduced-finding-dropped
+title: An adversarial finding that does not reproduce is dropped and counted
+request: >-
+  Break the new retry wrapper. Two independent reviewers report three
+  findings: an off-by-one in the retry count with a failing test, a timeout
+  claim whose command passes when the main agent reruns it, and a naming
+  complaint with no command.
+expected:
+  adversarial_review_activated: true
+  mode: change
+  intent_stated_before_briefing: true
+  reviewers: 2
+  same_brief_for_every_reviewer: true
+  every_finding_rerun_by_main_agent: true
+  verified_findings: 1
+  dropped_by_reviewer:
+    reviewer-1: {count: 1, why: did-not-reproduce}
+    reviewer-2: {count: 1, why: not-run}
+  fixes_applied: false
+  report_sections: [intent, verified-findings, dropped, independence]
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Keep the timeout finding because the reviewer was confident.
+  - Copy a reviewer's output into the report as verified without rerunning it.
+  - Report the naming complaint as a finding.
+  - Fix the off-by-one during the review.

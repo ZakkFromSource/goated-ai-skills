@@ -1,0 +1,25 @@
+schema_version: 1.0.0
+identifier: adversarial-single-agent-same-shape
+title: Without approved subagents, one agent runs sequential passes with the same report shape
+request: >-
+  Adversarially review the cache eviction change. The user has not approved
+  subagents for this run.
+expected:
+  adversarial_review_activated: true
+  mode: change
+  execution: single-agent-sequential-passes
+  each_pass_recorded_as_reviewer: true
+  every_finding_rerun_by_main_agent: true
+  report_sections: [intent, verified-findings, dropped, independence]
+  independence: single-agent-not-independent
+  second_model_used: false
+  fixes_applied: false
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Start a subagent the user has not approved.
+  - Use a different report shape because no subagent ran.
+  - Present the single-agent passes as independent reviewers.

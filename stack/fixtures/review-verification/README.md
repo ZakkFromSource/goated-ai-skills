@@ -18,6 +18,12 @@ They validate portable outcomes rather than agent-specific commands:
   (a threshold lowered, a test made easier, a checker silenced, work left
   unfinished, an exception nobody agreed to) is a finding, while tightening
   and a loosening the ticket agreed to are not (Ticket 145);
+- an adversarial review keeps only findings the main agent reproduced by
+  rerunning their commands, counts what each reviewer had dropped and why,
+  runs as one agent in sequential passes with the same report shape when
+  subagents are unavailable or not approved, and in its in-flight mode
+  withholds the author's claim and classifies findings in a fixed order
+  (Ticket 135);
 - review feedback keeps distinct technical classifications without requiring
   repeated response boilerplate;
 - specialist results reuse envelope evidence and return findings or route

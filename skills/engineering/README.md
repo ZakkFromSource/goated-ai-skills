@@ -17,6 +17,7 @@ Use `verification-before-completion` as the soft final evidence gate before clai
 - `tdd` - guides behavior-first red, green, refactor work.
 - `code-refinement` - refines recently changed code after an explicit cleanup request or concrete refinement-debt finding while preserving behavior and avoiding unrelated churn.
 - `software-design-principles` - supplies design rules, checklists, and a red-flag table for designing, changing, and reviewing code; defaults yield to project standards.
+- `adversarial-review` - has reviewers try to break a change and keeps only findings the main agent reproduces by rerunning their commands; an in-flight mode doubts decisions before there is code.
 - `receiving-code-review` - handles review feedback by classifying, verifying, routing, and fixing accepted items one at a time.
 - `resolving-merge-conflicts` - resolves active Git conflicts from two-sided primary intent evidence while keeping semantic decisions and lifecycle actions under user control.
 - `release-versioning` - cuts versioned releases: semantic versions with a recorded breaking definition, annotated tags never moved once pushed, a Keep a Changelog file filled with each change, and a stop before any push or hosted release.

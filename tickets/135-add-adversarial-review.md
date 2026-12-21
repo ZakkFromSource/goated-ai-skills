@@ -52,13 +52,13 @@ script steps, which then follow that spec's R1 to R3.
 
 ## Acceptance Criteria
 
-- [ ] `adversarial-review` is implemented, registered, documented and
+- [x] `adversarial-review` is implemented, registered, documented and
       listed under `engineering`.
-- [ ] Fixtures show an unreproduced finding dropped, and a single-agent run
+- [x] Fixtures show an unreproduced finding dropped, and a single-agent run
       producing the same report shape.
-- [ ] The R7 decision is recorded; if `review-intake` learns the new
+- [x] The R7 decision is recorded; if `review-intake` learns the new
       template, the contract and its scenarios cover it.
-- [ ] Skill evaluation runs, or its plan and residual risk are recorded, and
+- [x] Skill evaluation runs, or its plan and residual risk are recorded, and
       the repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
@@ -76,3 +76,84 @@ script steps, which then follow that spec's R1 to R3.
 
 - Configuring per-role models (tiered-autonomy track 2).
 - Syncing installed copies: the lead does that after merging.
+
+## Implementation Record
+
+### R7 Enforcement Decision
+
+`review-intake` learns the new reviewer template. `adversarial-review` ships
+`references/reviewer-brief.md`, and the shared core recognizes a brief that
+follows it (headings `Adversarial Mode`, `Contract`, `Artifact`,
+`Break This`, and `Required Report Format` with its `Status` line):
+
+- **`spawn` gate:** the brief joins the spawn templates, so a spawn briefed
+  from it passes once `adversarial-review` counts as loaded and the brief was
+  read whole. Without this, every adversarial reviewer would be held unless
+  `handoff` or `subagent-driven-development` was loaded, and its brief would
+  have to follow another skill's template.
+- **`review-intake` gate:** once an adversarial reviewer started now reports
+  in the turn, a code edit waits for `receiving-code-review`, as after the
+  reviewer prompt. This is the spec's R7 candidate: the findings route to
+  the skill that classifies them before anything is fixed.
+- **Review closeout item:** unchanged. An adversarial reviewer does not meet
+  it, because it reviews correctness only, not spec fit or standards.
+- How the reviewer prompt's briefs hold and clear is unchanged; the change
+  only adds a template (`contracts.INTAKE_TEMPLATES`).
+
+Contract: the `spawn` and `review-intake` rows, the Spawn brief content
+check, and Reviewer Agents in `stack/enforcement-contract.md`. Scenarios in
+`stack/fixtures/enforcement/writes.yaml`: the hold and its clear by proof,
+by skip line, and by a person's skip after an adversarial reviewer; a near
+miss (a single-agent review in sequential passes starts no reviewer); and a
+`spawn` hold for an adversarial brief that drops a heading.
+
+### Hook Decision (AGENTS.md)
+
+- Gate: the template recognition above; no new gate.
+- Registry reference signals: `reviewer-brief.md` is `existing-rule` on the
+  `spawn` gate; `in-flight-mode.md` is advisory, since whether code exists
+  to run yet is a judgment no tool call shows.
+- Notice, closeout item, usage-log entry: none. The skill adds no closeout
+  claim of its own, and the usage log already records every skill load.
+- Router: no row. The skill is reached by name or by its description, and
+  the router stays at its current word count.
+- The core's built-in skill list (`overrides.py`) and the regenerated
+  skill-usage registry fixture include the skill.
+
+### receiving-code-review
+
+Step 4 tests a reviewer's finding in the in-flight order first, first match
+wins, and maps each class onto the existing four statuses: contract misread
+is `unclear`, valid and actionable is `accepted`, a valid trade-off is a
+`user decision` or a documented rejection, and noise is a rejection naming
+the missing context. That `SKILL.md` was already over the 1,500-word
+threshold (1,660 words) before this ticket; this change adds about 80.
+Splitting it is left to its own ticket.
+
+### Skill Evaluation
+
+Live evaluation was not run: this session had no approval to start
+candidate agents. Plan, following `framework-agnostic-skill-creator`:
+
+1. RED baseline without the skill, from an organic prompt such as "try to
+   break the retry change on this branch": record whether the agent reports
+   unrun findings, keeps a reviewer's claim without rerunning it, or fixes
+   code during the review.
+2. GREEN with the skill on the same prompt and repo: grade from what was run
+   and reported, not self-report: every kept finding has a rerun command, the
+   Dropped table counts per reviewer, and no fix landed.
+3. Fallback run with subagents not approved: the same report shape, with the
+   independence line.
+4. In-flight run on a plan with no code: the claim withheld from the
+   reviewer, the four classes in order, and a stop by the third cycle.
+
+Residual risk: the skill's behavior is checked by fixtures and desk review
+only; an agent may still keep a plausible finding without rerunning it, or
+pass the author's claim to the reviewer.
+
+### Notes
+
+- No `CHANGELOG.md` line, by the maintainer's standing decision until
+  `v2.0.0`.
+- `docs/how-to-use.md` was left out of this ticket's scope; earlier skills
+  have an entry there, so one may be added at merge.

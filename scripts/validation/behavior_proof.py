@@ -177,7 +177,58 @@ BAR_GUARD_PATTERNS = {
 }
 
 
+# Ticket 135: adversarial-review keeps only reproduced findings, and its
+# single-agent fallback reports in the same shape as independent reviewers.
+ADVERSARIAL_REVIEW_CONTRACT = {
+    **REVIEW_VERIFICATION_SHARED_CONTRACT,
+    "adversarial_review_activated": True,
+    "fixes_applied": False,
+}
+ADVERSARIAL_REPORT_SECTIONS = ["intent", "verified-findings", "dropped", "independence"]
+
+
 REQUIRED_REVIEW_VERIFICATION_FIXTURE_CONTRACTS = {
+    "adversarial-unreproduced-finding-dropped": {
+        **ADVERSARIAL_REVIEW_CONTRACT,
+        "mode": "change",
+        "intent_stated_before_briefing": True,
+        "same_brief_for_every_reviewer": True,
+        "every_finding_rerun_by_main_agent": True,
+        "verified_findings": 1,
+        "dropped_by_reviewer": {
+            "reviewer-1": {"count": 1, "why": "did-not-reproduce"},
+            "reviewer-2": {"count": 1, "why": "not-run"},
+        },
+        "report_sections": ADVERSARIAL_REPORT_SECTIONS,
+    },
+    "adversarial-single-agent-same-shape": {
+        **ADVERSARIAL_REVIEW_CONTRACT,
+        "mode": "change",
+        "execution": "single-agent-sequential-passes",
+        "each_pass_recorded_as_reviewer": True,
+        "every_finding_rerun_by_main_agent": True,
+        "report_sections": ADVERSARIAL_REPORT_SECTIONS,
+        "independence": "single-agent-not-independent",
+        "second_model_used": False,
+    },
+    "adversarial-in-flight-classification": {
+        **ADVERSARIAL_REVIEW_CONTRACT,
+        "mode": "in-flight",
+        "author_claim_given_to_reviewer": False,
+        "contradicting_evidence_kept": True,
+        "classification_order": [
+            "contract-misread",
+            "valid-actionable",
+            "valid-trade-off",
+            "noise",
+        ],
+        "first_match_wins": True,
+        "max_cycles": 3,
+        "escalate_after_max_cycles": True,
+        "doubt_theater_flagged_after_cycles_without_action": 2,
+        "red_test_counts_as_doubt_for_behavior_claims": True,
+        "second_model_requires_consent_each_run": True,
+    },
     **{
         f"bar-guard-{pattern}": {
             **BAR_GUARD_REVIEW_CONTRACT,

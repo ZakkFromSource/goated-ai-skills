@@ -80,6 +80,13 @@ Fallback: If companion skills, review tools, git history, tests, docs, or subage
    - If you cannot verify an important claim with available evidence, say what is missing and route to clarification, investigation, or a narrower safe fix.
 
 4. Classify every item:
+   - For a reviewer's finding, test it in this order first; the first that
+     fits wins. A contract misread, flagged only because the brief or
+     requirement was unclear, is `unclear` until the contract is fixed.
+     Valid and actionable is `accepted`. A valid trade-off, real but costlier
+     to fix than to accept, is a `user decision` when the user owns that
+     risk, otherwise rejected with the trade-off written down. Noise, correct
+     under context the reviewer lacked, is rejected with that context.
    - `accepted`: evidence supports the feedback, and the requested change is in scope or explicitly approved.
    - `rejected with technical rationale`: evidence shows the suggestion is wrong, harmful, obsolete, out of scope, duplicative, incompatible, or conflicts with accepted project intent.
    - `unclear`: the technical requirement, evidence, or affected scope is not understood well enough to judge.

@@ -1356,7 +1356,8 @@ def _review_intake_hold(path: str, proof: _Proof, closeout: Closeout | None) -> 
     if not closeout or not is_code(path) or proof.loaded_or_skipped(INTAKE_SKILL):
         return None
     templates = closeout.spawn_templates or {}
-    if not any(_reviewer_returned(call, proof, templates) for call in proof.turn.calls):
+    if not any(_reviewer_returned(call, proof, templates, contracts.INTAKE_TEMPLATES)
+               for call in proof.turn.calls):
         return None
     return Hold(
         "review-intake", JUSTIFIED_SKIP,
@@ -1378,9 +1379,12 @@ def _load_or_skip(skill: str, unmet: str) -> str:
                       + short_advice("skip line", f"skip {skill}"))
 
 
-def _reviewer_returned(call, proof: _Proof, spawn_templates: dict[str, list[str]]) -> bool:
+def _reviewer_returned(call, proof: _Proof, spawn_templates: dict[str, list[str]],
+                       reviewers: tuple[contracts.BriefTemplate, ...] = (
+                           contracts.REVIEWER_TEMPLATE,)) -> bool:
     """True for a finished spawn of a subagent that started work now, whose
-    brief followed the reviewer prompt (`spawn_templates`, by call id) and
+    brief followed one of the `reviewers` templates, by default the reviewer
+    prompt alone (`spawn_templates`, by call id), and
     whose report has arrived: at once, or for one started in the background,
     once its completion arrived in the turn. A held or failed spawn reported
     nothing, and one that only proposes the work (`starts_now` false) ran
@@ -1389,7 +1393,7 @@ def _reviewer_returned(call, proof: _Proof, spawn_templates: dict[str, list[str]
 
     return (
         call.ok and call.kind == events.SPAWN and call.starts_now and not call.separate
-        and contracts.REVIEWER_TEMPLATE.reference in spawn_templates.get(call.id, ())
+        and any(t.reference in spawn_templates.get(call.id, ()) for t in reviewers)
         and (not call.launched_async or call.agent_id in proof.turn.finished_agents)
     )
 

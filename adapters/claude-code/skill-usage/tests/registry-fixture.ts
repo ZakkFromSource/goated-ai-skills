@@ -482,6 +482,24 @@ const REGISTRY_LINES: readonly string[] = [
   "      - file: ui-prototype.md",
   "        advisory: The kind of prototype is a choice no tool call shows; prototype paths vary.",
   "",
+  "  - name: adversarial-review",
+  "    path: skills/engineering/adversarial-review/SKILL.md",
+  "    category: engineering",
+  "    kind: judgment",
+  "    aliases: []",
+  "    workflow_role: correctness-review",
+  "    domains: [software]",
+  "    profile_eligibility: [standard, full]",
+  "    accepts_signals: [scope-changed, evidence-stale]",
+  "    emits_signals: [security-impact]",
+  "    references:",
+  "      - file: reviewer-brief.md",
+  "        signal:",
+  "          kind: existing-rule",
+  "          gate: spawn",
+  "      - file: in-flight-mode.md",
+  "        advisory: Whether code exists to run yet is a judgment about the review target that no tool call shows.",
+  "",
   "  - name: receiving-code-review",
   "    path: skills/engineering/receiving-code-review/SKILL.md",
   "    category: engineering",
@@ -888,6 +906,10 @@ export const REGISTRY_FIXTURE = {
     "prototype": {
       "logic-prototype.md": "advisory",
       "ui-prototype.md": "advisory"
+    },
+    "adversarial-review": {
+      "reviewer-brief.md": "enforced",
+      "in-flight-mode.md": "advisory"
     },
     "receiving-code-review": {
       "babysit.md": "advisory"
