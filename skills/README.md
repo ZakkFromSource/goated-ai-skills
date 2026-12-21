@@ -29,7 +29,7 @@ metadata:
 ---
 ```
 
-`description` is for skill discovery only. It should say when to load the skill by naming user requests, task conditions, symptoms, or project context. Put workflow steps, proof gates, outputs, review loops, and implementation detail in the body, not in `description`.
+`description` is for skill discovery only. It should say when to load the skill by naming user requests, task conditions, symptoms, or project context. Put workflow steps, proof gates, outputs, review loops, and implementation detail in the body, not in `description`. Before changing one, read [Skill Descriptions](../docs/agents/skill-descriptions.md), which lists the edits already rejected. Give a new skill sample prompts, as `stack/fixtures/routing/trigger-prompts/README.md` describes.
 
 Valid `metadata.goated-category` values for the public catalog are:
 

@@ -68,6 +68,8 @@ class ValidationReport:
     skills_over_budget: tuple[str, ...]
     skills_near_limit: tuple[str, ...]
     fixture_counts: Mapping[str, int]
+    trigger_setup_faults: tuple[Finding, ...] = ()
+    trigger_warnings: tuple[Finding, ...] = ()
 
     @property
     def exit_code(self) -> int:
@@ -105,6 +107,8 @@ def build_validation_report(
     skill_count: int,
     registry_summary: tuple[int, int, list[str]],
     skills_near_limit: Sequence[str],
+    trigger_setup_faults: Sequence[Finding] = (),
+    trigger_warnings: Sequence[Finding] = (),
 ) -> ValidationReport:
     """Build the immutable report data used by command presentation."""
 
@@ -119,6 +123,8 @@ def build_validation_report(
         skills_over_budget=tuple(skills_over_budget),
         skills_near_limit=tuple(skills_near_limit),
         fixture_counts=collect_fixture_counts(repo),
+        trigger_setup_faults=tuple(trigger_setup_faults),
+        trigger_warnings=tuple(trigger_warnings),
     )
 
 
@@ -137,8 +143,14 @@ def print_findings(
         print(f"- ... {remaining} more")
 
 
-def render_validation_report(report: ValidationReport) -> int:
-    """Render the established CLI output and return its exit code."""
+def render_validation_report(
+    report: ValidationReport, *, list_trigger_warnings: bool = False
+) -> int:
+    """Render the established CLI output and return its exit code.
+
+    Trigger-collision warnings are only counted unless the caller asks for
+    the list, because most are coincidences and would bury the other groups.
+    """
 
     if report.errors:
         print(
@@ -192,5 +204,24 @@ def render_validation_report(report: ValidationReport) -> int:
         print_findings("Report-only docs/example schema drift", report.drift)
     else:
         print("\nReport-only docs/example schema drift: 0")
+
+    # Neither list is ever cut short: each line is the only place its skill or
+    # prompt is named.
+    print_findings(
+        "Trigger-prompt setup faults",
+        report.trigger_setup_faults,
+        limit=len(report.trigger_setup_faults),
+    )
+    if report.trigger_warnings and not list_trigger_warnings:
+        print(
+            f"\nTrigger-collision warnings: {len(report.trigger_warnings)} "
+            "(list them with --trigger-warnings)"
+        )
+    else:
+        print_findings(
+            "Trigger-collision warnings",
+            report.trigger_warnings,
+            limit=len(report.trigger_warnings),
+        )
 
     return report.exit_code

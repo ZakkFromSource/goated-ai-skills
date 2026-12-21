@@ -4,13 +4,18 @@ This script is intentionally plain Python. It is meant to be easy for a future
 maintainer to inspect and change without learning a test framework, linter, or
 custom validation library first.
 
-The validator has three result types:
+The validator has five result types:
 
 - blocking errors: fail the command and should be fixed before committing;
 - human-review notes: do not fail, but ask a reviewer to look at a standard
   optional field such as `compatibility`;
 - report-only drift: do not fail, but point to docs/examples that may still
-  mention old schema fields.
+  mention old schema fields;
+- trigger-prompt setup faults: do not fail, but name a skill without sample
+  prompts or a fault in the prompts file;
+- trigger-collision warnings: do not fail, and are only counted unless
+  `--trigger-warnings` asks for the list. Each names a skill whose description
+  fits a sample prompt worse, or another skill's prompt better, than it should.
 """
 
 from __future__ import annotations
@@ -41,6 +46,7 @@ if __package__:
         validate_skill_packages,
     )
     from .validation.shared import Finding
+    from .validation.trigger_prompts import find_trigger_collisions
 else:
     from validation import adapters as adapter_validation
     from validation import behavior_proof as behavior_proof_validation
@@ -64,6 +70,7 @@ else:
         validate_skill_packages,
     )
     from validation.shared import Finding
+    from validation.trigger_prompts import find_trigger_collisions
 
 
 def parse_args() -> argparse.Namespace:
@@ -77,6 +84,11 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=Path(__file__).resolve().parents[1],
         help="Repository root to validate. Defaults to this script's repo.",
+    )
+    parser.add_argument(
+        "--trigger-warnings",
+        action="store_true",
+        help="List each trigger-collision warning instead of only counting them.",
     )
     return parser.parse_args()
 
@@ -207,6 +219,7 @@ def main() -> int:
         raise SystemExit(f"Repo path does not exist or is not a directory: {repo}")
 
     errors, review_notes, drift, skill_count = validate_skills(repo)
+    trigger_findings = find_trigger_collisions(repo)
     report = reporting_validation.build_validation_report(
         repo,
         errors=errors,
@@ -215,8 +228,12 @@ def main() -> int:
         skill_count=skill_count,
         registry_summary=registry_summary(repo),
         skills_near_limit=skills_near_word_limit(repo),
+        trigger_setup_faults=trigger_findings.setup_faults,
+        trigger_warnings=trigger_findings.score_warnings,
     )
-    return reporting_validation.render_validation_report(report)
+    return reporting_validation.render_validation_report(
+        report, list_trigger_warnings=args.trigger_warnings
+    )
 
 
 if __name__ == "__main__":
