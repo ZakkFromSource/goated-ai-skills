@@ -65,7 +65,12 @@ closeout item is added.**
 - **Narrower than the ticket's words:** a listed plain read, `git`, `gh` or
   `glab` command, text tool, write, or install does not count. This repo's
   own table lists `git status --short` and `rg --files`, which would have
-  cleared Proof after any change.
+  cleared Proof after any change. After review, this covers a package
+  manager's install, restore, or update that names no package (`npm install`,
+  `uv sync`), and what a runner runs (`uv run git status`). A write counts
+  against a command only when the core can see it.
+- After review, the profile's `tools/sync_installed_copies.py` row says "(dry
+  run, not a check)", so the core lists nothing for it.
 - The core needed neither the event-model schema nor the Claude Code
   translation: it already gets `project.context_docs` and the project's
   folder at the session's start. The example adapter now sends
@@ -90,9 +95,14 @@ instead.
     diff that added it is where a person sees it.
   - A listed command is trusted by its words. A row such as
     `bash -c 'exit 0'`, or a listed script edited to do nothing, counts, as
-    a script named `check.sh` already did.
-  - This repo's table lists `uv run python tools/sync_installed_copies.py`, a
-    dry-run tool, not a check, so running it now clears Proof here.
+    a script named `check.sh` already did. So does a listed formatter
+    (`black .`), whose writes the core cannot see; the contract says so.
+- **After the ticket's review (2026-12-21):** the reviewer could not get past
+  the session-start freeze, but found that listed bare installs, `git` inside
+  a runner, and this repo's sync tool row cleared Proof, against this
+  ticket's own rule. All three are closed, the first two with tests seen
+  failing first. The fix only narrows what counts; a static reread of it
+  found nothing new.
 
 ## Acceptance Criteria
 

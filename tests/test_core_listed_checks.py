@@ -217,6 +217,26 @@ class ProfileTableTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertFalse(self.counts(profile(f"`{command}`"), command))
 
+    def test_a_listed_install_never_counts_whether_or_not_it_names_a_package(self) -> None:
+        for command in ("npm install", "npm --prefix web install", "pnpm install", "yarn",
+                        "yarn --frozen-lockfile", "bundle install", "bundle", "uv sync",
+                        "uv pip sync requirements.txt", "pip install -r requirements.txt",
+                        "python -m pip install -e .", "poetry install", "dotnet restore",
+                        "go mod download", "sudo npm install", "uv run pip install -r dev.txt"):
+            with self.subTest(command=command):
+                self.assertFalse(self.counts(profile(f"`{command}`"), command))
+
+    def test_a_listed_runner_counts_only_when_what_it_runs_could(self) -> None:
+        for command in ("uv run git status", "npx git diff", "poetry run rg --files",
+                        "uv run echo ok", "uv run --with acme cp a.py b.py",
+                        "uv run npx git status"):
+            with self.subTest(command=command):
+                self.assertFalse(self.counts(profile(f"`{command}`"), command))
+        for command in (f"uv run {SUITE}", f"npx {SUITE}", f"uv run npx {SUITE}",
+                        "uv lock --locked", "bundle audit"):
+            with self.subTest(command=command):
+                self.assertTrue(self.counts(profile(f"`{command}`"), command))
+
     def test_only_the_command_column_of_that_section_is_read(self) -> None:
         self.assertTrue(self.counts(
             "### commands and checks\n\n| Purpose | Command |\n| :-- | --: |\n"

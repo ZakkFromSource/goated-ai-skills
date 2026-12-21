@@ -864,13 +864,23 @@ it meets Proof, and a failed one brings Unfinished and counts toward
 - **The same words match.** The command run must have the listed command's
   words, in order and with none added, quotes and spacing aside, so
   `<listed command> --help` is no check. As for the built-in checks, a
-  wrapper or variable before it (`CI=1`), a redirect, a pipe after it, and the
-  folder it runs in do not matter.
+  variable (`CI=1`) or a wrapper such as `sudo`, `env`, or `timeout`
+  (`WRAPPERS`) before it, a redirect, a pipe after it, and the folder it runs
+  in do not matter. A command runner or a shell does: `uv run <listed
+  command>`, `npx <listed command>`, and `bash -c '<listed command>'` are
+  other commands, and count only when listed that way themselves.
 - **What can check nothing never counts, listed or not:** a plain read
   (`git status --short`, `rg --files`), any `git`, `gh`, or `glab` command, a
-  text tool such as `echo`, a folder change, `sleep` or `exit`, a command that
-  writes files, and a package install (`NEVER_LISTED_CHECKS` in `shell.py`).
-  Such a table also lists commands that are not checks.
+  text tool such as `echo`, a folder change, `sleep` or `exit`, a package
+  manager's install, restore, or update, whether or not it names a package
+  (`npm install`, `uv sync`), and a command the core can see writes files
+  (`listed_check` in `shell.py`). A runner's command is judged by what it
+  runs, so `uv run git status` never counts either. Such a table also lists
+  commands that are not checks.
+- **The core cannot see every command that checks nothing.** A listed
+  formatter such as `black .`, or a shell's inline line such as
+  `bash -c 'exit 0'`, counts, so a project keeps one out of the table or puts
+  words beside its code span.
 
 For the Proof item, the check may be a later call, or later in the same
 shell command as the write (`cp a.py src/a.py && pytest`): every command

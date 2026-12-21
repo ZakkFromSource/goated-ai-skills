@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shlex
 from typing import NamedTuple
 
 from . import script_writes
@@ -1998,6 +1999,7 @@ def listed_check(command: str) -> str | None:
     It must be one simple command, perhaps after leading `cd`s joined by
     `&&`, that can check something: a list of project commands also names
     reads and setup steps, and those prove nothing (`NEVER_LISTED_CHECKS`).
+    What a runner runs (`uv run`, `npx`) must be able to check something too.
     One holding `<` or `>` is a redirect or a `<placeholder>`, whose words
     the shell reading would drop, so the rest would match too much."""
 
@@ -2010,10 +2012,14 @@ def listed_check(command: str) -> str | None:
     if len(segments) != 1 or segments[0].after or segments[0].nested:
         return None
     name, original, args = _resolve(segments[0].words)
-    if not name or name in NEVER_LISTED_CHECKS:
+    if not name or name in NEVER_LISTED_CHECKS or _sets_up_packages(name, args):
         return None
+    if name in COMMAND_RUNNERS:
+        _, inner, inner_args = _runner_command(name, args)
+        if inner and listed_check(shlex.join([inner, *inner_args])) is None:
+            return None
     found = analyze(command)
-    if found.read_only or found.writes or found.installs_globally or found.install_folders:
+    if found.read_only or found.writes:
         return None
     return _command_key(original, args)
 
@@ -2387,6 +2393,36 @@ FOLDER_OPTIONS = {
     "npm": ("--prefix",), "pnpm": ("--dir", "-C"), "yarn": ("--cwd",), "bun": ("--cwd",),
     "uv": ("--project", "--directory"), "poetry": ("-C", "--directory"), "go": ("-C",),
 }
+
+
+# What else fetches packages, for `_sets_up_packages`: managers that
+# `PACKAGE_MANAGERS` leaves out, since the Setup item does not follow them;
+# the subcommands that install, restore, or update, of any manager; the words
+# that may stand before one (`uv pip sync`, `go mod download`); and the
+# managers that install when given no subcommand.
+OTHER_PACKAGE_MANAGERS = frozenset({"bundle", "pipenv", "pdm", "composer", "dotnet", "mamba"})
+SETUP_SUBCOMMANDS = frozenset({
+    "install", "i", "ci", "clean-install", "add", "get", "sync", "restore", "update", "upgrade",
+    "fetch", "download",
+})
+SETUP_GROUPS = frozenset({"pip", "tool", "global", "mod", "env"})
+BARE_INSTALLERS = frozenset({"yarn", "bundle"})
+
+
+def _sets_up_packages(name: str, args: list[str]) -> bool:
+    """Whether `name args` is a package manager's install, restore, or update,
+    whether or not it names a package. Wider than `_package_install`, which
+    leaves a bare restore out because it changes no setup worth recording."""
+
+    if name in ("python", "python3", "py") and args[:2] == ["-m", "pip"]:
+        name, args = "pip", args[2:]
+    if name not in PACKAGE_MANAGERS and name not in OTHER_PACKAGE_MANAGERS:
+        return False
+    _, value_options = PACKAGE_MANAGERS.get(name, ((), frozenset()))
+    words = [a for a in _drop_values(args, value_options) if not a.startswith("-")]
+    if words and words[0] in SETUP_GROUPS:
+        words = words[1:]
+    return words[0] in SETUP_SUBCOMMANDS if words else name in BARE_INSTALLERS
 
 
 class _PackageInstall(NamedTuple):
