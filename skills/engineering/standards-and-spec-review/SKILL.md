@@ -104,7 +104,7 @@ Fallback: If companion skills, git history, standards, or source spec are unavai
      finding naming its pattern.
 
 6. Report only evidence-backed findings:
-   - Each finding must include affected path, evidence source, impact, confidence, and recommended fix.
+   - Each finding must include affected path, evidence source, impact, confidence, and recommended restructuring.
    - Prefer precise file paths, line references when available, command output summaries, and quoted requirement names over broad impressions.
    - Apply Finding Hygiene to each candidate: check callers, guards, and
      tests first; label it `regression` or `base defect`; name the

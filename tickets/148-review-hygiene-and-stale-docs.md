@@ -79,11 +79,11 @@ changelog rule does not apply yet.
 
 ## Acceptance Criteria
 
-- [ ] Each upgrade is present; touched skills stay under the soft line cap.
-- [ ] Fixtures show a doc marked "can't tell" on unordered history.
-- [ ] The R7 decisions are recorded.
-- [ ] The three repo checks pass.
-- [ ] The staleness script is registered with golden cases for current, stale
+- [x] Each upgrade is present; touched skills stay under the soft line cap.
+- [x] Fixtures show a doc marked "can't tell" on unordered history.
+- [x] The R7 decisions are recorded.
+- [x] The three repo checks pass.
+- [x] The staleness script is registered with golden cases for current, stale
       and "can't tell" (deterministic-skills R5).
 
 ## Expected Proof
@@ -98,3 +98,30 @@ changelog rule does not apply yet.
 ## Scope Exclusions
 
 - The bar guard (Ticket 145).
+
+## Closeout
+
+- [x] Review hygiene is in `standards-and-spec-review` (1,498 words, under
+      the 1,500-word threshold; detail in the new advisory
+      `references/finding-hygiene.md`) and in the
+      `subagent-driven-development` reviewer prompt, whose report asks for
+      the reviewed ref, each finding's origin, and a recommended
+      restructuring.
+- [x] `doc-sync` is `hybrid`: `scripts/check_staleness.py` (`goated` tier,
+      `writes: false`) calls each doc current, stale or "can't tell", with
+      its fallback named in the workflow; dated change-log entries are
+      appended, not rewritten.
+- [x] Seven golden cases under
+      `stack/fixtures/scripts/doc-sync/check-staleness/` cover current,
+      stale, unordered ("can't tell"), a never-committed doc, JSON output,
+      and two misuse cases; expected outputs were written only by
+      `update_golden.py`. Breaking the unordered branch failed three tests.
+- [x] The R7 decisions are recorded above; no rule is enforced, so no
+      contract text or scenarios are added.
+- [x] Ideas from agent-skills (MIT, commit `e997ac5`) are restated in
+      GOATED's words, with that source line in each touched file.
+- [x] The three repo checks pass: `validate_skills.py` (47 skills) and
+      `compare_v1_v2_context.py` exit 0, and the full unit suite passes
+      (1,641 tests, 3 skipped).
+- Skipped by decision: no `CHANGELOG.md` line, since lines start at
+  `v2.0.0`.
