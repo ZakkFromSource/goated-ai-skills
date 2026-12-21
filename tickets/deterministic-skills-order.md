@@ -34,22 +34,27 @@ standard.
    - Overlaps: none.
    - Enables: final delivery.
 5. `tickets/154-usage-data-for-script-steps.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/150-script-foundation.md`, `tickets/145-guard-the-bar.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: the shared core with any core ticket in the same wave.
    - Enables: evidence for a later script-step hold.
 6. `tickets/155-add-code-migrations.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/150-script-foundation.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: the registry, catalogs and router table with every ticket adding a skill in Wave 26.
    - Enables: final delivery.
 7. `tickets/156-onboarding-inventories.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/150-script-foundation.md`, `tickets/145-guard-the-bar.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: none once Ticket 145 merges.
    - Enables: final delivery.
 8. `tickets/157-security-scan-wrappers.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/150-script-foundation.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: none.
    - Enables: final delivery.
 9. `tickets/158-tools-and-installed-copy-sync.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/150-script-foundation.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: `docs/install.md` and `README.md` with any ticket editing them in Wave 26.
    - Enables: the factory spec's opt-in layer.
@@ -92,11 +97,8 @@ standard.
 
 ## Ready Frontier
 
-- `tickets/154-usage-data-for-script-steps.md`
-- `tickets/155-add-code-migrations.md`
-- `tickets/156-onboarding-inventories.md`
-- `tickets/157-security-scan-wrappers.md`
-- `tickets/158-tools-and-installed-copy-sync.md`
+- `tickets/163-more-command-sources.md`
+- `tickets/164-wider-source-inventory.md`
 
 ## Coverage
 

@@ -46,7 +46,7 @@ Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
 
 ## Recommended First Reads
 
-- `tickets/156-onboarding-inventories.md`: the enforcement decision and the
+- `tickets/archive/156-onboarding-inventories.md`: the enforcement decision and the
   known limits this ticket inherits.
 - `skills/agent-workflows/context-matrix-map/scripts/inventory_sources.py`:
   the script to extend, with its kinds, evidence wording and `unreadable`

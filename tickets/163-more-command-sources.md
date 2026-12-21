@@ -52,7 +52,7 @@ Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
 
 ## Recommended First Reads
 
-- `tickets/156-onboarding-inventories.md`: the enforcement decision and the
+- `tickets/archive/156-onboarding-inventories.md`: the enforcement decision and the
   known limits this ticket inherits.
 - `skills/agent-workflows/project-standards-calibration/scripts/detect_commands.py`:
   the script to extend, its kinds and its `unreadable` convention.

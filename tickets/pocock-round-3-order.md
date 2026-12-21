@@ -10,10 +10,12 @@ orders. The spec's riders (R1) are not tickets here: they were added to
 sections cite this spec. Blockers are written as ticket paths.
 
 1. `tickets/159-delegation-routing-and-record-rules.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/138-trust-tiers-in-the-shared-policy.md`, `tickets/132-sharper-writing-and-clarification-rules.md`, `tickets/141-references-for-long-autonomous-runs.md`, `tickets/147-add-idea-refine.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: none once its blockers merge.
    - Enables: final delivery.
 2. `tickets/160-library-docs-site-reference.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/131-add-deslop-for-the-writing-skills.md`, `tickets/132-sharper-writing-and-clarification-rules.md`, `tickets/144-goated-adopts-versioned-releases.md`
    - Overlaps: `stack/goated-stack.yaml` with every Wave 26 ticket that edits the registry.
    - Enables: final delivery.
@@ -34,8 +36,7 @@ sections cite this spec. Blockers are written as ticket paths.
 
 ## Ready Frontier
 
-- `tickets/159-delegation-routing-and-record-rules.md`
-- `tickets/160-library-docs-site-reference.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 

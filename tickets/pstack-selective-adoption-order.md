@@ -41,23 +41,27 @@ edits `stack/AGENTS.md` anyway.
    - Overlaps: the writing skills with Ticket 131, merged by then.
    - Enables: Phase C.
 6. `tickets/133-add-measurement-vetting.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/131-add-deslop-for-the-writing-skills.md`,
      `tickets/132-sharper-writing-and-clarification-rules.md`, `tickets/150-script-foundation.md`
    - Overlaps: `prototype` with Ticket 136 in the same wave; the registry and
      catalogs with Tickets 134 and 135.
    - Enables: the tiered-autonomy evidence loop, which is deferred.
 7. `tickets/134-add-change-impact-review.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/131-add-deslop-for-the-writing-skills.md`,
      `tickets/132-sharper-writing-and-clarification-rules.md`, `tickets/150-script-foundation.md`
    - Overlaps: the registry and catalogs with Tickets 133 and 135.
    - Enables: Phase D.
 8. `tickets/135-add-adversarial-review.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/131-add-deslop-for-the-writing-skills.md`,
      `tickets/132-sharper-writing-and-clarification-rules.md`, `tickets/150-script-foundation.md`
    - Overlaps: the registry and catalogs with Tickets 133 and 134; the
      contract and scenarios if `review-intake` changes.
    - Enables: Phase D.
 9. `tickets/136-bakeoffs-and-decision-logs.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/131-add-deslop-for-the-writing-skills.md`,
      `tickets/132-sharper-writing-and-clarification-rules.md`
    - Overlaps: `prototype` with Ticket 133 in the same wave; `handoff` with
@@ -91,10 +95,7 @@ edits `stack/AGENTS.md` anyway.
 
 ## Ready Frontier
 
-- `tickets/133-add-measurement-vetting.md`
-- `tickets/134-add-change-impact-review.md`
-- `tickets/135-add-adversarial-review.md`
-- `tickets/136-bakeoffs-and-decision-logs.md`
+- `tickets/137-add-app-verification-harness.md`
 
 ## Coverage
 

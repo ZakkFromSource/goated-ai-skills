@@ -36,10 +36,12 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
      if `deslop` changes the core.
    - Enables: Tickets 146 and 148.
 5. `tickets/146-add-quality-gates.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/145-guard-the-bar.md`, `tickets/150-script-foundation.md`
    - Overlaps: the registry and catalogs with Pstack Wave 26.
    - Enables: Ticket 149.
 6. `tickets/148-review-hygiene-and-stale-docs.md`
+   - Status: Completed, merged and archived on 2026-12-21.
    - Blocked by: `tickets/130-delegation-retrieval-and-blind-evaluation.md`,
      `tickets/145-guard-the-bar.md`, `tickets/150-script-foundation.md`
    - Overlaps: none once those merge.
@@ -83,8 +85,7 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 
 ## Ready Frontier
 
-- `tickets/146-add-quality-gates.md`
-- `tickets/148-review-hygiene-and-stale-docs.md`
+- `tickets/149-trigger-collision-check.md`
 
 ## Coverage
 
