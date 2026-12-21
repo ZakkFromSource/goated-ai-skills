@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import ExitStack, redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -43,6 +43,8 @@ from scripts.validation.research import (
     validate_source_grounded_research_fixtures as validate_source_research_concern,
 )
 from scripts.validation.reporting import (
+    FIXTURE_DIRECTORIES,
+    FIXTURE_SUCCESS_LABELS,
     build_validation_report,
     render_validation_report,
 )
@@ -111,49 +113,350 @@ ORCHESTRATED_VALIDATORS = (
     "validate_marker_fixtures",
 )
 
-# Pinned counts of the current repository, a deliberate guard: each has one
-# owner here, and every assertion below reads it. Recompute a count by running
-# `uv run python scripts/validate_skills.py`, whose success output prints it on
-# the line named in its comment, and change a pin only in the change that moves
-# it. One count per line, so tickets that each move a different count merge
-# cleanly and tickets that move the same one conflict (Ticket 161).
+# Pinned names of the current repository, a deliberate guard: each list has one
+# owner here, and every count asserted below is the length of its list. To add
+# or remove a skill or fixture, add or remove its line in alphabetical place,
+# one name per line. A wrong list fails `PinnedNameTests`, which prints the
+# names to add or remove. Tickets that each add a name then merge to a list
+# holding both, where equal count changes merged silently to a count one too
+# low (Ticket 165). If two additions land side by side and conflict, keep both
+# lines in order.
 
 # "GOATED skill validation passed for N implemented skills."
-SKILL_COUNT = 49
-# "Integrated registry validation passed for N catalog entries."
-CATALOG_ENTRY_COUNT = 49
-# "Word-budget report: shared policy N words ..."
-SHARED_POLICY_WORDS = 1508
-# "<family> fixture validation passed for N scenarios.", in output order.
-FIXTURE_SCENARIO_COUNTS = (
-    ("Adaptive routing", 29),
-    ("End-to-end", 4),
-    ("Onboarding", 4),
-    ("Clarification", 9),
-    ("Planning", 5),
-    ("Architecture and implementation-planning", 9),
-    ("Behavior-proof", 24),
-    ("Merge-conflict", 5),
-    ("Review-and-verification", 21),
-    ("Output-and-communication", 21),
-    ("Knowledge-retrieval", 7),
-    ("Source-grounded-research", 6),
-    ("Setup Scribe", 8),
-    ("Release-versioning", 6),
-    ("Quality-gates", 4),
-    ("Automate-me", 5),
-    ("Wayfinding", 10),
-    ("Marker-line", 1),
+SKILL_NAMES = (
+    "adversarial-review",
+    "agent-instructions-integrator",
+    "architecture-design-map",
+    "automate-me",
+    "caveman",
+    "change-impact-review",
+    "code-migrations",
+    "code-refinement",
+    "code-security-review",
+    "commit-message",
+    "context-matrix-map",
+    "design-codebase-architecture",
+    "deslop",
+    "diagnose",
+    "doc-sync",
+    "documentation-cleanup",
+    "documentation-writer",
+    "framework-agnostic-skill-creator",
+    "goated-prompt",
+    "grill-me",
+    "grill-with-docs",
+    "handoff",
+    "idea-refine",
+    "knowledge-retrieval",
+    "learning-capture",
+    "measurement-vetting",
+    "pr-description",
+    "project-context-calibration",
+    "project-standards-calibration",
+    "prototype",
+    "quality-gates",
+    "receiving-code-review",
+    "release-versioning",
+    "resolving-merge-conflicts",
+    "retrospective",
+    "review-codebase-architecture",
+    "session-start-progressive-disclosure",
+    "setup-scribe",
+    "software-design-principles",
+    "source-grounded-research",
+    "spec-to-tickets",
+    "standards-and-spec-review",
+    "subagent-driven-development",
+    "tdd",
+    "using-goated-ai-skills",
+    "verification-before-completion",
+    "wayfinder",
+    "write-a-spec",
+    "writing-plans",
 )
-ROUTING_SCENARIO_COUNT = dict(FIXTURE_SCENARIO_COUNTS)["Adaptive routing"]
+# "Integrated registry validation passed for N catalog entries."
+CATALOG_ENTRY_NAMES = (
+    "adversarial-review",
+    "agent-instructions-integrator",
+    "architecture-design-map",
+    "automate-me",
+    "caveman",
+    "change-impact-review",
+    "code-migrations",
+    "code-refinement",
+    "code-security-review",
+    "commit-message",
+    "context-matrix-map",
+    "design-codebase-architecture",
+    "deslop",
+    "diagnose",
+    "doc-sync",
+    "documentation-cleanup",
+    "documentation-writer",
+    "framework-agnostic-skill-creator",
+    "goated-prompt",
+    "grill-me",
+    "grill-with-docs",
+    "handoff",
+    "idea-refine",
+    "knowledge-retrieval",
+    "learning-capture",
+    "measurement-vetting",
+    "pr-description",
+    "project-context-calibration",
+    "project-standards-calibration",
+    "prototype",
+    "quality-gates",
+    "receiving-code-review",
+    "release-versioning",
+    "resolving-merge-conflicts",
+    "retrospective",
+    "review-codebase-architecture",
+    "session-start-progressive-disclosure",
+    "setup-scribe",
+    "software-design-principles",
+    "source-grounded-research",
+    "spec-to-tickets",
+    "standards-and-spec-review",
+    "subagent-driven-development",
+    "tdd",
+    "using-goated-ai-skills",
+    "verification-before-completion",
+    "wayfinder",
+    "write-a-spec",
+    "writing-plans",
+)
+# "<family> fixture validation passed for N scenarios.", in output order.
+FIXTURE_SCENARIO_NAMES = {
+    "Adaptive routing": (
+        "approval-reuse",
+        "briefed-side-session",
+        "checkpoint-escalation",
+        "code-migration",
+        "conflicting-skill-triggers",
+        "data-migration-not-code-migration",
+        "documentation-cleanup",
+        "documentation-writing",
+        "evidence-invalidation",
+        "external-changing-action",
+        "external-research",
+        "idea-refine-brainstorm",
+        "idea-refine-brief-to-spec",
+        "idea-refine-near-miss-grill",
+        "individual-skill-fallback",
+        "prompt-crafting",
+        "prose-deslop",
+        "quality-gates-near-miss-review",
+        "quality-gates-setup",
+        "release-versioning",
+        "restricted-data",
+        "schema-migration-not-code-migration",
+        "standard-work",
+        "tiny-task-bypass",
+        "trust-tier-capped",
+        "trust-tier-declared",
+        "trust-tier-family-only",
+        "trust-tier-harness-stated",
+        "trust-tier-unknown",
+    ),
+    "End-to-end": (
+        "bug-report-to-root-cause-fix",
+        "existing-codebase-to-proportional-onboarding",
+        "feature-brief-to-verified-change",
+        "product-idea-to-vertical-slice",
+    ),
+    "Onboarding": (
+        "full-governance-project",
+        "lightweight-small-project",
+        "resume-from-handoff",
+        "standard-incremental-refresh",
+    ),
+    "Clarification": (
+        "candidate-problems-ambiguous",
+        "candidate-problems-near-miss",
+        "focused-irreversible-decision",
+        "large-architecture-deep-dive",
+        "lightweight-no-question",
+        "prototype-needed",
+        "prototype-not-needed",
+        "rapid-three-question",
+        "vague-reply-not-a-yes",
+    ),
+    "Planning": (
+        "compact-spec",
+        "full-spec",
+        "multi-ticket",
+        "single-ticket",
+        "wide-refactor",
+    ),
+    "Architecture and implementation-planning": (
+        "architecture-bakeoff-divergent-reframe",
+        "architecture-review-only",
+        "code-migration-phased-batches",
+        "code-migration-tool-missing",
+        "compact-plan-promotion",
+        "current-state-map-vs-architecture-design",
+        "durable-implementation-plan",
+        "inline-implementation-plan",
+        "prototype-bakeoff-base-and-graft",
+    ),
+    "Behavior-proof": (
+        "boundary-catches-and-misses",
+        "component-proof",
+        "contract-proof",
+        "delegated-gap",
+        "design-rules-yield-to-project",
+        "diagnose-forced-red",
+        "end-to-end-proof",
+        "generated-code-cleanup",
+        "independent-assertion-near-miss",
+        "independent-delegation",
+        "integration-proof",
+        "justified-non-tdd",
+        "no-refinement-debt",
+        "overlapping-delegation",
+        "premise-tested-after-shared-premise-fixes",
+        "property-proof",
+        "pure-unit-proof",
+        "refactor-after-green",
+        "refinement-debt",
+        "root-cause-bug-fix",
+        "tautological-assertion",
+        "test-with-red-near-miss",
+        "test-without-red-must-fail",
+        "unrelated-failures-near-miss",
+    ),
+    "Merge-conflict": (
+        "authorized-continuation",
+        "compatible-intent",
+        "incompatible-intent",
+        "insufficient-evidence",
+        "wrong-operation",
+    ),
+    "Review-and-verification": (
+        "adversarial-in-flight-classification",
+        "adversarial-single-agent-same-shape",
+        "adversarial-unreproduced-finding-dropped",
+        "bar-guard-checker-silenced",
+        "bar-guard-exception-unagreed",
+        "bar-guard-near-miss",
+        "bar-guard-test-made-easier",
+        "bar-guard-threshold-lowered",
+        "bar-guard-work-unfinished",
+        "change-impact-run-proves-fact",
+        "change-impact-unproven-safety-fact",
+        "delegated-combined-change-verification",
+        "inconclusive-is-not-a-pass",
+        "measurement-untuned-single-run",
+        "measurement-vetted-near-miss",
+        "non-security-change",
+        "review-feedback-classification",
+        "spec-sensitive-review",
+        "standards-sensitive-review",
+        "tiny-diff-verification",
+        "trust-boundary-security-review",
+    ),
+    "Output-and-communication": (
+        "caveman-safety",
+        "caveman-structured-artifact",
+        "deslop-clarity-rule",
+        "deslop-house-style-off",
+        "docs-required",
+        "documentation-diataxis-split",
+        "documentation-library-docs-site",
+        "documentation-ordinary-docs-near-miss",
+        "handoff-decision-log",
+        "learning-confirm-each",
+        "learning-standing-consent",
+        "message-only-commit",
+        "multi-skill-consolidated-closeout",
+        "no-doc-impact",
+        "pr-description-local-ticket-reference",
+        "pr-description-real-tracker-id",
+        "pr-description-text-only",
+        "prompt-first",
+        "retrospective-proposal-only",
+        "skip-after-reading-skill",
+        "skip-already-read-skill",
+    ),
+    "Knowledge-retrieval": (
+        "authoritative-source",
+        "conflicting-note",
+        "missing-capability-fallback",
+        "no-mutation",
+        "ordinary-files-only",
+        "stale-note",
+        "why-question-history",
+    ),
+    "Source-grounded-research": (
+        "conflicting-sources",
+        "durable-capture",
+        "no-delegation-fallback",
+        "no-primary-source",
+        "read-only-output",
+        "stale-source",
+    ),
+    "Setup Scribe": (
+        "bash-native-helper-automation",
+        "drift-audit",
+        "live-capture",
+        "mixed-evidence-backfill",
+        "no-reproducibility-impact",
+        "personal-setting-exclusion",
+        "secret-rejection",
+        "source-of-truth-reuse",
+    ),
+    "Release-versioning": (
+        "branch-cleanup-offer",
+        "breaking-change-major",
+        "pushed-mistake-reverted",
+        "pushed-tag-never-moved",
+        "rename-stub-minor",
+        "stop-before-push",
+    ),
+    "Quality-gates": (
+        "branch-protection-asked-separately",
+        "flaky-test-fixed-not-rerun",
+        "gate-enforced-after-known-violation",
+        "ratchet-not-loosened",
+    ),
+    "Automate-me": (
+        "current-project-history-only",
+        "drafted-config-validates",
+        "no-mode-skill-or-router",
+        "no-write-before-approval",
+        "single-slice-habit-dropped",
+    ),
+    "Wayfinding": (
+        "branching-selection-and-approval",
+        "decision-mode-classification",
+        "fog-frontier-blocker-update",
+        "handoff-to-architecture",
+        "handoff-to-spec",
+        "lifecycle-transitions",
+        "local-markdown-fallback",
+        "no-execution-pressure",
+        "session-sized-rejection",
+        "settled-implementation-rejection",
+    ),
+    "Marker-line": (
+        "lines",
+    ),
+}
+# "Word-budget report: shared policy N words ...". A word count has no names to
+# pin: recompute it with `uv run python scripts/validate_skills.py`.
+SHARED_POLICY_WORDS = 1508
 
 EXPECTED_SUCCESS_OUTPUT = "\n".join(
     (
-        f"GOATED skill validation passed for {SKILL_COUNT} implemented skills.",
-        f"Integrated registry validation passed for {CATALOG_ENTRY_COUNT} catalog entries.",
+        f"GOATED skill validation passed for {len(SKILL_NAMES)} implemented skills.",
+        (
+            "Integrated registry validation passed for "
+            f"{len(CATALOG_ENTRY_NAMES)} catalog entries."
+        ),
         *(
-            f"{family} fixture validation passed for {count} scenarios."
-            for family, count in FIXTURE_SCENARIO_COUNTS
+            f"{family} fixture validation passed for {len(names)} scenarios."
+            for family, names in FIXTURE_SCENARIO_NAMES.items()
         ),
         (
             f"Word-budget report: shared policy {SHARED_POLICY_WORDS} words "
@@ -283,6 +586,66 @@ def run_validator(*arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+class PinnedNameTests(unittest.TestCase):
+    """Fail by name when a skill, catalog entry, or fixture comes or goes."""
+
+    def assert_names_pinned(
+        self, kind: str, found: Iterable[str], pinned: tuple[str, ...]
+    ) -> None:
+        """Compare names, listing each difference that a long diff would cut."""
+
+        found_names = sorted(found)
+        missing = sorted(set(pinned) - set(found_names))
+        unpinned = sorted(set(found_names) - set(pinned))
+        self.assertEqual(
+            (missing, unpinned),
+            ([], []),
+            f"{kind}: pinned but missing {missing}; found but not pinned {unpinned}",
+        )
+        self.assertEqual(
+            list(pinned),
+            found_names,
+            f"{kind}: pinned names must be sorted, each listed once",
+        )
+
+    def test_implemented_skills_match_their_pinned_names(self) -> None:
+        skill_files = validate_skill_packages(REPO_ROOT).skill_files
+
+        self.assert_names_pinned(
+            "implemented skills",
+            (path.parent.name for path in skill_files),
+            SKILL_NAMES,
+        )
+
+    def test_catalog_entries_match_their_pinned_names(self) -> None:
+        registry, findings = shared.load_mapping(
+            REPO_ROOT / "stack" / "goated-stack.yaml",
+            "stack/goated-stack.yaml",
+        )
+
+        self.assertEqual(findings, [])
+        assert registry is not None
+        self.assert_names_pinned(
+            "catalog entries",
+            (entry["name"] for entry in registry["skills"]),
+            CATALOG_ENTRY_NAMES,
+        )
+
+    def test_fixture_scenarios_match_their_pinned_names(self) -> None:
+        self.assertEqual(
+            [label for _, label in FIXTURE_SUCCESS_LABELS],
+            list(FIXTURE_SCENARIO_NAMES),
+        )
+        for family, label in FIXTURE_SUCCESS_LABELS:
+            directory = REPO_ROOT / "stack" / "fixtures" / FIXTURE_DIRECTORIES[family]
+            with self.subTest(family=label):
+                self.assert_names_pinned(
+                    f"{label} fixtures",
+                    (path.stem for path in directory.glob("*.yaml")),
+                    FIXTURE_SCENARIO_NAMES[label],
+                )
+
+
 class ValidatorCompatibilityTests(unittest.TestCase):
     """Protect public imports, result grouping, presentation, and exit codes."""
 
@@ -305,7 +668,7 @@ class ValidatorCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(review_notes, [])
-        self.assertEqual(skill_count, SKILL_COUNT)
+        self.assertEqual(skill_count, len(SKILL_NAMES))
         self.assertEqual(
             [finding.path for finding in drift],
             [
@@ -543,7 +906,7 @@ class RegistryConcernValidationTests(unittest.TestCase):
         )
 
         self.assertEqual(errors, [])
-        self.assertEqual(catalog_count, CATALOG_ENTRY_COUNT)
+        self.assertEqual(catalog_count, len(CATALOG_ENTRY_NAMES))
         self.assertEqual(policy_words, SHARED_POLICY_WORDS)
         self.assertIn(
             "skills/engineering/tdd/SKILL.md",
@@ -776,9 +1139,10 @@ class ReportingConcernTests(unittest.TestCase):
             exit_code = render_validation_report(report)
 
         self.assertEqual(exit_code, 0)
-        self.assertEqual(report.fixture_counts["routing"], ROUTING_SCENARIO_COUNT)
+        routing_count = len(FIXTURE_SCENARIO_NAMES["Adaptive routing"])
+        self.assertEqual(report.fixture_counts["routing"], routing_count)
         self.assertIn(
-            f"Adaptive routing fixture validation passed for {ROUTING_SCENARIO_COUNT} scenarios.",
+            f"Adaptive routing fixture validation passed for {routing_count} scenarios.",
             output.getvalue(),
         )
 
