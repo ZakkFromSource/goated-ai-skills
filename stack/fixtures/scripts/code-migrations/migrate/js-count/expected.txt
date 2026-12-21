@@ -1,0 +1,2 @@
+Recipe js-new-buffer-string: 1 site in 1 file.
+lib/encode.js:5:18: const greeting = new Buffer("hello");

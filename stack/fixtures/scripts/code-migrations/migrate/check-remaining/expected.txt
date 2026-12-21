@@ -1,0 +1,4 @@
+Old usage remains for recipe python-assert-equals: 3 sites in 1 file. Migrate them before the contract step.
+tests/test_math.py:8:14: self.assertEquals(add(1, 2), 3)
+tests/test_math.py:14:14: self.assertEquals(
+tests/test_math.py:23:14: self.assertEquals(add(0, 0), 0)

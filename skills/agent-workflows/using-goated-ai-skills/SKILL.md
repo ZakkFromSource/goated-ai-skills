@@ -75,6 +75,7 @@ Fallback: Without the shared policy or registry, use the rules in this file.
 | Wayfinder | Uncertainty branches across focused sessions and later decisions depend on earlier evidence | `wayfinder` |
 | Spec, architecture, or tickets | Durable intent, module strategy, or multiple resumable slices must be settled | `write-a-spec`, `design-codebase-architecture`, `spec-to-tickets` |
 | Writing plan | A `standard` or `full` task needs executable steps or implements a ticket | `writing-plans` |
+| Code migration | Code moves to a new API, library, or pattern, a codebase-wide rename, or a codemod; schema and stored-data migrations are not | `code-migrations` |
 | TDD or equivalent proof | Behavior, a public interface, or regression risk changes | `tdd` |
 | Design principles | A module, interface, abstraction, error path, or configuration surface is designed, changed, or reviewed | `software-design-principles` |
 | Standards/spec review | Diff size, risk, acceptance, scope, or convention uncertainty warrants it | `standards-and-spec-review` |

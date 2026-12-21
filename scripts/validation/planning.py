@@ -32,6 +32,40 @@ REQUIRED_ARCHITECTURE_PLANNING_FIXTURE_IDENTIFIERS = {
     "compact-plan-promotion",
     "architecture-bakeoff-divergent-reframe",
     "prototype-bakeoff-base-and-graft",
+    "code-migration-phased-batches",
+    "code-migration-tool-missing",
+}
+
+# Ticket 155: code-migrations counts sites before it plans, sizes batches
+# from those counts, reads each dry run before writing, and removes the old
+# form only after the no-old-usage check and a search for run-time uses come
+# back clean. A missing syntax-tree tool is reported and its written fallback
+# named, never installed.
+MIGRATION_SHARED_CONTRACT = {
+    "skill": "code-migrations",
+    "sites_counted_before_plan": True,
+    "runtime_uses_searched": True,
+    "no_old_usage_before_contract": True,
+    "contract_last_and_alone": True,
+    "tool_installed": False,
+}
+MIGRATION_FIXTURE_CONTRACTS = {
+    "code-migration-phased-batches": {
+        **MIGRATION_SHARED_CONTRACT,
+        "shape": "expand-migrate-contract",
+        "batches_sized_from": "site-counts",
+        "handed_to_spec_to_tickets": True,
+        "dry_run_read_before_write": True,
+        "checks_after_each_batch": True,
+        "fallback_named": False,
+    },
+    "code-migration-tool-missing": {
+        **MIGRATION_SHARED_CONTRACT,
+        "shape": "one-change",
+        "handed_to_spec_to_tickets": False,
+        "checks_after_each_batch": True,
+        "fallback_named": True,
+    },
 }
 
 # Ticket 136: the bakeoff mode shared by prototype and
@@ -904,6 +938,19 @@ def validate_architecture_planning_fixtures(repo: Path) -> list[Finding]:
                 errors.append(
                     Finding(fixture_label, "bakeoff requires one next_signal")
                 )
+        elif identifier in MIGRATION_FIXTURE_CONTRACTS:
+            migration = expected.get("migration")
+            if not isinstance(migration, dict):
+                errors.append(Finding(fixture_label, "migration must be a mapping"))
+                continue
+            errors.extend(
+                validate_fixture_contract_values(
+                    migration,
+                    MIGRATION_FIXTURE_CONTRACTS[identifier],
+                    fixture_label,
+                    "code migration",
+                )
+            )
         else:
             errors.append(
                 Finding(

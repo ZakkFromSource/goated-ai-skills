@@ -1,0 +1,5 @@
+Recipe rename-fetch.yml: changed 1 site in 1 file.
+client.py:5:12: return fetch(fetch("index"), retries=2)
+  - fetch(fetch("index"), retries=2)
+  + get(fetch("index"), retries=2)
+1 nested site waits for the next run; rerun apply until nothing is left to change.

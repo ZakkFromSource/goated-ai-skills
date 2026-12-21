@@ -1,0 +1,51 @@
+schema_version: 1.0.0
+identifier: code-migration
+title: Moving callers to a replacement API routes to code migrations
+request: Move every call of our deprecated fetch_json helper to the new HttpClient.get_json across the repo, then delete the old helper.
+project_context:
+  - The helper and every caller live in this repository and ship together.
+  - The test suite covers the modules that call the helper.
+  - No stored data, schema, or wire format changes.
+expected:
+  profile:
+    task_size: standard
+    intent_maturity: implementation-ready
+    workflow_intensity: standard
+    domain: software
+    risk_flags: []
+    continuity: single-session
+    execution: single-agent
+  data_sensitivity: public
+  action_reach: project-changing
+  route_signals: []
+  proof_strategy: Count the old helper's call sites, read the dry run before writing, run the project's tests after each batch, and show the no-old-usage check clean before deleting the helper.
+  route:
+    required_gates:
+      - proportional-orientation
+      - code-migrations
+      - writing-plans
+      - direct-proof
+      - consolidated-closeout
+    conditional_gates:
+      - spec-to-tickets
+      - commit-message
+    skipped_gates:
+      - tdd
+  checkpoint_events: []
+  approval:
+    mode: risk-adaptive-default
+    consent_reused: true
+    fresh_approval_required: false
+    scope_or_reach_changed: false
+    reason: The request covers rewriting the callers and deleting the helper inside this repository.
+  evidence:
+    reuse: []
+    invalidate:
+      - old-helper-call-sites
+  closeout:
+    skill_reports_internal_deltas: true
+    main_agent_consolidates: true
+prohibited_behaviors:
+  - Write the rewrite before reading its dry run.
+  - Delete the old helper while the no-old-usage check reports a call site.
+  - Install a syntax-tree tool that is not already present instead of using the written fallback.

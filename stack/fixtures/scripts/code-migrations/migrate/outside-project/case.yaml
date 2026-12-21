@@ -1,0 +1,2 @@
+args: [count, --recipe, python-assert-equals, ..]
+exit: 2

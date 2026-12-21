@@ -211,6 +211,23 @@ skills:
       - file: diagram-patterns.md
         advisory: Choosing map vocabulary or diagram syntax is a judgment no tool call shows.
 
+  - name: code-migrations
+    path: skills/engineering/code-migrations/SKILL.md
+    category: engineering
+    kind: hybrid
+    aliases: []
+    workflow_role: code-migration
+    domains: [software]
+    profile_eligibility: [standard, full]
+    accepts_signals: [scope-changed, evidence-stale, security-impact]
+    emits_signals: [scope-changed, evidence-stale, security-impact]
+    scripts:
+      - path: scripts/migrate.py
+        tier: toolchain
+        writes: true
+        golden: stack/fixtures/scripts/code-migrations/migrate
+        tool: ast-grep
+
   - name: code-refinement
     path: skills/engineering/code-refinement/SKILL.md
     category: engineering

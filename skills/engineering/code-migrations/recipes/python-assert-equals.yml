@@ -1,0 +1,18 @@
+# Example recipe for ast-grep, an example syntax-tree tool. Copy and edit it
+# for your own migration; check its matches with `migrate.py count` first.
+# It rewrites only the method name, the smallest node that changes, so a call
+# split over several lines keeps its layout: a fix that rebuilds the whole
+# call from its arguments would reflow them.
+id: python-assert-equals
+language: python
+message: Replace unittest's deprecated assertEquals alias with assertEqual.
+rule:
+  kind: identifier
+  regex: ^assertEquals$
+  inside:
+    kind: attribute
+    field: attribute
+    inside:
+      kind: call
+      field: function
+fix: assertEqual

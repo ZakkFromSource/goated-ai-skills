@@ -1,0 +1,16 @@
+# Example recipe for ast-grep, an example syntax-tree tool. Copy and edit it
+# for your own migration; check its matches with `migrate.py count` first.
+# Only a string first argument matches: `new Buffer(16)` allocates memory and
+# Buffer.from(16) would throw, and a variable may hold either, so those calls
+# need a person to choose Buffer.alloc or Buffer.from.
+id: js-new-buffer-string
+language: javascript
+message: Replace the deprecated new Buffer(string) with Buffer.from(string).
+rule:
+  pattern: new Buffer($$$ARGS)
+  has:
+    field: arguments
+    has:
+      nthChild: 1
+      kind: string
+fix: Buffer.from($$$ARGS)

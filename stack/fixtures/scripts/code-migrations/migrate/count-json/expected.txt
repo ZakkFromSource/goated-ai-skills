@@ -1,0 +1,23 @@
+{
+  "recipe": "python-assert-equals",
+  "sites": [
+    {
+      "path": "tests/test_math.py",
+      "line": 8,
+      "column": 14,
+      "old": "assertEquals"
+    },
+    {
+      "path": "tests/test_math.py",
+      "line": 14,
+      "column": 14,
+      "old": "assertEquals"
+    },
+    {
+      "path": "tests/test_math.py",
+      "line": 23,
+      "column": 14,
+      "old": "assertEquals"
+    }
+  ]
+}

@@ -15,4 +15,9 @@ They intentionally validate outcomes rather than agent-specific commands:
   delivery pipeline;
 - a bakeoff in `prototype` or `design-codebase-architecture` writes a hidden
   rubric of three to six criteria first, picks a base by it and grafts by
-  hand, and sends wildly divergent candidates back to reframing.
+  hand, and sends wildly divergent candidates back to reframing;
+- `code-migrations` counts sites before planning, sizes batches from those
+  counts, reads each dry run before writing, removes the old form only after
+  a clean no-old-usage check and a search for run-time uses, and reports a
+  missing syntax-tree tool with its written fallback instead of installing
+  it (Ticket 155).

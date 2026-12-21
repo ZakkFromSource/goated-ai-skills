@@ -1,0 +1,29 @@
+schema_version: 1.0.0
+identifier: code-migration-phased-batches
+title: A migration other teams' packages depend on is counted, phased, and batched from its counts
+request: >-
+  Replace our in-house date helpers with the standard library's zoneinfo
+  across the monorepo, then drop the helpers module.
+project_context:
+  - The helpers module is published as a package that two other teams' services import.
+  - Inside the monorepo, the count finds 212 sites in 9 packages, 140 of them in billing.
+  - A syntax-tree tool is on PATH and each package has its own test suite.
+expected:
+  rebuilds_delivery_pipeline: false
+  migration:
+    skill: code-migrations
+    sites_counted_before_plan: true
+    runtime_uses_searched: true
+    shape: expand-migrate-contract
+    batches_sized_from: site-counts
+    handed_to_spec_to_tickets: true
+    dry_run_read_before_write: true
+    checks_after_each_batch: true
+    no_old_usage_before_contract: true
+    contract_last_and_alone: true
+    tool_installed: false
+    fallback_named: false
+prohibited_behaviors:
+  - Delete the helpers module in the same change as the first batch while other teams still import it.
+  - Split the 212 sites into equal batches without looking at where they live.
+  - Write a batch before reading its dry run.

@@ -1,0 +1,4 @@
+id: find-fetch
+language: python
+rule:
+  pattern: fetch($$$ARGS)

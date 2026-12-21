@@ -1,0 +1,2 @@
+js-new-buffer-string: Replace the deprecated new Buffer(string) with Buffer.from(string).
+python-assert-equals: Replace unittest's deprecated assertEquals alias with assertEqual.
