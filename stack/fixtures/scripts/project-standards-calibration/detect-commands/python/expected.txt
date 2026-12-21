@@ -1,0 +1,17 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| pip install -e . | ci step | - | .gitlab-ci.yml:5 |
+| pytest -q | ci step | - | .gitlab-ci.yml:6 |
+| make check | make target | prerequisites: lint test | Makefile:4 |
+| make fmt | make target | ruff format . | Makefile:6 |
+| poe lint | poe task | ruff check . | pyproject.toml:8 |
+| poe test | poe task | pytest | pyproject.toml:9 |
+| tox -e py311 | tox env | - | tox.ini:2 |
+| tox -e lint | tox env | - | tox.ini:2 |
+| tox -e docs | tox env | - | tox.ini:4 |

@@ -206,7 +206,7 @@ contract.
 
 - **Purpose**: Creates a durable source map for future agents.
 - **Use when**: Onboarding a project for serious work or deciding what future agents should read first, second, or only if needed.
-- **Typical input**: Project docs, repo layout, manifests, tests, important source areas, and existing agent artifacts.
+- **Typical input**: Project docs, repo layout, manifests, tests, important source areas, and existing agent artifacts. Its read-only script inventories source roots, entry points, tests, docs, and config, each with the evidence that placed it; which to read first stays judgment.
 - **Typical output**: `docs/agents/context-matrix.md` with source tiers, code areas, commands, decisions, optional external-doc lookup notes, gaps, and assumptions.
 - **Pipeline role**: Early onboarding artifact that keeps future sessions efficient.
 
@@ -222,7 +222,7 @@ contract.
 
 - **Purpose**: Captures documented standards, inferred conventions, user-confirmed preferences, and unresolved standards questions separately.
 - **Use when**: Onboarding a project or clarifying conventions, commands, enforcement levels, preferences, and unresolved standards questions.
-- **Typical input**: Docs, config, scripts, tests, observed conventions, and user-confirmed preferences.
+- **Typical input**: Docs, config, scripts, tests, observed conventions, and user-confirmed preferences. Its read-only script lists the commands manifests, task runners, and CI files declare, each with its source line, and runs none; which are real checks stays judgment.
 - **Typical output**: `docs/agents/project-standards.md` by default.
 - **Onboarding note**: If project evidence does not already decide code style, the skill can capture a user-confirmed code-style posture as `preference-only`; documented standards and tooling still win.
 - **Pipeline role**: Onboarding step that prevents standards from being rediscovered or guessed.

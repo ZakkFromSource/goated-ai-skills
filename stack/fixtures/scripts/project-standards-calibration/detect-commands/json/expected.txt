@@ -1,0 +1,26 @@
+[
+  {
+    "command": "go build ./...",
+    "kind": "implied",
+    "runs": null,
+    "source": "go.mod:1"
+  },
+  {
+    "command": "go test ./...",
+    "kind": "implied",
+    "runs": null,
+    "source": "go.mod:1"
+  },
+  {
+    "command": "just build",
+    "kind": "just recipe",
+    "runs": "go build ./...",
+    "source": "justfile:3"
+  },
+  {
+    "command": "just test",
+    "kind": "just recipe",
+    "runs": "go test ./... {{args}}",
+    "source": "justfile:6"
+  }
+]

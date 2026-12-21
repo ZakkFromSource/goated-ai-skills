@@ -1,0 +1,18 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | src | 2 code files |
+| entry point | src/demo_cli/__main__.py | file name; pyproject.toml: project.scripts.demo |
+| tests | tests | 2 test files |
+| docs | CONTRIBUTING.md | top-level doc |
+| docs | README.md | top-level doc |
+| config | .gitlab-ci.yml | ci |
+| config | .pre-commit-config.yaml | hooks |
+| config | Makefile | task runner |
+| config | pyproject.toml | manifest |
+| config | tox.ini | test |

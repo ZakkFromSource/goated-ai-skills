@@ -1,0 +1,7 @@
+set shell := ["bash", "-c"]
+
+build:
+    go build ./...
+
+test *args:
+    go test ./... {{args}}

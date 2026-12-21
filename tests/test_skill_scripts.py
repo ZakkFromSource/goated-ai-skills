@@ -69,8 +69,10 @@ class CurrentRegistryTests(unittest.TestCase):
         # matches its scripts list. One skill per line, in alphabetical order,
         # so tickets that each add a hybrid merge cleanly (Ticket 161).
         hybrids = {
+            "context-matrix-map",
             "documentation-cleanup",
             "framework-agnostic-skill-creator",
+            "project-standards-calibration",
             "release-versioning",
             "resolving-merge-conflicts",
             "spec-to-tickets",
