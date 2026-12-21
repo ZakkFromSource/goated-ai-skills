@@ -174,7 +174,16 @@ defines it:
 
 - **What it records:** each hold with its gate, kind and what it asks for;
   each hold's outcome; each skill load with its cause; route and skip
-  lines; reference reads; and code changes and turn ends.
+  lines; reference reads; runs of skills' script steps; and code changes
+  and turn ends.
+- **Script runs need shell calls.** The core logs a script run from a
+  finished `shell_command` call that runs a script the installed registry
+  lists. If your harness cannot show the core its shell calls, it logs no
+  script runs, and the report's Script runs table stays empty for your
+  adapter's sessions: a missing run there means nothing was seen, not that
+  the script was skipped. Send a shell call's `background` when the harness
+  knows it, so a run sent to the background logs as `started` rather than
+  as finished.
 - **What each entry carries:** the adapter's name, the session id and a
   project key.
 - **What it never writes:** prompt text, hold text, file content, or a

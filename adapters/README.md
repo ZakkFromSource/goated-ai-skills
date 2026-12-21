@@ -91,9 +91,15 @@ in any harness leaves the same record (Ticket 082): each hold with its gate,
 kind and what it asks for, and the class of the file it was about (code,
 test, docs, configuration, or other), what became of it, each notice by its
 kind, each skill load with its cause, each route and skip line, each
-reference read, and code changes and turn ends. Each entry carries the
-log's version (2 since round 6, which added notices and file classes;
-readers take version 1 too), the session id, a project
+reference read, each run of a skill's script step, and code changes and
+turn ends. A script run is a shell call that runs a script the installed
+registry lists in a skill's `scripts`, by a path in that skill's folder; it
+is logged as the skill, the script's name and the call's status (`ok`,
+`failed`, or `started` in the background), never the command, its
+arguments, its output or a path. An adapter that cannot see shell calls
+logs no script runs. Each entry carries the log's version (3 since Ticket
+154, which added script runs; 2 added notices and file classes; readers
+take versions 1 to 3), the session id, a project
 key and the adapter's name. It holds what the
 [skill-usage mod](claude-code/skill-usage/README.md) stores and nothing
 more: no prompt text, hold text, file content or project path. The format,
@@ -131,8 +137,10 @@ JSON Lines of one entry each, is
   [--log PATH] [--project KEY] [--project-folder PATH] [--adapter NAME]`
   prints a Markdown summary: the projects by key with their sessions, loads
   by skill and cause, holds by gate and outcome, held files by gate and
-  class, closeout items, notices by kind, route lines, reference reads, and
-  how many lines were skipped.
+  class, closeout items, notices by kind, route lines, reference reads,
+  script runs per skill and script with their status and how many came
+  after the skill loaded in the same session, and how many lines were
+  skipped.
   `--project-folder` finds a folder's key with the log's salt. A log with an
   entry of a version it does not know is refused: the reason goes to
   standard error and the command exits 1.

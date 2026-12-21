@@ -28,6 +28,9 @@ they select. `existing-rule` references keep their own gates, and
 registry later is enforced with no change here, as long as its pattern, file
 kind, and gate are ones the adapter observes.
 
+`load_scripts` reads each skill's script steps (`scripts`), which the usage
+log uses to tell a run of one (Ticket 154); nothing here judges them.
+
 The adapter uses only the standard library, so `load` reads the block-style
 YAML subset the registry is written in, and raises `RegistryUnreadable` for a
 registry it cannot find, read, or parse; the gate then asks for nothing (spec
@@ -170,13 +173,33 @@ def load(path: Path | None) -> tuple[Reference, ...]:
 
     if path is None:
         return ()
+    return tuple(_read_registry(path, _declared))
+
+
+def load_scripts(path: Path | None) -> dict[str, tuple[str, ...]]:
+    """Each skill's script steps as the registry at `path` lists them: the
+    skill's name, mapped to its scripts' paths within the skill folder
+    (`scripts/check.py`), in registry order. A skill with none is left out;
+    {} for None. Raises `RegistryUnreadable` as `load` does."""
+
+    if path is None:
+        return {}
+    return _read_registry(path, _scripts)
+
+
+def _read_registry(path: Path, read):
+    """What `read` takes from the registry at `path` once parsed. Raises
+    `RegistryUnreadable` for a missing, unreadable, or too large file, or
+    when the text, or the shape `read` expects (its ValueError), is not the
+    registry's."""
+
     path = Path(path)
     if not path.exists():
         raise RegistryUnreadable("no file is there", missing=True)
     try:
         if path.stat().st_size > MAX_REGISTRY_BYTES:
             raise RegistryUnreadable("it is too large")
-        return tuple(_declared(_parse_yaml(path.read_text(encoding="utf-8"))))
+        return read(_parse_yaml(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError) as exc:
         raise RegistryUnreadable(f"it could not be read ({type(exc).__name__})") from exc
     except ValueError as exc:
@@ -397,6 +420,28 @@ def _without_strings(code: str, extension: str) -> str | None:
         kept.append(quote * 2)
         i = end + 1
     return "".join(kept)
+
+
+def _scripts(data) -> dict[str, tuple[str, ...]]:
+    """Each skill's script paths in parsed registry `data`, for the skills
+    that list any; ValueError when its skills or scripts are not the
+    registry's shape."""
+
+    skills = data.get("skills") if isinstance(data, dict) else None
+    if not isinstance(skills, list):
+        raise ValueError("the registry lists no skills")
+    found = {}
+    for skill in skills:
+        if not isinstance(skill, dict) or not isinstance(skill.get("name"), str):
+            raise ValueError("a skill entry has no name")
+        entries = skill.get("scripts", [])
+        if not isinstance(entries, list):
+            raise ValueError("a skill's scripts are not a list")
+        if not all(isinstance(e, dict) and isinstance(e.get("path"), str) for e in entries):
+            raise ValueError("a script entry has no path")
+        if entries:
+            found[skill["name"]] = tuple(e["path"] for e in entries)
+    return found
 
 
 def _declared(data) -> list[Reference]:

@@ -334,7 +334,7 @@ export const USAGE_LOG_SESSION = {
   ],
   "log": [
     {
-      "log": 2,
+      "log": 3,
       "t": 1.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -345,7 +345,7 @@ export const USAGE_LOG_SESSION = {
       ]
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 2.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -359,7 +359,7 @@ export const USAGE_LOG_SESSION = {
       "file_class": "code"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 3.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -371,7 +371,7 @@ export const USAGE_LOG_SESSION = {
       "file_class": "code"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 4.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -381,7 +381,7 @@ export const USAGE_LOG_SESSION = {
       "cause": "hold"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 5.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -395,7 +395,7 @@ export const USAGE_LOG_SESSION = {
       ]
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 6.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -405,7 +405,7 @@ export const USAGE_LOG_SESSION = {
       "outcome": "answered"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 7.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -415,7 +415,7 @@ export const USAGE_LOG_SESSION = {
       "outcome": "answered"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 8.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -430,7 +430,7 @@ export const USAGE_LOG_SESSION = {
       "file_class": "code"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 9.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -440,7 +440,7 @@ export const USAGE_LOG_SESSION = {
       "cause": "named"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 10.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -450,7 +450,7 @@ export const USAGE_LOG_SESSION = {
       "cause": "hold"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 11.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -459,7 +459,7 @@ export const USAGE_LOG_SESSION = {
       "file": "7535372f6f825dd4"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 12.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -470,7 +470,7 @@ export const USAGE_LOG_SESSION = {
       ]
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 13.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -481,7 +481,7 @@ export const USAGE_LOG_SESSION = {
       "read_tool": true
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 14.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -491,7 +491,7 @@ export const USAGE_LOG_SESSION = {
       "outcome": "answered"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 15.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -499,7 +499,7 @@ export const USAGE_LOG_SESSION = {
       "type": "change"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 16.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -528,7 +528,7 @@ export const USAGE_LOG_SESSION = {
       "stop": true
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 17.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -538,7 +538,7 @@ export const USAGE_LOG_SESSION = {
       "reason": "the change has no test yet and the next turn adds one"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 18.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -548,7 +548,7 @@ export const USAGE_LOG_SESSION = {
       "reason": "one constant changes with no design in it"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 19.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -558,7 +558,7 @@ export const USAGE_LOG_SESSION = {
       "reason": "no durable docs describe the export limit"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 20.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -568,7 +568,7 @@ export const USAGE_LOG_SESSION = {
       "outcome": "declined"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 21.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -576,7 +576,7 @@ export const USAGE_LOG_SESSION = {
       "type": "turn_end"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 22.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -585,7 +585,7 @@ export const USAGE_LOG_SESSION = {
       "named": []
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 23.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -596,7 +596,7 @@ export const USAGE_LOG_SESSION = {
       ]
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 24.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -605,7 +605,7 @@ export const USAGE_LOG_SESSION = {
       "kind": "override_recorded"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 25.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -614,7 +614,7 @@ export const USAGE_LOG_SESSION = {
       "kind": "route_continued"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 26.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -623,7 +623,7 @@ export const USAGE_LOG_SESSION = {
       "form": "direct"
     },
     {
-      "log": 2,
+      "log": 3,
       "t": 27.0,
       "adapter": "claude-code",
       "session": "recorded-session",
@@ -631,7 +631,7 @@ export const USAGE_LOG_SESSION = {
       "type": "turn_end"
     }
   ],
-  "logText": "{\"log\": 2, \"t\": 1.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"prompt\", \"named\": [\"tdd\"]}\n{\"log\": 2, \"t\": 2.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"router-first\", \"kind\": \"strict\", \"named\": [\"using-goated-ai-skills\"], \"file_class\": \"code\"}\n{\"log\": 2, \"t\": 3.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"route-line\", \"kind\": \"strict\", \"named\": [], \"file_class\": \"code\"}\n{\"log\": 2, \"t\": 4.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"load\", \"skill\": \"using-goated-ai-skills\", \"cause\": \"hold\"}\n{\"log\": 2, \"t\": 5.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"route\", \"form\": \"route\", \"intensity\": \"standard\", \"requires\": [\"tdd\", \"doc-sync\"]}\n{\"log\": 2, \"t\": 6.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"router-first\", \"outcome\": \"answered\"}\n{\"log\": 2, \"t\": 7.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"route-line\", \"outcome\": \"answered\"}\n{\"log\": 2, \"t\": 8.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"pipeline\", \"kind\": \"strict\", \"named\": [\"tdd\", \"doc-sync\"], \"file_class\": \"code\"}\n{\"log\": 2, \"t\": 9.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"load\", \"skill\": \"tdd\", \"cause\": \"named\"}\n{\"log\": 2, \"t\": 10.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"load\", \"skill\": \"doc-sync\", \"cause\": \"hold\"}\n{\"log\": 2, \"t\": 11.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"file_read\", \"file\": \"7535372f6f825dd4\"}\n{\"log\": 2, \"t\": 12.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skill_read\", \"skills\": [\"tdd\"]}\n{\"log\": 2, \"t\": 13.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"ref\", \"skill\": \"tdd\", \"file\": \"references/test-design.md\", \"read_tool\": true}\n{\"log\": 2, \"t\": 14.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"pipeline\", \"outcome\": \"answered\"}\n{\"log\": 2, \"t\": 15.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"change\"}\n{\"log\": 2, \"t\": 16.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"closeout\", \"kind\": \"justified-skip\", \"named\": [\"verification-before-completion\", \"doc-sync\"], \"skip_only\": [\"verification-before-completion\", \"doc-sync\"], \"items\": [{\"label\": \"Proof\", \"skill\": \"verification-before-completion\"}, {\"label\": \"Docs\", \"skill\": \"doc-sync\"}], \"stop\": true}\n{\"log\": 2, \"t\": 17.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skip\", \"skill\": \"verification-before-completion\", \"reason\": \"the change has no test yet and the next turn adds one\"}\n{\"log\": 2, \"t\": 18.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skip\", \"skill\": \"software-design-principles\", \"reason\": \"one constant changes with no design in it\"}\n{\"log\": 2, \"t\": 19.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skip\", \"skill\": \"doc-sync\", \"reason\": \"no durable docs describe the export limit\"}\n{\"log\": 2, \"t\": 20.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"closeout\", \"outcome\": \"declined\"}\n{\"log\": 2, \"t\": 21.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"turn_end\"}\n{\"log\": 2, \"t\": 22.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"prompt\", \"named\": []}\n{\"log\": 2, \"t\": 23.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"override\", \"phrases\": [\"skip routing\"]}\n{\"log\": 2, \"t\": 24.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"notice\", \"kind\": \"override_recorded\"}\n{\"log\": 2, \"t\": 25.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"notice\", \"kind\": \"route_continued\"}\n{\"log\": 2, \"t\": 26.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"route\", \"form\": \"direct\"}\n{\"log\": 2, \"t\": 27.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"turn_end\"}\n",
+  "logText": "{\"log\": 3, \"t\": 1.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"prompt\", \"named\": [\"tdd\"]}\n{\"log\": 3, \"t\": 2.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"router-first\", \"kind\": \"strict\", \"named\": [\"using-goated-ai-skills\"], \"file_class\": \"code\"}\n{\"log\": 3, \"t\": 3.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"route-line\", \"kind\": \"strict\", \"named\": [], \"file_class\": \"code\"}\n{\"log\": 3, \"t\": 4.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"load\", \"skill\": \"using-goated-ai-skills\", \"cause\": \"hold\"}\n{\"log\": 3, \"t\": 5.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"route\", \"form\": \"route\", \"intensity\": \"standard\", \"requires\": [\"tdd\", \"doc-sync\"]}\n{\"log\": 3, \"t\": 6.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"router-first\", \"outcome\": \"answered\"}\n{\"log\": 3, \"t\": 7.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"route-line\", \"outcome\": \"answered\"}\n{\"log\": 3, \"t\": 8.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"pipeline\", \"kind\": \"strict\", \"named\": [\"tdd\", \"doc-sync\"], \"file_class\": \"code\"}\n{\"log\": 3, \"t\": 9.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"load\", \"skill\": \"tdd\", \"cause\": \"named\"}\n{\"log\": 3, \"t\": 10.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"load\", \"skill\": \"doc-sync\", \"cause\": \"hold\"}\n{\"log\": 3, \"t\": 11.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"file_read\", \"file\": \"7535372f6f825dd4\"}\n{\"log\": 3, \"t\": 12.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skill_read\", \"skills\": [\"tdd\"]}\n{\"log\": 3, \"t\": 13.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"ref\", \"skill\": \"tdd\", \"file\": \"references/test-design.md\", \"read_tool\": true}\n{\"log\": 3, \"t\": 14.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"pipeline\", \"outcome\": \"answered\"}\n{\"log\": 3, \"t\": 15.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"change\"}\n{\"log\": 3, \"t\": 16.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"hold\", \"gate\": \"closeout\", \"kind\": \"justified-skip\", \"named\": [\"verification-before-completion\", \"doc-sync\"], \"skip_only\": [\"verification-before-completion\", \"doc-sync\"], \"items\": [{\"label\": \"Proof\", \"skill\": \"verification-before-completion\"}, {\"label\": \"Docs\", \"skill\": \"doc-sync\"}], \"stop\": true}\n{\"log\": 3, \"t\": 17.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skip\", \"skill\": \"verification-before-completion\", \"reason\": \"the change has no test yet and the next turn adds one\"}\n{\"log\": 3, \"t\": 18.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skip\", \"skill\": \"software-design-principles\", \"reason\": \"one constant changes with no design in it\"}\n{\"log\": 3, \"t\": 19.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"skip\", \"skill\": \"doc-sync\", \"reason\": \"no durable docs describe the export limit\"}\n{\"log\": 3, \"t\": 20.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"outcome\", \"gate\": \"closeout\", \"outcome\": \"declined\"}\n{\"log\": 3, \"t\": 21.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"turn_end\"}\n{\"log\": 3, \"t\": 22.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"prompt\", \"named\": []}\n{\"log\": 3, \"t\": 23.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"override\", \"phrases\": [\"skip routing\"]}\n{\"log\": 3, \"t\": 24.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"notice\", \"kind\": \"override_recorded\"}\n{\"log\": 3, \"t\": 25.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"notice\", \"kind\": \"route_continued\"}\n{\"log\": 3, \"t\": 26.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"route\", \"form\": \"direct\"}\n{\"log\": 3, \"t\": 27.0, \"adapter\": \"claude-code\", \"session\": \"recorded-session\", \"project\": \"0123456789\", \"type\": \"turn_end\"}\n",
   "reasonCases": [
     [
       "see `src/export.py` first",

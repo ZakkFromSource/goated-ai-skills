@@ -240,9 +240,11 @@ class ValidatorTests(unittest.TestCase):
 
 
 class CoreRegistryReaderTests(unittest.TestCase):
-    """The enforcement core's registry reader predates `kind` and `scripts`
-    and is unchanged by them (spec R1, AC2): it skips keys it does not use,
-    and the new fields stay inside the YAML subset it parses."""
+    """The enforcement core's registry reader and `kind` and `scripts` (spec
+    R1, AC2; Ticket 154): its references are the same with or without them,
+    its public `load_scripts` reads each skill's script paths as a full YAML
+    parser does, and every field of them, `kind` included, stays inside the
+    YAML subset it parses, read to the same values."""
 
     READER = REPO_ROOT / "adapters" / "core" / "goated_core" / "reference_reads.py"
 
@@ -268,9 +270,8 @@ class CoreRegistryReaderTests(unittest.TestCase):
         self.assertEqual(found, expected)
 
     def test_the_new_fields_parse_as_yaml_parses_them(self) -> None:
-        # The reader has no public whole-document parse; its private one is
-        # what `load` runs, so agreeing here keeps the fields in its subset
-        # for a later core rule that reads them.
+        # The reader's public `load_scripts` reads each skill's scripts, and
+        # must agree with a full YAML parser on them.
         text = (REPO_ROOT / "stack" / "goated-stack.yaml").read_text(encoding="utf-8")
         extra = (
             "  - name: demo\n    path: skills/engineering/demo/SKILL.md\n    kind: hybrid\n"
@@ -279,11 +280,29 @@ class CoreRegistryReaderTests(unittest.TestCase):
             "        tool: ast-grep\n        ci: false\n"
         )
         for registry in (text, "skills:\n" + extra):
-            with self.subTest(registry=registry[:20]):
-                ours = self.reader._parse_yaml(registry)["skills"]
-                theirs = yaml.safe_load(registry)["skills"]
+            with self.subTest(registry=registry[:20]), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "goated-stack.yaml"
+                path.write_text(registry, encoding="utf-8")
+                ours = self.reader.load_scripts(path)
+                parsed = yaml.safe_load(registry)["skills"]
+                theirs = {s["name"]: tuple(e["path"] for e in s["scripts"])
+                          for s in parsed if s.get("scripts")}
+                self.assertTrue(theirs)
+                self.assertEqual(ours, theirs)
+                # No public reader returns `kind` or a script's `tier`,
+                # `writes`, `tool` or `ci`, so the private parse `load` runs
+                # checks they read to YAML's values, for a later rule that
+                # reads them.
+                subset = self.reader._parse_yaml(registry)["skills"]
                 pick = lambda skills: [(s.get("kind"), s.get("scripts")) for s in skills]
-                self.assertEqual(pick(ours), pick(theirs))
+                self.assertEqual(pick(subset), pick(parsed))
+        # Near miss: a script entry with no path is not the registry's shape.
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "goated-stack.yaml"
+            path.write_text("skills:\n" + extra.replace("path: scripts/apply.py", "tier2: x"),
+                            encoding="utf-8")
+            with self.assertRaises(self.reader.RegistryUnreadable):
+                self.reader.load_scripts(path)
 
     def test_a_registry_with_scripts_gives_the_same_references_as_without(self) -> None:
         base = (

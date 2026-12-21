@@ -210,9 +210,10 @@ they name, overrides, and turn ends. Its entries are the facts this mod
 stores, so `hooks/usage-log.ts` turns each into the event the mod would have
 made of the same moment, and the hold settlement counts them as it counts
 what the mod hears. The core's own `outcome` entries are left aside: the
-mod settles each hold by the rules above. The mod reads log versions 1 and
-2; it counts none of version 2's additions, `notice` entries and a hold's
-`file_class`, which the core's report shows instead.
+mod settles each hold by the rules above. The mod reads log versions 1 to
+3; it counts none of the later versions' additions, version 2's `notice`
+entries and a hold's `file_class`, and version 3's `script` entries, which
+the core's report shows instead.
 
 At each session start the mod reads the log, from the `usageLogPath` option
 (the `skill-usage.usageLogPath` row of Claude Code's settings menu, or
@@ -241,7 +242,8 @@ A line of the log that is no entry (not JSON, not an object, or missing a
 field its type needs, such as one a crashed writer cut short) is passed
 over: All time and `/skill-usage report` say how many lines were skipped,
 and the rest still counts. A log with an entry of a version the mod does
-not know (it knows version 1) is refused: nothing of it is counted, and the
+not know (it knows versions 1 to 3; version 3's `script` entries add
+nothing it counts) is refused: nothing of it is counted, and the
 pane's observer error says which line and why until the next save clears
 it. The mod reads the whole log at each session start, and the log is never
 trimmed (about 200 bytes an entry).

@@ -52,8 +52,19 @@ test('the mod counts a recorded session the same from the log as from what it he
 })
 
 test('a log with an entry of an unknown version is refused, naming the line and the version', async () => {
-  const later = `${USAGE_LOG_SESSION.logText}${JSON.stringify({ log: 3, t: 99, adapter: 'pi', session: 's', project: null, type: 'prompt' })}\n`
-  expect(readUsageLog(later)).toEqual({ refused: `line ${USAGE_LOG_SESSION.log.length + 1} of the usage log is of log version 3, which the mod does not know (it knows versions 1 and 2)` })
+  const later = `${USAGE_LOG_SESSION.logText}${JSON.stringify({ log: 4, t: 99, adapter: 'pi', session: 's', project: null, type: 'prompt' })}\n`
+  expect(readUsageLog(later)).toEqual({ refused: `line ${USAGE_LOG_SESSION.log.length + 1} of the usage log is of log version 4, which the mod does not know (it knows versions 1, 2 and 3)` })
+})
+
+test("a version 3 script entry reads as an entry and adds nothing the mod counts", async () => {
+  const script = { log: 3, t: 99, adapter: 'pi-agent', session: 's', project: null, type: 'script', skill: 'spec-to-tickets', script: 'check_tickets.py', status: 'ok' }
+  const read = readUsageLog(`${JSON.stringify(script)}\n`)
+  if (!('sessions' in read)) throw new Error(read.refused)
+  expect(read.skipped).toBe(0)
+  expect(read.sessions[0]?.events).toEqual([])
+  // Near miss: one missing its status is no entry.
+  const { status: _, ...cut } = script
+  expect(readUsageLog(`${JSON.stringify(cut)}\n`)).toEqual({ sessions: [], skipped: 1 })
 })
 
 test('lines that are no entry are skipped and counted, and the rest still counts', async () => {
