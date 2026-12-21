@@ -140,6 +140,11 @@ under its `scripts/` folder in its `scripts` list, each with its `path`
   a language-agnostic syntax-tree tool, names that tool in its entry
   (`tool`), and sets `ci: false` when the tool cannot run in CI. Tool names in
   skill text are examples, never requirements.
+- Never let a `toolchain`-tier script run a tool found in the project root or
+  any folder inside it, even one that is on PATH: the project may be
+  untrusted, so a tool there counts as missing. Each script carries its own
+  lookup code, and `tests/test_toolchain_planted_tools.py` checks them all; a
+  new script needs an entry there.
 
 Golden cases live outside skill folders, under
 `stack/fixtures/scripts/<skill>/<script>/`, one folder per case: `case.yaml`

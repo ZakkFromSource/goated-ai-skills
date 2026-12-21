@@ -45,15 +45,60 @@ folder inside it.
 
 ## Acceptance Criteria
 
-- [ ] The test discovers toolchain scripts from the registry and covers
+- [x] The test discovers toolchain scripts from the registry and covers
       both current scripts.
-- [ ] It fails on `migrate.py` as committed at `4ebc25b` (the planted
+- [x] It fails on `migrate.py` as committed at `4ebc25b` (the planted
       program runs), and passes on current `main`. Both results are
       recorded in the ticket.
-- [ ] A registry entry with `tier: toolchain` whose script the test cannot
+- [x] A registry entry with `tier: toolchain` whose script the test cannot
       exercise fails loudly, not silently.
-- [ ] The Script Steps rule is written; touched files stay under their caps.
-- [ ] The three repo checks pass.
+- [x] The Script Steps rule is written; touched files stay under their caps.
+- [x] The three repo checks pass.
+
+## Implementation Notes
+
+- **Test.** `tests/test_toolchain_planted_tools.py` reads the toolchain
+  scripts from the registry. How to start a script, and which programs it
+  looks up, is not in the registry (`run_scanners.py` lists `python` as its
+  tool but runs four scanners), so each script has an entry in `EXERCISES`.
+  A script without one fails the test and names itself.
+- **Control.** The same planted tools, put on PATH outside the project, must
+  all run. An exercise that stops reaching the lookup therefore fails
+  instead of passing because nothing ran.
+- **Replaced file.** The shared test also covers the project root, so
+  `tests/test_code_migrations.py`, which held only the root and subfolder
+  cases for `migrate.py`, is removed.
+- **Hook support.** None: no skill, trigger, route or script changed.
+- **Known limit.** If an existing script starts looking up another tool,
+  nothing tells the test; its author must add the name to that entry's
+  `tools`.
+
+## Proof
+
+- **Red**, `4ebc25b`'s `migrate.py` in a scratch copy of the repo, on
+  Windows (Python 3.14) and Linux (3.12):
+  `test_a_tool_in_a_project_folder_on_path_never_runs` fails for
+  `code-migrations/scripts/migrate.py` with "'ast-grep' : the script ran a
+  tool from a PATH folder inside the project". The other three tests pass;
+  that version already skipped the project root.
+- **Green**, the scripts at `44e89f1`: 4 tests pass on Windows with Python
+  3.14 and 3.11, and on Linux with 3.12.
+- **Each case can fail**, in the scratch copy: with both lookups replaced by
+  a plain `shutil.which`, the root and subfolder cases fail for both scripts
+  and name every planted tool. With a `goated` entry changed to `toolchain`,
+  the test fails and names that script.
+- **Repo checks**, on Windows with Python 3.14: `validate_skills.py` and
+  `compare_v1_v2_context.py` exit 0; the full suite passes, 1,672 tests with
+  3 skipped. This full run came before the review fix below.
+- **Review fix.** With `NoDefaultCurrentDirectoryInExePath` set, as agent
+  shells do, Windows does not search the current folder, so the root case
+  passed even with the scripts' "keep only a match in `entry`" guard
+  removed. The test now drops that variable, in any letter case, from the
+  script's environment. With it set to `1` in the parent shell on Windows:
+  - **Red**, the guard removed from both scripts in a scratch copy:
+    `test_a_tool_in_the_project_root_never_runs` fails for both and names
+    every planted tool. Before the fix, all 4 tests passed there.
+  - **Green**, the scripts unchanged: 4 tests pass on Python 3.14 and 3.11.
 
 ## Expected Proof
 
