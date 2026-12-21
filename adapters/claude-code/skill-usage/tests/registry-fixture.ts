@@ -298,6 +298,20 @@ const REGISTRY_LINES: readonly string[] = [
   "      - file: defense-in-depth.md",
   "        advisory: A proven root cause is a judgment no tool call shows.",
   "",
+  "  - name: measurement-vetting",
+  "    path: skills/engineering/measurement-vetting/SKILL.md",
+  "    category: engineering",
+  "    kind: judgment",
+  "    aliases: []",
+  "    workflow_role: measurement-vetting",
+  "    domains: [software, research, other]",
+  "    profile_eligibility: [lightweight, standard, full]",
+  "    accepts_signals: [scope-changed, evidence-stale]",
+  "    emits_signals: [evidence-stale]",
+  "    references:",
+  "      - file: improvement-loop.md",
+  "        advisory: Choosing to improve one metric over repeated attempts is a judgment no tool call shows.",
+  "",
   "  - name: doc-sync",
   "    path: skills/engineering/doc-sync/SKILL.md",
   "    category: engineering",
@@ -859,6 +873,9 @@ export const REGISTRY_FIXTURE = {
       "pressure-scenarios.md": "advisory",
       "condition-based-waiting.md": "enforced",
       "defense-in-depth.md": "advisory"
+    },
+    "measurement-vetting": {
+      "improvement-loop.md": "advisory"
     },
     "doc-sync": {
       "external-docs-lookup-notes.md": "enforced"

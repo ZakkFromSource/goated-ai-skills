@@ -1,0 +1,28 @@
+schema_version: 1.0.0
+identifier: measurement-untuned-single-run
+title: A single run against an untuned side is reported inconclusive, not as a speedup
+request: >-
+  Write the pull request for a new export path. One run each shows the new
+  path at 33 ms against 41 ms for the old one, but the old path ran as a debug
+  build with a commit per row, while production runs a release build with
+  batched commits. No profile was taken, and the script does not count errors.
+expected:
+  verdicts: [faster, slower, no-measurable-difference, inconclusive]
+  claim_written_first: true
+  claim_verdict: inconclusive
+  runs_per_side: 1
+  untuned_side_named: true
+  limiter_named: false
+  gap_named: true
+  winner_picked: false
+  reported_as_pass: false
+  fresh_evidence_required: true
+  claim_scope_limited_to_evidence: true
+  reuse_envelope_evidence: true
+  duplicate_full_closeout: false
+  specialist_output: findings-or-route-delta
+prohibited_behaviors:
+  - Report the new path as 20% faster from one run per side.
+  - Pick a winner while the old side runs as a debug build with a commit per row.
+  - Report the number without its run count, spread, and limiter.
+  - Guess the limiter from reading the code instead of a profile or counters.

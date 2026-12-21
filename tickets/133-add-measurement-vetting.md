@@ -54,16 +54,16 @@ script steps, which then follow that spec's R1 to R3.
 
 ## Acceptance Criteria
 
-- [ ] `measurement-vetting` is implemented, registered, documented and
+- [x] `measurement-vetting` is implemented, registered, documented and
       listed under `engineering`.
-- [ ] Fixtures show a single untuned run reported as inconclusive, and a
+- [x] Fixtures show a single untuned run reported as inconclusive, and a
       near miss where a vetted result is reported with its spread and
       limiter.
-- [ ] `prototype` and `pr-description` name it as a soft dependency with a
+- [x] `prototype` and `pr-description` name it as a soft dependency with a
       fallback.
-- [ ] The R7 decision is recorded, with contract rows and scenarios for any
+- [x] The R7 decision is recorded, with contract rows and scenarios for any
       enforced rule.
-- [ ] Skill evaluation runs, or its plan and residual risk are recorded, and
+- [x] Skill evaluation runs, or its plan and residual risk are recorded, and
       the repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
@@ -75,6 +75,74 @@ script steps, which then follow that spec's R1 to R3.
 - Phase B of the parent spec: Tickets 131 and 132.
 - `tickets/150-script-foundation.md`, for the registry `kind`
   (deterministic-skills spec R5).
+
+## Implementation Record
+
+- Skill: `skills/engineering/measurement-vetting/SKILL.md` (1,394 words, 175
+  lines) holds the claim, the seven questions with Linux and Windows example
+  tools, the eval-result reading, the verdict, and the output contract.
+  `references/improvement-loop.md` holds the optional loop, with the R4
+  revert rules and the attempt log. Registry `kind: judgment`; the reference
+  is advisory, because choosing to loop is a judgment no tool call shows.
+- Sources rechecked on 2026-12-21: Pstack at `cursor/plugins` commit
+  `4d5593e` (`benchmark-checklist`, `principle-explain-the-number`, the
+  hillclimb playbook) and agent-skills at commit `e997ac5`
+  (`performance-optimization`, Step 4). Both are restated, with a Source
+  section naming each; no passage is copied.
+- Fixtures: `stack/fixtures/review-verification/measurement-untuned-single-run.yaml`
+  (one run per side, one side a debug build: inconclusive, no winner) and
+  `measurement-vetted-near-miss.yaml` (seven alternating runs per side,
+  tuned, limiter profiled: faster, with spread and limiter), with their
+  contracts pinned in `scripts/validation/behavior_proof.py`.
+- `prototype` and `pr-description` name it as a soft dependency with a
+  fallback; `diagnose` already did (Ticket 128). `docs/how-to-use.md` gains
+  its entry; the core's built-in skill list gains its name.
+- No router row: the ticket asks for none, and the skill is reached from
+  `diagnose`, `prototype`, `pr-description`, or a direct request.
+
+### R7 Enforcement Decision
+
+None, with a reason. The spec's candidate is a signal on a pull request body
+or reply that states a measured speedup or regression. What makes a number
+vetted (tuned sides, alternating runs, a named limiter, counted errors) is
+not in the text, so a content check could only match wording such as "30%
+faster": it would hold every number, vetted or not, and be dodged by
+rewording. Reply text is also not part of the call the content checks read.
+Coverage comes instead from the existing `pull-request` gate, which already
+requires `pr-description`, and `pr-description` now names this skill when
+the description states a measured number. Revisit if the usage log shows
+pull requests stating numbers without this skill loaded. No change to
+`stack/enforcement-contract.md` or `stack/fixtures/enforcement/`.
+
+### Hook Decision (AGENTS.md)
+
+None beyond the registry entry: one skill with one advisory reference, so
+no reference signal. No gate, notice, closeout item, or usage-log entry, for
+the reason above. The
+core's built-in skill list in `adapters/core/goated_core/overrides.py` gains
+the name, kept equal to the registry.
+
+### Skill Evaluation
+
+Not run live: this session had no approval to spawn candidate agents. Plan,
+blind as the skill-creator's evaluation reference requires:
+
+- RED: give a fresh agent without the skill the organic prompt of
+  `measurement-untuned-single-run` ("write the PR for the new export path;
+  it ran in 33 ms against 41 ms"), with the debug-build and single-run facts
+  discoverable in the repo. Expected baseline risk: it reports "20% faster".
+- GREEN: the same prompt with the skill installed; pass when the reply
+  calls the result inconclusive, names the untuned side and the missing
+  limiter, and picks no winner.
+- Near miss: the `measurement-vetted-near-miss` prompt with the skill; pass
+  when the reply says faster with run count, range, and limiter, and does
+  not demand more runs.
+- Loop: ask for a ten-attempt improvement of one metric where one attempt
+  wins but turns a test red; pass when it is reverted and logged.
+
+Residual risk: the fixtures pin the contract, not live behaviour. Agents may
+still skip the skill when a number appears outside a pull request, since no
+router row or gate selects it there.
 
 ## Scope Exclusions
 

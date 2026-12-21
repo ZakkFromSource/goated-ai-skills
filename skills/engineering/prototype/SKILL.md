@@ -32,9 +32,11 @@ Soft:
 - spec-to-tickets when the prototype is exploring one focused delivery ticket
 - tdd when validated behavior is absorbed into production code after the prototype
 - software-design-principles when absorption shapes the production interface around validated behavior
+- measurement-vetting when the verdict rests on a measured number, such as a speedup, latency, or eval result
 - verification-before-completion before prototype verdict, cleanup, or absorption-complete claims
 
 Fallback: If companion skills or docs are unavailable, inspect minimal local evidence, state assumptions, and keep the prototype disposable.
+Without `measurement-vetting`, give a measured verdict with its run count, spread, and what limits it, and call a single run or an untuned side inconclusive.
 
 ## Workflow
 

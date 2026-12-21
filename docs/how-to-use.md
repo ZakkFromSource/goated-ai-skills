@@ -344,6 +344,14 @@ contract.
 - **Typical output**: Repro evidence, hypotheses, root-cause proof, ruled-out causes, and fix direction.
 - **Pipeline role**: Specialized delivery branch before `writing-plans` or `tdd`.
 
+#### `measurement-vetting`
+
+- **Purpose**: Vets a measured number before it is reported or acted on.
+- **Use when**: You have a speedup, regression, latency, throughput, benchmark, or eval result to report or decide on, or want to improve one metric over repeated attempts.
+- **Typical input**: The number or planned measurement, the decision it feeds, the measurement script, and each side's build, settings, and data.
+- **Typical output**: A verdict of faster, slower, no measurable difference, or inconclusive, with the run count, spread, and limiter. The optional loop adds an attempt log of kept and reverted changes.
+- **Pipeline role**: Named by `diagnose` for performance symptoms and by `prototype` and `pr-description` when a verdict or description rests on a measured number. No router row: it is reached from those skills or by direct request.
+
 #### `tdd`
 
 - **Purpose**: Guides behavior-first red, green, refactor work.
