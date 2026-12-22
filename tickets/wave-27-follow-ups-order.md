@@ -32,6 +32,7 @@ accepted them on 2026-12-22. Blockers are written as ticket paths.
    - Overlaps: none.
    - Enables: final delivery.
 6. `tickets/179-hidden-commands-meet-the-gates.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: `tickets/170-a-check-counts-only-when-it-checks.md`
    - Overlaps: the shared core, the contract and its scenarios with any core
      ticket in the same wave.
@@ -51,7 +52,7 @@ accepted them on 2026-12-22. Blockers are written as ticket paths.
 
 ## Ready Frontier
 
-- `tickets/179-hidden-commands-meet-the-gates.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 

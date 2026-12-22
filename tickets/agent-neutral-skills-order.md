@@ -6,14 +6,17 @@ agent names, folders, tools and shells, and the places found were read.
 Blockers are written as ticket paths.
 
 1. `tickets/175-project-skills-go-where-every-agent-looks.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Overlaps: the registry with any ticket that adds a reference.
    - Enables: Ticket 178.
 2. `tickets/176-inventories-know-every-agents-files.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: `tickets/163-more-command-sources.md`, `tickets/164-wider-source-inventory.md`
    - Overlaps: none once 163 and 164 merge.
    - Enables: final delivery.
 3. `tickets/177-commit-commands-fit-the-users-shell.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Overlaps: none.
    - Enables: final delivery.
@@ -29,9 +32,7 @@ Blockers are written as ticket paths.
 
 ## Ready Frontier
 
-- `tickets/175-project-skills-go-where-every-agent-looks.md`
-- `tickets/176-inventories-know-every-agents-files.md`
-- `tickets/177-commit-commands-fit-the-users-shell.md`
+- `tickets/178-install-notes-for-every-common-agent.md`
 
 ## Coverage
 
