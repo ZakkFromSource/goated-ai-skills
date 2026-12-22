@@ -1,14 +1,14 @@
 # Wave 27 Follow-Ups Delivery Order
 
 Source: follow-ups that Wave 27's reviews and syncs found (2026-12-21 and
-2026-12-22), accepted by the maintainer on 2026-12-22. Blockers are written
-as ticket paths.
+2026-12-22), and Ticket 179, which Ticket 170's reviews found. The maintainer
+accepted them on 2026-12-22. Blockers are written as ticket paths.
 
 1. `tickets/170-a-check-counts-only-when-it-checks.md`
    - Blocked by: None
    - Overlaps: the shared core, the contract and its scenarios with any core
      ticket in the same wave.
-   - Enables: final delivery.
+   - Enables: Ticket 179.
 2. `tickets/171-sync-the-category-readmes.md`
    - Blocked by: None
    - Overlaps: none.
@@ -26,10 +26,16 @@ as ticket paths.
    - Blocked by: None
    - Overlaps: none.
    - Enables: final delivery.
+6. `tickets/179-hidden-commands-meet-the-gates.md`
+   - Blocked by: `tickets/170-a-check-counts-only-when-it-checks.md`
+   - Overlaps: the shared core, the contract and its scenarios with any core
+     ticket in the same wave.
+   - Enables: final delivery.
 
 ## Waves
 
 - Wave 28: 170 to 174, beside Tickets 163 and 164. All can run in parallel.
+- Wave 29: 179, beside Tickets 175 to 177.
 
 ## Merge Notes
 
@@ -53,3 +59,5 @@ as ticket paths.
 - Skill guidance and the schema text on listed checks → 172
 - Two description gaps, and the Codex and Hermes install notes → 173
 - The validator's encoding stop → 174
+- Pushes and commits hidden inside quoted or nested text, and what a crash in
+  the core does → 179
