@@ -37,7 +37,9 @@ Take the first that works:
 | Library | A small program that imports the built package as a user would | Output, returned values |
 
 For a short-lived command there is no server to keep alive: launch means build
-once, then give each drive a fresh session and folder.
+once, then give each drive a fresh session and folder. The health check is that
+the built command under test runs and reports the expected version or help, and
+cleanup removes only the scratch folder.
 
 A dry run or test mode may still use the network, open a browser, or write
 files. Watch what it does once before trusting its name.
@@ -74,9 +76,10 @@ Prefer accessibility actions, which need neither. When a step needs real input:
 
 - Tell the user first, sound included, and agree on a time when they are not
   using the computer. Before each action, wait for input to go quiet.
-- Just before a press, check that the window under the pointer belongs to the
-  run. If not, press nothing. Another window may have come to the front, and the
-  click would land in the user's work.
+- Check the target just before sending anything: the window under the pointer for
+  a click, the focused window for typing. If it is not the run's, send nothing.
+  Another window may have come to the front, and the input would land in the
+  user's work.
 - If the pointer moved during an action, fail the step and say so. Do not count
   it for or against the app.
 - Capture the app's own window, not the whole screen.

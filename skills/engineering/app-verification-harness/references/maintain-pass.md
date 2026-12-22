@@ -23,11 +23,14 @@ available and allowed, else one at a time. Give each this brief:
 > From source, explain how a user reaches and uses <feature>, starting from
 > <feature file>. Do not run the app or edit files. Return: a short summary,
 > source entry points, likely drift with `path:line` or "none", one recipe for
-> checking it live, and a status.
+> checking it live, and a status: `DONE`, `DONE_WITH_CONCERNS`,
+> `NEEDS_CONTEXT`, or `BLOCKED`.
 
 Then:
 
 - confirm that every feature file has a result, and check each cited drift;
+- on `NEEDS_CONTEXT` or `BLOCKED`, supply what is missing or read that feature
+  yourself;
 - combine recipes that share an app state;
 - look through recent changes for user-facing features missing from the map,
   naming a source path for each before adding it.
@@ -37,6 +40,12 @@ Then:
 Do this even when the source looks clean. Follow the harness's own launch
 model: one instance driven in series, or a fresh session per drive for
 short-lived commands.
+
+First compare the harness with
+[Stop What You Started](driving-and-isolation.md#stop-what-you-started) and,
+when it sends real input,
+[Shared Mouse, Keyboard, And Screen](driving-and-isolation.md#shared-mouse-keyboard-and-screen).
+A missing rule is a harness gap: correct it before driving.
 
 - Run the health check before the first drive, on each new session, and after
   any failed drive. If the app looks stuck while the check passes, return to a

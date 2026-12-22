@@ -69,8 +69,8 @@ offer create mode.
    choosing a driver. Done when each question has an answer with a source, or
    is a question for the user.
 
-2. **Start the app as it is.** A harness written against a broken base teaches
-   wrong steps, so fix a failed start within scope or report it and stop. Use
+2. **Start the app as it is.** Steps recorded while the app is failing cannot
+   be trusted, so fix a failed start within scope or report it and stop. Use
    test data and test modes; ask before a launch reaches a paid, shared, or
    production service. **Ask before installing a driver dependency**, naming
    the package and where it goes. Done when the app is usable, not merely
@@ -121,10 +121,11 @@ The generated harness repeats these; it is read without this skill.
   removes, and is checked there after cleanup.
 - **Never weaken a journey to make it pass.** If a precondition is missing,
   the journey fails and the reason goes in that feature's Gotchas.
-- **Stop only what the run started**, by recorded process id or the driver's
-  own handle, never by process name. If something else holds a port, choose
-  another port; do not stop its owner.
-- **Drive the user's path**, not internal setters or test-only endpoints.
+- **Stop only what the run started**, by recorded process id and start time or
+  the driver's own handle, never by process name. If something else holds a
+  port, choose another port; do not stop its owner.
+- **Drive the user's path**, never a shortcut that skips the interface, such as
+  setting state in code or calling a route that exists only for tests.
   Capture the action and the resulting state, and check side effects such as
   saved rows or files.
 - **Use an isolated browser profile**, created for the run, never the user's
@@ -168,10 +169,8 @@ Evidence, and Left running.
 The main agent owns user questions, approvals, all driving of the app, edits,
 and the outcome. Delegate only read-only source work, such as one feature per
 reader, when subagents are available and allowed; otherwise read the features
-in sequence. A reader returns a summary, source paths, likely drift, one
-recipe, and a status: `DONE`, `DONE_WITH_CONCERNS`, `NEEDS_CONTEXT`, or
-`BLOCKED`. Check cited drift before acting on it. On `NEEDS_CONTEXT` or
-`BLOCKED`, supply what is missing or read that feature yourself.
+in sequence. [Maintain Pass](references/maintain-pass.md) gives the reader's
+brief and statuses. Check cited drift before acting on it.
 
 ## Guardrails
 

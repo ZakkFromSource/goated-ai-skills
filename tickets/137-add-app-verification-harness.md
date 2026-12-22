@@ -128,7 +128,8 @@ both R7 and the `AGENTS.md` rule on hooks for new skills.
 - **No closeout item:** the harness's evidence feeds
   `verification-before-completion` and the existing `Proof` item.
   `harness-template.md` proposes listing the harness command among the
-  project's checks, which is what Ticket 167 would let `Proof` read.
+  project's checks. `Proof` counts a check listed in the project's standards
+  profile when the session started (Ticket 167, merged).
 - **Usage log:** no new entry kind. The registry fixture was regenerated.
 
 No contract rows or enforcement scenarios were added, because no rule is
@@ -205,3 +206,21 @@ What the trial changed in the skill's references:
 2026-12-22, after the reference changes: `validate_skills.py` and
 `compare_v1_v2_context.py` exit 0; all 1,670 unit tests pass, 3 skipped, run as
 ten parallel groups. Later edits touched only this ticket.
+
+## Review
+
+2026-12-22: an independent review of `530cdad` found nothing critical and judged
+the structure, registration, and enforcement decision sound. Its fixes:
+
+- The generated harness is read without the skill, but lacked two safety lessons
+  from the trial. The template now carries them: processes are recorded and
+  matched by id and start time, and real input goes only to a window of the run.
+  The maintain pass checks existing harnesses for both.
+- The window check covered clicks only. It now covers typing, by the focused
+  window.
+- Two phrases close to the Pstack source were restated.
+- Health check and cleanup are now defined for short-lived commands.
+- Reader statuses moved from `SKILL.md` to `maintain-pass.md` to make room.
+
+The trial was not repeated. Checks after these fixes: `validate_skills.py` exits
+0, and the test modules that read this skill or its fixtures pass.
