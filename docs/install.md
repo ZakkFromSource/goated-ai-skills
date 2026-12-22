@@ -61,17 +61,36 @@ snapshot so the agent does not treat it as the current distribution.
 Copying by hand stays supported. To refresh from a checkout of this repo
 instead, use the opt-in sync tool in `tools/`. List your install targets in
 `~/.goated/sync.yaml`: a distribution root, a flat discovery copy, the stack
-files, or the shared policy as one file. Then run:
+files, or the shared policy as one file.
+
+After a change to `skills/` or `stack/` reaches your checkout, preview the sync
+from the checkout's root folder:
 
 ```powershell
 uv run python tools/sync_installed_copies.py
 ```
 
-The default run shows what would change in each target, with a diff, and
-writes nothing. `--write` copies new and changed files to the configured
-targets only. Installed files the source no longer has are listed and kept
-unless you also pass `--delete`. The tool keeps no backup, so read the diff
-first. [tools/README.md](../tools/README.md) documents the config format,
+The preview writes nothing, so you can run it at any time. What it shows tells
+you what to do next:
+
+- **Every target says "up to date".** You are done. Don't run `--write`; there
+  is nothing to copy.
+- **A target lists changes.** Read the diff. If you want the changes, run the
+  same command again with `--write`:
+
+  ```powershell
+  uv run python tools/sync_installed_copies.py --write
+  ```
+
+If your config is not at `~/.goated/sync.yaml`, add `--config <path>` to both
+commands. Always sync from the same checkout. Another checkout can have
+different line endings, and then files are listed as updates with no visible
+diff.
+
+`--write` copies new and changed files to the configured targets only.
+Installed files the source no longer has are listed and kept unless you also
+pass `--delete`. The tool keeps no backup, so back up first if you may want the
+old copies. [tools/README.md](../tools/README.md) documents the config format,
 its layouts, and what the tool refuses, and
 [tools/sync.example.yaml](../tools/sync.example.yaml) is a starting config.
 No skill depends on the tool.
