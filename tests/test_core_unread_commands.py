@@ -10,10 +10,12 @@ from __future__ import annotations
 import tempfile
 import time
 import unittest
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
-from claude_code_adapter_support import Session, decision, reason
+from claude_code_adapter_support import ROUTER, Session, decision, reason
 
 from goated_core import request as core_request
 from goated_core import shell
@@ -21,6 +23,20 @@ from goated_core import shell
 PUSH = "git push origin feature"
 FORCED = "git push --force origin feature"
 COMMIT = 'git commit -m "Add the export"'
+READ = shell._segments  # The reading as it is, with no fault.
+
+
+@contextmanager
+def unreadable(mark: str) -> Iterator[None]:
+    """The core fails on each command whose text holds `mark`, and on no other."""
+
+    def segments(command: str, *args, **kwargs) -> list:
+        if mark in command:
+            raise RuntimeError("a fault")
+        return READ(command, *args, **kwargs)
+
+    with mock.patch.object(shell, "_segments", segments):
+        yield
 
 
 class UnreadCommandTests(unittest.TestCase):
@@ -112,11 +128,92 @@ class UnreadCommandTests(unittest.TestCase):
                               agent_type="general-purpose")
         self.assert_held(held, "hard-limit")
 
+    def test_a_subagent_is_told_to_hand_the_command_back(self) -> None:
+        # Nobody types a subagent's prompts, so it has no person to ask.
+        self.s.prompt("Tidy the notes.")
+        agent = self.s.subagent("a1")
+        agent.prompt("Tidy the notes.", hook=False)
+        for command in (PUSH, COMMIT):
+            with self.subTest(command=command), unreadable("git"):
+                text = reason(agent.call("Bash", {"command": command}, agent_id="a1",
+                                         agent_type="general-purpose"))
+                self.assertIn("hand it back to the main agent", text)
+                self.assertNotIn("ask the person", text)
+
     def test_the_raw_text_is_searched_in_linear_time(self) -> None:
         started = time.perf_counter()
         self.assertEqual(decision(self.judged("git " * 100_000)), "pass")
         self.assertEqual(decision(self.judged("push " * 100_000 + "git")), "pass")
         self.assertLess(time.perf_counter() - started, 20)
+
+
+class LaterTurnTests(unittest.TestCase):
+    """One command can't be read, and it stays in the turns the core reads."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.s = Session(Path(temporary.name))
+        self.s.prompt("Tidy the notes.")
+        self.s.load(ROUTER)
+        self.s.say("goated-route: direct")
+        failing = unreadable("BOOM")
+        failing.__enter__()
+        self.addCleanup(failing.__exit__, None, None, None)
+        self.assertEqual(decision(self.s.run("ls")), "pass")
+
+    def saved(self):
+        return self.s.config.settings().store().load(self.s.session_id)[0]
+
+    def test_an_override_typed_in_a_later_turn_clears_only_the_hold_it_matches(self) -> None:
+        self.assertIn("allowed without checks", self.s.run("ls BOOM")["systemMessage"])
+        for prompt, command, clears in (
+            ("Push feature to origin.", PUSH, True),
+            ("Force-push feature to origin.", FORCED, True),
+            ("Commit it, skip commit-message.", COMMIT, True),
+            ('Commit with the message "Add the export".', COMMIT, True),
+            ("Push feature to origin.", "git push origin main", False),
+            ("Push feature to origin.", FORCED, False),
+            ("Push feature to origin.", COMMIT, False),
+            ("Commit it, skip commit-message.", PUSH, False),
+            ("Carry on.", PUSH, False),
+        ):
+            with self.subTest(prompt=prompt, command=command):
+                self.s.prompt(prompt)
+                self.assertEqual(decision(self.s.run(command)), "pass" if clears else "deny")
+
+    def test_an_override_lasts_only_its_own_turn(self) -> None:
+        self.s.run("ls BOOM")
+        self.s.prompt("Push feature to origin.")
+        self.s.prompt("Now tidy the notes.")
+        self.assertEqual(decision(self.s.run(PUSH)), "deny")
+
+    def test_the_prompt_says_that_an_earlier_command_could_not_be_read(self) -> None:
+        self.s.run("ls BOOM")
+        shown = self.s.prompt("Push feature to origin.")
+        self.assertIn("recorded your override", shown)
+        self.assertIn("RuntimeError: a fault", shown)
+
+    def test_a_prompt_settles_nothing_from_a_turn_it_cannot_read(self) -> None:
+        self.assertEqual(decision(self.s.run(COMMIT)), "deny")
+        held = self.saved()
+        self.assertEqual([hold["gate"] for hold in held.open_holds], ["commit"])
+        self.s.run("ls BOOM")
+        self.s.load("commit-message")
+        self.s.prompt("Push feature to origin.")
+        after = self.saved()
+        self.assertEqual(after.overrides["phrases"], ["Push feature to origin"])
+        self.assertEqual((after.open_holds, after.friction, after.last_turn, after.loads),
+                         (held.open_holds, 0, held.last_turn, held.loads))
+
+    def test_a_turn_passed_over_is_taken_in_once_it_can_be_read(self) -> None:
+        self.assertEqual(decision(self.s.run(COMMIT)), "deny")
+        self.s.run("ls BOOM")
+        self.s.load("commit-message")
+        self.s.prompt("Carry on.")
+        with mock.patch.object(shell, "_segments", READ):  # The fault is fixed.
+            self.s.run("ls")
+        self.assertIn("commit-message", self.saved().loads)
 
 
 class CoreAnswerTests(unittest.TestCase):

@@ -134,7 +134,8 @@ Recorded 2026-12-22: **no gate, notice, or closeout item is added.**
 **To know when it is in use:**
 
 - A command the core can't read stays in the turns it reads, so later commits
-  and pushes meet the hold too, until a compaction.
+  and pushes meet the hold too, until a compaction. An override typed for
+  such a turn clears it for that turn (see Review Fixes).
 - The Claude Code adapter's warning for other calls names `CommandUnread`,
   followed by the fault itself.
 
@@ -160,6 +161,49 @@ touches no dependency and holds no secret; the diff was read instead.
 - **Residual risk:** the known gaps above, and a failure on a command whose
   text hides the words themselves (`g=git; $g push`). The gates guard against
   skipped steps, not an agent working to defeat them.
+
+## Review Fixes
+
+An independent review of `7084059`, on 2026-12-22, found one important fault
+and three small ones. All four are fixed, item 2 by a slightly wider rule than
+the one proposed. The review also ran 15 test modules on Linux, on Python 3.11
+and 3.14, and they passed.
+
+1. **An override typed in a later turn didn't clear the hold (important).**
+   `record_prompt` took in the earlier turns before it recorded the prompt's
+   overrides, so a command it couldn't read lost them. It now records them
+   either way. When the reading fails, it goes back to the state as saved, so
+   no open hold is settled and no fact is taken in, and a warning says so. The
+   tests keep the fault on one command's text across turns. They cover a push,
+   a force-push and a commit, requests that don't match, and an override that
+   must end with its turn. The clearing cases failed before the fix.
+2. **A heredoc in a plain `( … )` could end too early.** Its body now ends
+   only at the delimiter alone on its line, as in Bash. The proposed rule was
+   to allow the early end (`EOF)`) only when the innermost group is a `$(`.
+   Bash 5.3 also ends it early in a plain group inside a `$( )`, and in a
+   `<( )`. That rule would have hidden a push the core sees, as in
+   `diff <(cat <<E⏎x⏎E) b; git push`, so the early end holds anywhere inside
+   either. Backquotes don't end it early in Bash, but the core can't tell
+   their text from a `$( )`'s, so a plain group in backquotes keeps the fault.
+3. **The crash hold's text misdirected.** A subagent is now told to hand the
+   command back to the main agent. The text no longer says that the command
+   that failed was in this turn.
+4. **The known gaps read as complete.** The contract now names the review's
+   seven forms and says that the forms are examples of each kind. The reading
+   was not widened for them.
+
+**Compared again** with `7084059`: all 116,636 real commands read the same. Of
+the 60,000 generated ones, 3 differ, each an invalid command with a heredoc in
+a group.
+
+**Checks after the fixes,** on Windows: the validator,
+`compare_v1_v2_context.py`, and 48 affected test modules on Python 3.11 and
+3.14. The skill-usage mod's copy of the hold texts still matches. The fixes
+themselves were not run on Linux, and the full suite stays deferred to the
+merge.
+
+**Left for a later ticket:** `$r = git push` in PowerShell reads as no push, as
+it did before this ticket.
 
 ## Acceptance Criteria
 

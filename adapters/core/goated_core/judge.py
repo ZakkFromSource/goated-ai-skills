@@ -226,8 +226,7 @@ def _judge_unread_call(settings: Settings, situation: Situation, call: Call,
     store = settings.store()
     turns, prompt_key = read(None)
     current = turns[-1]
-    # Nobody types a subagent's prompts, so no override applies to it.
-    overrides = {} if situation.agent_id is not None else overrides_for(
+    overrides = None if situation.agent_id is not None else overrides_for(
         store.load(situation.session_id)[0], current, prompt_key)
     holds = unread_commands.holds(call, overrides)
     if not holds:
@@ -498,42 +497,29 @@ def record_prompt(settings: Settings, situation: Situation, typed_text: str | No
     the `ROUTE_CONTINUED` notice (`gates.continued_route_notice`), judged
     after the unseen turns are folded in, so a route line written after the
     last judged call counts for the notice as it does for the gates.
+
+    The overrides are recorded even when a command of those turns could not
+    be read (`shell.CommandUnread`): they are what clears the holds that
+    follow from it. The turns are then left for a later event to take in,
+    their holds open, with a warning.
     """
 
     if situation.agent_id is not None:
         return Decision()
     store = settings.store()
     state, state_warning = store.load(situation.session_id)
-    logging = settings.usage_log is not None
-    turns = None
-    settled: list[tuple[str, str]] = []
+    turns, settled, continued, unread = None, [], None, None
     if typed_text is not None:
-        known = situation.installed_skills() or GOATED_SKILLS
-        found = parse_overrides(typed_text, known)
-        # The log reads the last turn's tail too, unless it logged that turn's end.
-        if state.open_holds or (logging and not _recorder(settings, situation).turn_ended()):
-            turns = unseen(state.last_turn)
-            if turns and state.open_holds:
-                settled = _settle(state, turns, settings)
-        settled += friction.close_turn(state, found)
+        found = parse_overrides(typed_text, situation.installed_skills() or GOATED_SKILLS)
+        try:
+            turns, settled, continued = _take_in_unseen(state, found, unseen, settings, situation)
+        except shell.CommandUnread as fault:
+            # It may have failed halfway, so go on from the state as it was saved.
+            state, state_warning = store.load(situation.session_id)
+            unread = (f"could not take in the turns before this prompt ({fault}), "
+                      "so their holds and facts stay as they were")
     else:
         found = parse_overrides("")
-
-    continued = None
-    if typed_text is not None:
-        # Only from a turn already seen, as the next judged call folds: with
-        # none (after a clear, a reset, or a compaction's start), what a
-        # reader returns may come from before that boundary, which the gates
-        # do not fold either, so the notice and the gates agree.
-        if state.last_turn is not None:
-            before = turns if turns is not None else unseen(state.last_turn)
-            if before:
-                _fold_turns(state, before, settings, situation)
-                # The overrides still kept are the last typed turn's, so a
-                # `skip routing` there routes a task its later lines started.
-                for turn in before:
-                    gates.note_task_routed(state, turn, overrides_for(state, turn, None))
-        continued = gates.continued_route_notice(state)
     state.overrides = {"prompt": prompt_key, **found}
     notices = []
     if found["phrases"]:
@@ -543,7 +529,7 @@ def record_prompt(settings: Settings, situation: Situation, typed_text: str | No
         notices.append(Notice(ROUTE_CONTINUED, continued))
     if typed_text is not None and friction.claim_retrospective_notice(state):
         notices.append(Notice(SESSION_NOTICE, RETROSPECTIVE_NOTICE.format(count=state.friction)))
-    notices += _warnings(state_warning, _save(store, situation.session_id, state))
+    notices += _warnings(state_warning, unread, _save(store, situation.session_id, state))
 
     def log_prompt(recorder: usage_log_module.Recorder) -> None:
         # What the last turn did after its last event, then this prompt and its notices.
@@ -556,6 +542,40 @@ def record_prompt(settings: Settings, situation: Situation, typed_text: str | No
 
     return Decision([], notices + _warnings(_logged(settings, situation, log_prompt)),
                     state.shell)
+
+
+def _take_in_unseen(state: SessionState, found: dict,
+                    unseen: Callable[[str | None], list[Turn] | None],
+                    settings: Settings, situation: Situation,
+                    ) -> tuple[list[Turn] | None, list[tuple[str, str]], str | None]:
+    """Bring `state` up to date at a person's prompt with the turns no event
+    has shown, which `unseen` reads, and close the holds left open, which the
+    prompt's overrides `found` may stand down. Returns those turns when it
+    read them for the holds or the log, the holds closed, as (gate, outcome),
+    and the `ROUTE_CONTINUED` notice, if any."""
+
+    turns = None
+    settled: list[tuple[str, str]] = []
+    # The log reads the last turn's tail too, unless it logged that turn's end.
+    if state.open_holds or (settings.usage_log is not None
+                            and not _recorder(settings, situation).turn_ended()):
+        turns = unseen(state.last_turn)
+        if turns and state.open_holds:
+            settled = _settle(state, turns, settings)
+    settled += friction.close_turn(state, found)
+    # Only from a turn already seen, as the next judged call folds: with
+    # none (after a clear, a reset, or a compaction's start), what a
+    # reader returns may come from before that boundary, which the gates
+    # do not fold either, so the notice and the gates agree.
+    if state.last_turn is not None:
+        before = turns if turns is not None else unseen(state.last_turn)
+        if before:
+            _fold_turns(state, before, settings, situation)
+            # The overrides still kept are the last typed turn's, so a
+            # `skip routing` there routes a task its later lines started.
+            for turn in before:
+                gates.note_task_routed(state, turn, overrides_for(state, turn, None))
+    return turns, settled, gates.continued_route_notice(state)
 
 
 @_one_hook_at_a_time

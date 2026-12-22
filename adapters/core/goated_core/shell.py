@@ -1803,7 +1803,8 @@ def _segments(command: str, shell: str, origin: str = "", runs: bool = True,
     inside, and `in_target` that a redirect's target is one of them."""
 
     deep = depth >= MAX_DEPTH
-    segments = _read_segments(_split_apart(command) if deep else command, shell, in_target)
+    segments = _read_segments(_split_apart(command) if deep else command, shell, in_target,
+                              substituted=origin in (TARGET, WORD))
     for index, segment in enumerate(segments):
         if origin:
             segment.hidden = True
@@ -1825,10 +1826,21 @@ def _segments(command: str, shell: str, origin: str = "", runs: bool = True,
     return segments
 
 
-def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segment]:
+class _Group(NamedTuple):
+    """A group or compound command `_read_segments` is inside: what closes it,
+    or the word that opened a compound one, and whether a heredoc in it may
+    end at a line that goes on with a `)` (see `_heredoc_body`)."""
+
+    closer: str
+    ends_heredocs: bool
+
+
+def _read_segments(text: str, shell: str, in_target: bool = False,
+                   substituted: bool = False) -> list[_Segment]:
     """`_segments`, but the commands inside a segment are left as text in its
     `target_commands` and `word_commands`. `in_target` says `text` stands in a
-    redirect's target: those any of its words run then count as a target's."""
+    redirect's target: those any of its words run then count as a target's.
+    `substituted` says it is what a `$( )` runs."""
 
     powershell = shell == POWERSHELL
     reader = _RunReader(shell)
@@ -1854,7 +1866,7 @@ def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segm
     # Heredocs waiting for their body: delimiter, strip tabs, quoted, owner.
     pending: list[tuple[str, bool, bool, _Segment]] = []
     chain = True  # every separator so far is `&&`
-    open_groups: list[str] = []  # what closes each open group or compound command
+    open_groups: list[_Group] = []
     i, n = 0, len(text)
 
     def add(piece: str, *, quoting: bool = False, opens: bool = False) -> None:
@@ -1913,8 +1925,9 @@ def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segm
         # A redirect still waiting for its word must not take the next command's first one.
         awaiting = ""
         first = current.words[0] if current.words else ""
+        in_substitution = bool(open_groups) and open_groups[-1].ends_heredocs
         if first in COMPOUND_OPEN:
-            open_groups.append(first)
+            open_groups.append(_Group(first, in_substitution))
         kept = bool(current.words or current.redirects or current.heredocs
                     or current.target_commands)
         reader.end(current if kept else None, after)
@@ -1925,11 +1938,14 @@ def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segm
             current.nested = bool(open_groups) or first in SHELL_KEYWORDS
             current.after = after
             segments.append(current)
-        if first in COMPOUND_CLOSE and open_groups and open_groups[-1] in COMPOUND_OPEN:
+        if first in COMPOUND_CLOSE and open_groups and open_groups[-1].closer in COMPOUND_OPEN:
             open_groups.pop()
         if after in GROUP_CLOSE:
-            open_groups.append(GROUP_CLOSE[after])
-        elif open_groups and after == open_groups[-1]:
+            # A `(` in a redirect's place is a `<( )`, which Bash reads as it does a `$( )`.
+            open_groups.append(_Group(GROUP_CLOSE[after], (
+                in_substitution or after == "$("
+                or after == "(" and (substituted or opens_in_target))))
+        elif open_groups and after == open_groups[-1].closer:
             open_groups.pop()
         if opens_in_target:
             target_groups.append(len(open_groups))
@@ -1975,7 +1991,8 @@ def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segm
             end_word()
             i += 1
             for delimiter, strip_tabs, quoted, owner in pending:
-                body, i = _heredoc_body(text, i, delimiter, strip_tabs, ")" in open_groups[-1:])
+                body, i = _heredoc_body(text, i, delimiter, strip_tabs,
+                                        bool(open_groups) and open_groups[-1].ends_heredocs)
                 owner.heredocs.append(body)
                 owner.quoted_heredocs.append(quoted)
                 if not quoted and not powershell:
@@ -2374,10 +2391,11 @@ def _posix_expansion(text: str, i: int, in_double: bool) -> tuple[int, list[str]
 
 
 def _heredoc_body(text: str, i: int, delimiter: str, strip_tabs: bool,
-                  in_group: bool) -> tuple[str, int]:
-    """The heredoc body at `i`, and where what follows it starts. `in_group`
-    says it stands in a `$( )` or `( )`, whose `)` may follow the delimiter on
-    its line (`EOF)`)."""
+                  in_substitution: bool) -> tuple[str, int]:
+    """The heredoc body at `i`, and where what follows it starts.
+    `in_substitution` says it stands in a `$( )` or `<( )`, or in a group
+    inside one: there Bash also ends it at a line that opens with the
+    delimiter and holds a `)` (`EOF)`). In a plain `( )` it does not."""
 
     lines = []
     while i < len(text):
@@ -2387,7 +2405,7 @@ def _heredoc_body(text: str, i: int, delimiter: str, strip_tabs: bool,
         told = line.lstrip("\t") if strip_tabs else line
         if told.strip() == delimiter:
             return "\n".join(lines), end + 1
-        if in_group and delimiter and told.startswith(delimiter) and ")" in told:
+        if in_substitution and delimiter and told.startswith(delimiter) and ")" in told:
             return "\n".join(lines), text.index(delimiter, i) + len(delimiter)
         i = end + 1
         lines.append(line)

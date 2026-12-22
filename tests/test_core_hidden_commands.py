@@ -40,6 +40,9 @@ BASH_FORMS = {
         'echo "$(ls # it\'s\n)"; {0}', 'echo "$(ls # it\'s\n{0}\n)"',
         "echo \"$(cat <<'EOF'\nit's 1) a \"quote\nEOF\n)\"; {0}",
         "echo \"$(cat <<'EOF'\nit's (\nEOF)\"; {0}",
+        # In a `$( )` or `<( )`, the `)` of a plain group may follow the delimiter too.
+        "echo $(cat <<E\nx\nE)\n{0}", "echo $( (cat <<E\nx\nE)\n{0})",
+        "echo \"$( (cat <<E\nx\nE)\n{0})\"", "diff <(cat <<E\nx\nE) b; {0}",
         'echo "$(case "$x" in a) echo "it\'s";; esac)"; {0}', 'echo "$((1 + $({0})))"',
         "echo $((1 + `{0}`))", "echo $((1 << 2))\n{0}", "(( x = $({0}) ))",
         'bash -lc "{0}"', "bash -euo pipefail -c '{0}'", "sh -c '{0}'", "sudo -u x bash -c '{0}'",
@@ -149,6 +152,14 @@ class DataTests(unittest.TestCase):
         for command in COMMITS[:3]:
             with self.subTest(command=command):
                 self.assertEqual(shell.analyze(command, POSIX).commit_message, MESSAGE)
+
+    def test_a_heredoc_in_a_plain_group_ends_only_at_its_delimiter_alone(self) -> None:
+        body = "Every (a) word\ngit push"
+        for command in (f"(git add -A\ngit commit -F - <<E\n{body}\nE\n)",
+                        f"cd app && (git commit -F - <<'E'\n{body}\nE\n) && ls"):
+            with self.subTest(command=command):
+                read = shell.analyze(command, POSIX)
+                self.assertEqual((read.commit_message, read.pushes), (body, []))
 
     def test_a_pull_request_body_that_mentions_a_push_opens_only_the_pull_request(self) -> None:
         read = shell.analyze(

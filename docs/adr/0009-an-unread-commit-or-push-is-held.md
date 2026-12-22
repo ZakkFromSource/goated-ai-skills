@@ -32,7 +32,8 @@ to undo, but it is the last point where the closeout can hold a change.
 - **Only the reading counts.** The rule applies when reading a shell command
   of the turn raises. A request, a transcript, or state that can't be read, a
   fault in a gate, and a fault at any event but a call about to run still
-  fail open.
+  fail open. A prompt's overrides are recorded all the same, since they are
+  what clears the hold.
 - **What looks like a commit or push is held.** The raw text of the call
   about to run is searched for the word `git` and, after it, `push` or
   `commit`, and for nothing else, since a check this simple has little to
@@ -68,7 +69,10 @@ states the exact rule.
   or push, where it used to cost a warning.
 - The core reads every command of the turns it is given, not only the call
   about to run. A command it can't read stays in those turns, so each later
-  commit or push meets the hold until a compaction drops it.
+  commit or push meets the hold until a compaction drops it. An override
+  clears it each time, for the turn it was typed in.
+- Until then the core takes in nothing new from those turns: open holds stay
+  open, and other calls go through unjudged, each with its warning.
 - An adapter needs no change: the decision is an ordinary hold.
 - No conformance scenario can make the core fail, so the core's own tests
   prove this rule. An adapter for another harness gets it from the core.

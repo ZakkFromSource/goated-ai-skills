@@ -624,12 +624,20 @@ word `git` and, after it, `push` or `commit`, the call is held:
   force (`--force`, a short `-f`, `+main`, a deletion).
 - `skip commit-message`, or a typed commit message whose first line is in
   the text, clears the second.
-- A subagent's call is held too, and no override applies to it.
+- A subagent's call is held too, and no override applies to it, so its hold
+  says to hand the command back to the main agent.
 
 Any other call, and every other failure above, goes through with the notice.
-A failure stays while its command is in the turns the core reads, so later
-commits and pushes meet this hold too. No scenario can make the core fail, so
-`tests/test_core_unread_commands.py` proves this rule instead.
+
+A failure stays while its command is in the turns the core reads. So a commit
+or push in a later turn meets this hold too, until a compaction drops the
+command, and each time an override typed for that turn clears it. The core
+records a prompt's overrides even when it can't read the turns before the
+prompt. It then settles no hold and takes in no fact from those turns, and a
+`warning` notice says so; a later event takes them in once it can read them.
+
+No scenario can make the core fail, so `tests/test_core_unread_commands.py`
+proves this rule instead.
 
 State that cannot be read is reset, and a reset can only re-hold, never pass.
 A finished-call event has no action to let through, so its failure adds
@@ -1529,19 +1537,25 @@ redirect word's end, the text is split at every quote and bracket and each
 piece judged, so text that is no command may be taken for one.
 
 Known gaps, where the command isn't seen because its text is known only when
-it runs, or passes through a program the core doesn't read:
+it runs, or reaches its shell in a way the core doesn't follow. Each kind is
+a gap as a whole; the forms named are examples, not the full list:
 
-- a variable's value (`bash -c "$CMD"`, `iex $cmd`), `-EncodedCommand`, and
-  `& ([scriptblock]::Create('…'))`;
-- a script's own commands, one from `<( )` included (`bash <(echo '…')`),
-  a git alias, and code in another language (`python -c`), but for the files
-  an [inline script](#inline-scripts) writes;
-- text changed on its way (`echo '…' | sed … | bash`), printed by a group
-  (`{ echo '…'; } | bash`), or built by a `printf` format that takes values
-  (`printf 'git %s' push | bash`);
-- text handed on by another program: `cmd /c "…"` as one quoted string,
-  `ssh`, `docker exec`, `su -c`, `find -exec bash -c`, `trap`, and
-  `Start-Process`.
+- **A value or a result used as commands:** a variable (`bash -c "$CMD"`,
+  `iex $cmd`), a PowerShell expression (`iex ("git push")`,
+  `& ([scriptblock]::Create('…'))`), `-EncodedCommand`, and what a
+  substitution prints (`$(echo git push)`).
+- **A script's own commands:** a script file, one from `<( )` or a device
+  included (`bash <(echo '…')`, `bash /dev/stdin <<'EOF'`), a git alias, and
+  code in another language (`python -c`), but for the files an
+  [inline script](#inline-scripts) writes.
+- **Text that reaches a shell another way than straight from the command that
+  prints it:** through a program between them (`echo '…' | sed … | bash`,
+  `echo '…' | tee x | bash`, `'…' | Out-String | iex`), from a group
+  (`{ echo '…'; } | bash`), from a `<( )` as input (`bash < <(echo '…')`), or
+  from a `printf` format that takes values (`printf 'git %s' push | bash`).
+- **Text another program runs:** `cmd /c "…"` as one quoted string, `ssh`,
+  `docker exec`, `su -c`, `find -exec bash -c`, `trap`, `Start-Process`, and
+  words `xargs` adds to a command (`echo push | xargs git`).
 
 #### Folder Changes
 

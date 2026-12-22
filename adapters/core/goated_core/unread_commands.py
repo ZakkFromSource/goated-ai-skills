@@ -22,27 +22,33 @@ COMMIT_RE = re.compile(r"\bcommit\b", re.IGNORECASE)
 # What may force a push: a long option, `f` among short ones, or a `+` refspec.
 FORCES_RE = re.compile(r"--(?:force|mirror|delete|prune)|\s-[a-z]*[fd]|\s[\"']?\+", re.IGNORECASE)
 
-FAILED = ("GOATED's check failed while reading a shell command of this turn, so it cannot tell "
-          "what this one does, and its text looks like {what}. A goated-skip line does not clear "
-          "this hold.")
+FAILED = ("GOATED's check failed while reading a shell command, this one or an earlier one it "
+          "still goes by, so it cannot tell what this one does, and its text looks like {what}. "
+          "A goated-skip line does not clear this hold.")
+HAND_BACK = ("If it is held again, hand it back to the main agent in your report: no override "
+             "applies to a subagent's call.")
 
 
-def holds(call: Call, overrides: dict) -> list[Hold]:
+def holds(call: Call, overrides: dict | None) -> list[Hold]:
     """The holds for `call`, about to run in a turn with a command that could
     not be read, which `overrides`, those the turn's person typed, do not
-    clear. None when it is no shell command that looks like a commit or push."""
+    clear. They are None for a subagent's call, which no person's prompt
+    opens. No holds when it is no shell command that looks like a commit or
+    push."""
 
     if call.kind != SHELL_COMMAND:
         return []
     git = GIT_RE.search(call.command)
     if git is None:
         return []
+    by_subagent = overrides is None
+    typed = overrides or {}
     found = []
     if PUSH_RE.search(call.command, git.end()) and not any(
-            _asks_for(request, call.command) for request in overrides.get("pushes", [])):
-        found.append(_push_hold())
-    if COMMIT_RE.search(call.command, git.end()) and not _commit_cleared(call.command, overrides):
-        found.append(_commit_hold())
+            _asks_for(request, call.command) for request in typed.get("pushes", [])):
+        found.append(_push_hold(by_subagent))
+    if COMMIT_RE.search(call.command, git.end()) and not _commit_cleared(call.command, typed):
+        found.append(_commit_hold(by_subagent))
     return found
 
 
@@ -65,27 +71,30 @@ def _names(command: str, name: str) -> bool:
     return re.search(rf"(?<![\w./-]){re.escape(name)}(?![\w./-])", command, re.IGNORECASE) is not None
 
 
-def _commit_cleared(command: str, overrides: dict) -> bool:
-    if "commit-message" in (overrides.get("skills") or ()):
+def _commit_cleared(command: str, typed: dict) -> bool:
+    if "commit-message" in (typed.get("skills") or ()):
         return True
-    subject = (overrides.get("commit_message") or "").strip().split("\n", 1)[0]
+    subject = (typed.get("commit_message") or "").strip().split("\n", 1)[0]
     return bool(subject) and " ".join(subject.split()) in " ".join(command.split())
 
 
-def _push_hold() -> Hold:
+def _push_hold(by_subagent: bool) -> Hold:
+    clears = HAND_BACK if by_subagent else (
+        "If it is held again, ask the person, who allows it for one turn by asking for it in "
+        'plain words in their own prompt, such as "push my-branch to origin". The command must '
+        "then name the branch and remote they named, and a push that may force needs the word "
+        '"force" in their request.')
     return Hold(GATE, STRICT, (
         f"{FAILED.format(what='a push')} Write it more simply first: the push alone, naming its "
-        "remote and branch, with nothing chained or quoted around it. If it is held again, ask "
-        "the person, who allows it for one turn by asking for it in plain words in their own "
-        'prompt, such as "push my-branch to origin". The command must then name the branch and '
-        'remote they named, and a push that may force needs the word "force" in their request. '
-        f"{CHAINED_STEPS}"))
+        f"remote and branch, with nothing chained or quoted around it. {clears} {CHAINED_STEPS}"))
 
 
-def _commit_hold() -> Hold:
+def _commit_hold(by_subagent: bool) -> Hold:
     # No backticks: they would name the skill as one to load, which clears nothing here.
+    clears = HAND_BACK if by_subagent else (
+        'If it is held again, ask the person, who allows it for one turn by typing "skip '
+        'commit-message" in their own prompt, or the commit message itself, which the command '
+        "must then show.")
     return Hold("commit", STRICT, (
         f"{FAILED.format(what='a commit')} Write it more simply first: the commit alone, with its "
-        "message in a file. If it is held again, ask the person, who allows it for one turn by "
-        'typing "skip commit-message" in their own prompt, or the commit message itself, which '
-        f"the command must then show. {CHAINED_STEPS}"))
+        f"message in a file. {clears} {CHAINED_STEPS}"))
