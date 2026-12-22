@@ -1499,9 +1499,17 @@ def _segments(command: str, shell: str = POSIX) -> list[_Segment]:
     reader = _RunReader(shell)
     segments: list[_Segment] = []
     current = _Segment()
-    word: list[str] | None = None
-    redirect_next = False  # the next word is a redirect target
-    redirect_stdout = False  # that redirect takes standard output
+    word: list[str] | None = None  # The pieces of the word being read; None between words.
+    opens_quoted = False  # That word opened with a quote or here-string.
+    has_quoting = False  # Some piece of it is quoted or escaped.
+    # The redirect operator whose word comes next, "" when a plain word does:
+    # `>` writes its file with standard output, `2>` with another stream, `<`
+    # reads it, `<<` and `<<-` name a heredoc's delimiter, and `<<<` gives a
+    # here-string. "rest" is what is left of a target already recorded, after
+    # a `$( )` in it.
+    awaiting = ""
+    # How many groups were open inside each redirect target's own `$( )`.
+    target_groups: list[int] = []
     in_test = False  # inside [[ ]], where < and > compare
     # Heredocs waiting for their body: delimiter, strip tabs, quoted, owner.
     pending: list[tuple[str, bool, bool, _Segment]] = []
@@ -1509,25 +1517,31 @@ def _segments(command: str, shell: str = POSIX) -> list[_Segment]:
     open_groups: list[str] = []  # what closes each open group or compound command
     i, n = 0, len(text)
 
-    here_string_next = False  # the next word is a `<<<` here-string, fed to standard input
-    word_quoted = False  # the word being read opened with a quote or here-string
+    def add(piece: str, *, quoting: bool = False, opens: bool = False) -> None:
+        """Add `piece` to the word being read, or start one with it."""
+
+        nonlocal word, opens_quoted, has_quoting
+        if word is None:
+            word, opens_quoted, has_quoting = [], opens, False
+        word.append(piece)
+        has_quoting = has_quoting or quoting
 
     def end_word() -> None:
-        nonlocal word, redirect_next, in_test, here_string_next, word_quoted
+        nonlocal word, awaiting, in_test
         if word is None:
             return
         value = "".join(word)
         word = None
-        quoted, word_quoted = word_quoted, False
-        if here_string_next:
+        operator, awaiting = awaiting, ""
+        if operator == "<<<":
             current.here_strings.append(value)
-            here_string_next = False
-            return
-        if redirect_next:
+        elif operator in ("<<", "<<-"):
+            pending.append((value, operator == "<<-", has_quoting, current))
+        elif operator in (">", "2>"):
             current.redirects.append(value)
-            if redirect_stdout:
+            if operator == ">":
                 current.out_redirects.append(value)
-            redirect_next = False
+        if operator:
             return
         if value == "[[" and all(w in SHELL_KEYWORDS for w in current.words):
             # Only as the command word, after any keywords (`if [[`, `! [[`):
@@ -1536,19 +1550,20 @@ def _segments(command: str, shell: str = POSIX) -> list[_Segment]:
         elif value == "]]":
             in_test = False
         current.words.append(value)
-        current.quoted_words.append(quoted)
+        current.quoted_words.append(opens_quoted)
 
     def end_segment(after: str = "") -> None:
         """End the current segment at separator `after`."""
 
-        nonlocal current, in_test, chain, redirect_next, here_string_next
+        nonlocal current, in_test, chain, awaiting
+        in_target = bool(awaiting) and after in GROUP_CLOSE
         end_word()
-        if redirect_next and after in GROUP_CLOSE:
+        if awaiting in (">", "2>") and in_target:
             current.redirects.append(COMPUTED_TARGET)
-            if redirect_stdout:
+            if awaiting == ">":
                 current.out_redirects.append(COMPUTED_TARGET)
         # A redirect still waiting for its word must not take the next command's first one.
-        redirect_next = here_string_next = False
+        awaiting = ""
         first = current.words[0] if current.words else ""
         if first in COMPOUND_OPEN:
             open_groups.append(first)
@@ -1567,18 +1582,28 @@ def _segments(command: str, shell: str = POSIX) -> list[_Segment]:
             open_groups.append(GROUP_CLOSE[after])
         elif open_groups and after == open_groups[-1]:
             open_groups.pop()
+        if in_target:
+            target_groups.append(len(open_groups))
+        elif target_groups and len(open_groups) < target_groups[-1]:
+            target_groups.pop()
+            awaiting = "rest"  # Until the main loop sees whether the target goes on.
         if after not in AND_THEN:
             chain = False
         current = _Segment()
         in_test = False
 
+    powershell = shell == POWERSHELL
     while i < n:
         c = text[i]
-        continuation = c in "\\`" and re.match(r"[\\`]\r?\n", text[i : i + 3])
+        if awaiting == "rest" and word is None and c in " \t\r\n;|&()<>":
+            awaiting = ""  # The target ended with its `$( )`.
+        continuation = c == ("`" if powershell else "\\") and re.match(r"\r?\n", text[i + 1 : i + 3])
+        quoted = None if continuation else _quoted_piece(text, i, shell, bool(awaiting))
         if continuation:
-            # A bash `\` or PowerShell backtick line continuation, outside quotes.
-            end_word()
-            i += continuation.end()
+            # Outside quotes, bash drops it from the word; PowerShell ends the word.
+            if powershell:
+                end_word()
+            i += 1 + continuation.end()
         elif c in " \t\r":
             end_word()
             i += 1
@@ -1591,108 +1616,205 @@ def _segments(command: str, shell: str = POSIX) -> list[_Segment]:
                 owner.quoted_heredocs.append(quoted)
             pending = []
             end_segment("\n")
-        elif c == "#" and word is None:
+        elif c == "#" and word is None and not awaiting:
             end = text.find("\n", i)
             i = n if end < 0 else end
-        elif c == "'":
-            end = text.find("'", i + 1)
-            end = n if end < 0 else end
-            word_quoted = word_quoted if word is not None else True
-            word = (word or []) + list(text[i + 1 : end])
-            i = end + 1
-        elif c == '"':
-            word_quoted = word_quoted if word is not None else True
-            value, i = _double_quoted(text, i + 1)
-            word = (word or []) + list(value)
-        elif c == "@" and word is None and text[i + 1 : i + 2] in ("'", '"') and (
-            text[i + 2 : i + 3] in ("\n", "\r")
-        ):
-            word_quoted = True
-            quote = text[i + 1]
-            start = text.find("\n", i) + 1
-            end = text.find("\n" + quote + "@", start - 1)
-            end = n if end < 0 else end
-            word = list(text[start:end].rstrip("\r"))
-            i = min(n, end + 3)
-        elif c == "\\" and i + 1 < n and text[i + 1] in ESCAPABLE:
-            word = (word or []) + [text[i + 1]]
-            i += 2
+        elif word is None and (here_string := _here_string(text, i, shell)):
+            value, i = here_string
+            add(value, quoting=True, opens=True)
+        elif quoted is not None:
+            value, i = quoted
+            add(value, quoting=True, opens=c not in "\\`")
+        elif c == "\\" and awaiting in ("<<", "<<-"):  # `<<\EOF` quotes its delimiter.
+            add("", quoting=True)
+            i += 1
         elif text.startswith("$((", i) or (text.startswith("((", i) and word is None):
             i = _skip_arithmetic(text, i + (1 if c == "$" else 0))
-            word = (word or []) + ["0"]
+            add("0")
         elif text.startswith("${", i):
-            end = text.find("}", i)
-            end = n if end < 0 else end
-            word = (word or []) + list(text[i : end + 1])
-            i = end + 1
-        elif text.startswith("<<<", i) and not in_test:
-            end_word()
-            i += 3
-            here_string_next = True
+            end = _expansion_end(text, i, shell) if awaiting else None
+            end = end or text.find("}", i) + 1 or n
+            add(text[i:end])
+            i = end
+        elif c == "`" and awaiting:  # Bash's old command substitution, part of the target.
+            end = _expansion_end(text, i, shell) or i + 1
+            add(text[i:end])
+            i = end
         elif text.startswith("<<", i) and not in_test:
             end_word()
-            match = re.match(r"<<(-?)[ \t]*(['\"]?)([A-Za-z_][\w.-]*)\2", text[i:])
-            if match:
-                pending.append((match.group(3), bool(match.group(1)), bool(match.group(2)),
-                                current))
-                i += match.end()
-            else:
-                i += 2
+            awaiting = next(o for o in ("<<<", "<<-", "<<") if text.startswith(o, i))
+            i += len(awaiting)
         elif c in "<>" and not in_test:
-            fd_prefix = word is not None and all(ch.isdigit() or ch in "&*" for ch in word)
-            fd = "".join(word) if fd_prefix and word is not None else ""
-            if fd_prefix:
+            fd = "".join(word or [])
+            if has_quoting or any(ch not in "0123456789&*" for ch in fd):
+                fd = ""
+            if fd:
                 word = None
             end_word()
             i = _redirect(text, i, c)
-            if c == ">" and not text.startswith("&", i):
-                redirect_next = True
-                redirect_stdout = fd in ("", "1", "&", "*")
-            elif c == ">" and not FD_DUPLICATE_RE.match(text, i):
-                # `>&word`, `>& word`: a word that is no descriptor is a file,
-                # written with both streams, as `&>word` writes it.
-                i += 1
-                redirect_next = True
-                redirect_stdout = fd in ("", "1", "&", "*")
-            elif text.startswith("&", i):
+            if FD_DUPLICATE_RE.match(text, i):
                 i = _skip_fd(text, i)
+                awaiting = ""
             else:
-                redirect_next = False
-                word = None
-                # An input redirect's file is read, not written: drop it.
-                while i < n and text[i] in " \t":
-                    i += 1
-                while i < n and text[i] not in " \t\n;|&()<>":
-                    i += 1
+                # `>&word`: a word that is no descriptor is a file, written with
+                # both streams, as `&>word` writes it.
+                i += text.startswith("&", i)
+                awaiting = "<" if c == "<" else ">" if fd in ("", "1", "&", "*") else "2>"
         elif c == "&" and text.startswith(">", i + 1):
             end_word()
             i += 1  # `&>file`: the `>` is handled next
-            word = ["&"]
+            add("&")
         elif c == "$" and text.startswith("(", i + 1):
             end_segment("$(")
             i += 2
-        elif c in SEPARATORS:
+        elif c in SEPARATORS and not (awaiting and c in "{}" and not powershell):
             separator = text[i : i + 2] if text.startswith(("&&", "||"), i) else c
             end_segment(separator)
             i += len(separator)
         else:
-            word = (word or []) + [c]
+            add(c)
             i += 1
     end_segment()
     return segments
 
 
-def _double_quoted(text: str, i: int) -> tuple[str, int]:
+# PowerShell also takes typographic quotes for quotes, each kind for any other of it.
+SINGLE_QUOTES = {POSIX: "'", POWERSHELL: "'\u2018\u2019\u201a\u201b"}
+DOUBLE_QUOTES = {POSIX: '"', POWERSHELL: '"\u201c\u201d\u201e'}
+# What a bash `$'…'` escape stands for; any other is kept as written.
+ANSI_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", "'": "'", '"': '"'}
+
+
+def _quoted_piece(text: str, i: int, shell: str, in_target: bool) -> tuple[str, int] | None:
+    """The quoted or escaped piece of a word at `i`, as `shell` reads it: its
+    text and where it ends, or None when none starts there. `in_target` says
+    the word is a redirect's, whose every end matters: an expansion inside its
+    double quotes is then followed to its own end."""
+
+    c = text[i]
+    if shell == POSIX and c == "$" and text[i + 1 : i + 2] == "'":
+        return _ansi_quoted(text, i + 2)
+    if shell == POSIX and c == "$" and text[i + 1 : i + 2] == '"':
+        return _double_quoted(text, i + 2, shell, in_target)
+    if c in SINGLE_QUOTES[shell]:
+        return _single_quoted(text, i + 1, shell)
+    if c in DOUBLE_QUOTES[shell]:
+        return _double_quoted(text, i + 1, shell, in_target)
+    # PowerShell's backslash is a plain character, so `C:\out\;` ends at the `;`.
+    escape = "`" if shell == POWERSHELL else "\\"
+    if c == escape and i + 1 < len(text) and text[i + 1] in ESCAPABLE:
+        return text[i + 1], i + 2
+    return None
+
+
+def _here_string(text: str, i: int, shell: str) -> tuple[str, int] | None:
+    """The PowerShell here-string (`@'` to `'@`) at `i`: its text and where it
+    ends, or None. One written in a bash command, as commit messages often
+    are, counts only when bash's own quotes end at the same place."""
+
+    opening = re.match(r"@(['\"])\r?\n", text[i : i + 4])
+    if opening is None:
+        return None
+    quote = opening.group(1)
+    start = i + opening.end()
+    end = text.find("\n" + quote + "@", start - 1)
+    if shell == POSIX and (end < 0 or quote in text[start:end]):
+        return None
+    end = len(text) if end < 0 else end
+    return text[start:end].rstrip("\r"), min(len(text), end + 3)
+
+
+def _single_quoted(text: str, i: int, shell: str) -> tuple[str, int]:
     out: list[str] = []
-    n = len(text)
-    while i < n and text[i] != '"':
-        if text[i] in "\\`" and i + 1 < n and text[i + 1] in '"\\$`':
-            out.append(text[i + 1])
+    quotes = SINGLE_QUOTES[shell]
+    while i < len(text):
+        if text[i] in quotes:
+            if shell == POSIX or text[i + 1 : i + 2] not in tuple(quotes):
+                break
+            i += 1  # PowerShell writes a quote inside quotes as two.
+        out.append(text[i])
+        i += 1
+    return "".join(out), i + 1
+
+
+def _ansi_quoted(text: str, i: int) -> tuple[str, int]:
+    out: list[str] = []
+    while i < len(text) and text[i] != "'":
+        if text[i] == "\\" and i + 1 < len(text):
+            out.append(ANSI_ESCAPES.get(text[i + 1], text[i : i + 2]))
             i += 2
         else:
             out.append(text[i])
             i += 1
     return "".join(out), i + 1
+
+
+def _double_quoted(text: str, i: int, shell: str, in_target: bool = False) -> tuple[str, int]:
+    out: list[str] = []
+    quotes = DOUBLE_QUOTES[shell]
+    escape = "`" if shell == POWERSHELL else "\\"
+    while i < len(text):
+        end = i + 1
+        if text[i] == escape and text[i + 1 : i + 2] in ("\\", "$", "`", *quotes):
+            i, end = i + 1, i + 2
+        elif text[i] in quotes:
+            if shell == POSIX or text[i + 1 : i + 2] not in tuple(quotes):
+                break
+            i, end = i + 1, i + 2  # PowerShell writes a quote inside quotes as two.
+        elif in_target:
+            end = _expansion_end(text, i, shell, in_double=True) or end
+        out.append(text[i:end])
+        i = end
+    return "".join(out), i + 1
+
+
+def _expansion_end(text: str, i: int, shell: str, *, in_double: bool = False) -> int | None:
+    """Where the expansion opening at `i` (`$(`, `${`, or bash's backtick)
+    ends, past what closes it, with the quotes and expansions inside it
+    followed to their own ends. `in_double` says it stands in double quotes.
+    None when nothing closes it, or when no expansion opens there."""
+
+    powershell = shell == POWERSHELL
+    escape = "`" if powershell else "\\"
+    openers = {"$(": ")", "${": "}"} if powershell else {"$(": ")", "${": "}", "`": "`"}
+    opener = next((o for o in openers if text.startswith(o, i)), None)
+    if opener is None:
+        return None
+    # What closes each thing now open, innermost last; the first may be the
+    # double quotes around the whole expansion, which this never closes.
+    closers = ['"', openers[opener]] if in_double else [openers[opener]]
+    outermost = len(closers)
+    i += len(opener)
+    while i < len(text):
+        c, closer = text[i], closers[-1]
+        single = c in SINGLE_QUOTES[shell]
+        double = c in DOUBLE_QUOTES[shell]
+        if closer == "'":
+            if single:
+                closers.pop()
+        elif c == escape:
+            i += 1
+        elif c == closer or (closer == '"' and double) or (closer == "$'" and single):
+            closers.pop()
+            if len(closers) < outermost:
+                return i + 1
+        elif closer == "$'" or (powershell and closer == "}"):
+            pass  # Plain text up to its closer, as a PowerShell `${name}` is.
+        elif opener := next((o for o in openers if text.startswith(o, i)), None):
+            closers.append(openers[opener])
+            i += len(opener) - 1
+        elif double:
+            closers.append('"')
+        elif c == "(" and closer == ")":
+            closers.append(")")
+        elif closer != '"' and (single or (not powershell and text.startswith("$'", i))):
+            # Inside double quotes, a `${ }` takes a single quote for plain text.
+            around = next((kept for kept in reversed(closers) if kept != "}"), "")
+            if around != '"':
+                closers.append("'" if single else "$'")
+                i += 0 if single else 1
+        i += 1
+    return None
 
 
 def _heredoc_body(text: str, i: int, delimiter: str, strip_tabs: bool) -> tuple[str, int]:

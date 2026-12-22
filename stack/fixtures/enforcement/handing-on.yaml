@@ -50,7 +50,7 @@ scenarios:
       - reply: "goated-route: direct"
       - call: {kind: shell_command, shell: posix, command: "git commit --dry-run -am \"Fix the export note\""}
 
-  - name: a commit after a redirect with no command before it is still held
+  - name: a commit after a redirect is held, whether the redirect has a command and however its file is spelled
     covers:
       - {gate: commit, case: holds}
       - {gate: router-first, case: holds}
@@ -63,6 +63,14 @@ scenarios:
       - call: {kind: skill_load, skill: using-goated-ai-skills}
       - reply: "goated-route: direct"
       - call: *bare_redirect_commit
+        expect:
+          decision: hold
+          holds: [{gate: commit, kind: strict}]
+      - call: {kind: shell_command, shell: posix, command: "cat < 'export notes.txt'; git commit -am \"Fix the export note\""}
+        expect:
+          decision: hold
+          holds: [{gate: commit, kind: strict}]
+      - call: {kind: shell_command, shell: powershell, command: "echo a > C:\\out\\; git commit -am \"Fix the export note\""}
         expect:
           decision: hold
           holds: [{gate: commit, kind: strict}]

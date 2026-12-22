@@ -1387,7 +1387,11 @@ when one of its commands:
   (`> out.txt; git push`). One whose file the shell works out
   (`> $(echo out.txt)`) writes a file the core can't name, which counts as
   inside the project, and one with no file at all (`>; git push`) writes
-  nothing; neither hides the commands after it or inside the brackets;
+  nothing; neither hides the commands after it or inside the brackets. The
+  file of any redirect, read or written, a here-string's text, and a
+  heredoc's delimiter are each one whole word, as the command's own shell
+  reads its quotes and escapes: `cat < 'a b'; git push` still pushes, and a
+  `powershell` path may end in a backslash (`> C:\out\; git push`);
 - runs `tee`, `Tee-Object`, `cp`, `mv`, `rm`, `rmdir`, `touch`, `truncate`,
   `ln`, `unlink`, `shred`, or `patch`, or the cmd forms `copy`, `move`,
   `ren`, `rename`, `del`, `erase`, or `rd`;

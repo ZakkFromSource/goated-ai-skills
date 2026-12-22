@@ -126,8 +126,59 @@ Found by this ticket's random test. The maintainer approved fixing it here on
   differently.
 - **Residual risk:** any other error inside the core would still let a command
   through, with a notice saying so.
-- **Found, not fixed here:** an input redirect from a quoted name with a space
-  is misread, so `cat < "a b"; git push` hides the push. It did so before.
+- **Found, not fixed in that commit:** an input redirect from a quoted name
+  with a space is misread. [Redirect Target Fix](#redirect-target-fix) fixes
+  it.
+
+## Redirect Target Fix
+
+The maintainer approved this on 2026-12-22 as well, as a commit of its own.
+
+- **Fault:** `cat < 'a b'; git push --force origin main` met no gate. An input
+  redirect's file was skipped by hand, without reading quotes, so its second
+  quote opened a string that took in the rest of the command.
+- **The class:** 3,344 generated commands put a push after or behind a
+  redirect, here-string or heredoc, and ran in real Bash and Windows
+  PowerShell with `git` replaced by a stub. The core missed 594 of the 2,490
+  pushes Bash ran, and 154 of the 616 PowerShell ran. Besides input files, it
+  misread `$'a\'b'`, a target with a `$( )` or braces in it, a heredoc's
+  quoted or unusual delimiter (`<<\EOF`, `<<'A B'`), and, since both shells
+  shared one set of quote rules, any PowerShell path ending in a backslash
+  (`> C:\out\; git push`).
+- **Fix:** one reading of a quoted or escaped piece, per shell
+  (`_quoted_piece` in `shell.py`), and one state in `_segments` for what the
+  next word is: a file written or read, a here-string, or a delimiter. An
+  expansion inside a target is followed to its own end (`_expansion_end`).
+  The quote rules apply to every word, so `echo a\; git push` in PowerShell
+  is now read rightly too.
+- **Proof:** the core now misses none of the 2,912 pushes Bash ran of 3,120
+  commands, nor of PowerShell's 616. `tests/test_core_redirect_targets.py`
+  puts a push, a commit and a delete after each form, and failed on
+  `2281e09`. A scenario step holds a commit behind each shell's form. Of
+  7,767 real commands, 3 read differently: PowerShell paths that had lost a
+  backslash now keep it.
+- **Kept:** a PowerShell here-string in a Bash command, as commit messages
+  often have, is still read as one, but only where Bash's own quotes end at
+  the same place.
+- **Enforcement decision:** no gate, notice or closeout item is added. The
+  contract says a target is one whole word, and the scenario covers it.
+- **Security review:** `code-security-review`, 2026-12-22, on this fix against
+  `2281e09`; a static review gate, not a full audit. No scanner ran: no
+  dependency or secret is touched. The trust path is the one above. No
+  high-evidence finding. One reading now sees less: a push in a heredoc fed
+  to a shell through an unusual delimiter (`bash <<\EOF`) is data, as it
+  already was for `bash <<EOF`. It was seen before only by misreading.
+- **Residual risk:** many unclosed expansions in one command are read in
+  quadratic time, about 2.5 seconds for 1,500 of them. No real command does
+  this.
+- **Found, not fixed here:** these run a push the core doesn't see, and did
+  before. None involves a redirect's target:
+  - Bash: `echo "$(git push)"`, a push in backticks,
+    `echo "$(echo "it's")"; git push`, `echo ${x:-'a}'}; git push`, and
+    `bash <<EOF` with the push in its body.
+  - PowerShell: `echo "$(git push)"`, `<# it's #> git push`,
+    `echo --% '; x` with the push on the next line, and a here-string whose
+    opening `@'` has spaces after it.
 
 ## Acceptance Criteria
 
