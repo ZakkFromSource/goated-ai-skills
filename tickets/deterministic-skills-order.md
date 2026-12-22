@@ -59,10 +59,12 @@ standard.
    - Overlaps: `docs/install.md` and `README.md` with any ticket editing them in Wave 26.
    - Enables: the factory spec's opt-in layer.
 10. `tickets/163-more-command-sources.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: `tickets/156-onboarding-inventories.md`
    - Overlaps: none.
    - Enables: final delivery.
 11. `tickets/164-wider-source-inventory.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: `tickets/156-onboarding-inventories.md`
    - Overlaps: none; it may run beside 163.
    - Enables: final delivery.
@@ -97,8 +99,7 @@ standard.
 
 ## Ready Frontier
 
-- `tickets/163-more-command-sources.md`
-- `tickets/164-wider-source-inventory.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 

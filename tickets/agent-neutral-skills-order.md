@@ -30,6 +30,7 @@ Blockers are written as ticket paths.
 ## Ready Frontier
 
 - `tickets/175-project-skills-go-where-every-agent-looks.md`
+- `tickets/176-inventories-know-every-agents-files.md`
 - `tickets/177-commit-commands-fit-the-users-shell.md`
 
 ## Coverage

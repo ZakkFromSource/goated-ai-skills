@@ -5,24 +5,29 @@ Source: follow-ups that Wave 27's reviews and syncs found (2026-12-21 and
 accepted them on 2026-12-22. Blockers are written as ticket paths.
 
 1. `tickets/170-a-check-counts-only-when-it-checks.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Overlaps: the shared core, the contract and its scenarios with any core
      ticket in the same wave.
    - Enables: Ticket 179.
 2. `tickets/171-sync-the-category-readmes.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Overlaps: none.
    - Enables: final delivery.
 3. `tickets/172-say-that-listed-commands-are-proof.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Overlaps: `project-standards-calibration` with Ticket 163; the
      registry with any ticket that adds a reference.
    - Enables: final delivery.
 4. `tickets/173-descriptions-use-the-words-people-use.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Overlaps: none.
    - Enables: final delivery.
 5. `tickets/174-validator-prints-any-character.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Overlaps: none.
    - Enables: final delivery.
@@ -46,11 +51,7 @@ accepted them on 2026-12-22. Blockers are written as ticket paths.
 
 ## Ready Frontier
 
-- `tickets/170-a-check-counts-only-when-it-checks.md`
-- `tickets/171-sync-the-category-readmes.md`
-- `tickets/172-say-that-listed-commands-are-proof.md`
-- `tickets/173-descriptions-use-the-words-people-use.md`
-- `tickets/174-validator-prints-any-character.md`
+- `tickets/179-hidden-commands-meet-the-gates.md`
 
 ## Coverage
 
