@@ -189,10 +189,12 @@ Known limits that remain:
   docs, push to main"); titles, examples and plans ("For example, push to
   main.", "My next step: push to main"); steps joined to a noun ("Fix the
   merge and push to main"); a wait on someone else ("push to main once Dana
-  signs off"); "Create a new branch and push it" with main still checked out.
+  signs off"); "Create a new branch and push it" with main still checked out;
+  "push it, just leave main alone"; "push to main. Hmm, maybe not."
 - **Held, though asked:** "time to push to main", "we can push to main now",
   "you forgot to push main", "git push origin main", "commit & push",
-  "looks good push it" and "would you mind pushing main?". Some of these
+  "looks good push it", "would you mind pushing main?", "push to main and wait
+  for my next message" and "push it to main, not feature". Some of these
   cleared at `51af9e1`.
 - A sentence with more than 1,500 characters on one side of the push is not
   read.
