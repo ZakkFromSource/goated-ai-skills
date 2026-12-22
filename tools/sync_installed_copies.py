@@ -33,7 +33,8 @@ CONFIG_ENV = "GOATED_SYNC_CONFIG"
 DEFAULT_CONFIG = "~/.goated/sync.yaml"
 
 # What each layout puts under its target path:
-#   distribution  stack/ and skills/<category>/<skill>/, as package paths
+#   distribution  stack/ and skills/<category>/<skill>/, as package paths,
+#                 with skills/README.md and each selected category's README.md
 #   stack         the contents of stack/
 #   flat-skills   one <skill>/ folder per selected skill
 #   policy-file   stack/AGENTS.md, written to the target path itself
@@ -249,7 +250,32 @@ def plan_target(repo: Path, target: Target, skills: dict[str, str]) -> TargetPla
             for relative in list_files(dest_dir, side="target"):
                 if relative not in source_files:
                     plan.extras.append(join(dest_folder, relative))
+
+    # Compared one by one, not mirrored: the folders these READMEs sit in may
+    # hold the user's own files, which a mirror would list as extras.
+    if target.layout == "distribution":
+        for relative in catalog_readmes(repo, skills):
+            compare_file(plan, repo / relative, relative)
     return plan
+
+
+def catalog_readmes(repo: Path, skills: dict[str, str]) -> list[str]:
+    """The skills README and one per category holding a selected skill.
+
+    Paths are repo-relative and POSIX. A README that is missing from the
+    source, or is a link there, is refused.
+    """
+
+    categories = {Path(folder).parent.as_posix() for folder in skills.values()}
+    readmes = [f"{folder}/README.md" for folder in sorted({"skills", *categories})]
+    for relative in readmes:
+        if is_link(repo / relative):
+            raise SyncError(
+                f"source holds a link, which sync refuses: {repo / relative}"
+            )
+        if not (repo / relative).is_file():
+            raise SyncError(f"source file not found: {repo / relative}")
+    return readmes
 
 
 def compare_file(plan: TargetPlan, source: Path, relative: str) -> None:

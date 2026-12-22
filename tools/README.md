@@ -61,7 +61,7 @@ example.
 
 | Layout | What sync puts at `path` |
 | --- | --- |
-| `distribution` | `stack/` and `skills/<category>/<skill>/`, the registry's package paths |
+| `distribution` | `stack/` and `skills/<category>/<skill>/`, the registry's package paths, with `skills/README.md` and the `README.md` of each category that holds a selected skill |
 | `stack` | The contents of `stack/` |
 | `flat-skills` | One `<skill>/` folder per selected skill |
 | `policy-file` | `stack/AGENTS.md`, written to `path` itself |
@@ -71,6 +71,11 @@ example.
 - It copies files whose bytes differ, and never changes a file that is
   already the same. A second run after `--write` reports every target up to
   date.
+- For a `distribution` target it also adds and updates `skills/README.md` and
+  the `README.md` of each category that holds a selected skill. It never
+  lists or touches any other file directly under `skills/` or a category
+  folder, with `--delete` too, or the README of a category with no selected
+  skill.
 - It deletes only inside the folders it manages: each selected skill's
   folder, and `stack/`, which for a `stack` target is the whole target
   folder. Another folder at the target, such as a skill you wrote yourself,
@@ -90,7 +95,9 @@ whole run:
 - a symlink or junction inside a target or inside a source folder, since
   copying through one could read or write outside the place you named. The
   configured `path` itself may be a link; you chose where it points.
-- a file where a folder belongs, or a folder where a file belongs.
+- a file where a folder belongs, or a folder where a file belongs;
+- for a `distribution` target, a category README missing from this repo, or
+  `skills/README.md` missing.
 
 Sync does not detect frameworks or guess install locations (ADR 0005 keeps
 that out). It does not remove a skill folder whose skill was renamed or
