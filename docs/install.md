@@ -158,6 +158,14 @@ For Codex-style skill systems, copy skill folders into the configured skills dir
 
 If the environment supports repo instructions, use a thin adapter that routes Codex to the installed skills and target-project artifacts. Do not paste the full GOATED workflow into every target project.
 
+From CLI 0.176.0, Codex shows the model only each skill's name and location by
+default, not its description, so name the skill you want when a request does
+not make it obvious. To list descriptions again, set
+`omit_skill_descriptions = false` under `[features]` in
+`~/.codex/config.toml` and restart Codex
+([Build skills](https://learn.chatgpt.com/docs/build-skills), checked
+2026-12-22).
+
 ## Claude Code Notes
 
 For Claude Code-style workflows, adapt each skill into the supported command, skill, or instruction format for that environment. If a project instruction file is used, keep it short and route to the installed skills.
@@ -219,6 +227,12 @@ Use `agent-instructions-integrator` to help create the correct target-project ro
 For Hermes-style workflows, copy or adapt GOATED skill folders into the Hermes skill/workflow location. Preserve the skill body and references so each skill remains self-contained.
 
 If Hermes uses a central skill registry or index, add the installed skills there without making them depend on this source repo.
+
+By default, Hermes shows the model only the first 60 characters of each
+skill's description when it picks a skill. To show more, raise
+`skills.index_desc_limit` in `~/.hermes/config.yaml`, up to 1,024
+([Skills System](https://hermesagent.com/docs/user-guide/features/skills),
+checked 2026-12-22). The full skill still loads when it is used.
 
 ## OpenCode Notes
 
