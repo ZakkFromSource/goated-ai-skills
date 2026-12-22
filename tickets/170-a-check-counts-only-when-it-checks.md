@@ -213,6 +213,20 @@ reproduced.
    `python -m ` or `npx ` repeated thousands of times raises nothing. The
    `npx` case raised at `7d9566a` too.
 
+A second review, the same day, found the five hold and asked for two more
+PowerShell fixes, both in how fix 2 reads what certainly ran:
+
+6. **A `foreach` over a command's output.** `foreach ($f in Get-ChildItem
+   tests) { pytest $f }` counted, though PowerShell skips the block and
+   succeeds when the command finds nothing. The loop now counts only over
+   quoted strings, numbers and ranges (`_goes_over_values`), bare or in
+   `@( )`. An empty `@()`, a dot-sourced script and an operator after the
+   values (`'a','b'-match'z'`) counted too and no longer do.
+7. **A block whose `{` is on its own line.** Its keyword was forgotten, so a
+   `catch` there didn't refuse the `try`'s later commands, and a `try`,
+   `finally` or `do` was refused. The keyword now waits for its block, as a
+   statement's `( )` already did (`heading`).
+
 - **Enforcement decision:** no gate, notice or closeout item is added. What
   counts as a check changed, so the contract's list is corrected, and
   scenarios hold a commit inside a target and clear Proof with a check after
@@ -241,10 +255,17 @@ reproduced.
   Three showed two new faults, both fixed with tests: an `&&` in an `if`'s
   condition hides that its left side failed, and a check in a target that
   opens like arithmetic (`"$((pytest); ls)"`) proves nothing.
+- **Fixes 6 and 7:** checked as text only, with no generated command run in a
+  shell. Of the 7,767 real commands, none reads differently from before them.
+  They change only which PowerShell checks count, not what is held as a push,
+  commit or write.
 - **Residual risk:** the contract's limits, and the forms listed under
   [Redirect Target Fix](#redirect-target-fix) outside a redirect's target.
   An `if` counts its condition's check whatever its branches do with a
-  failure. A `for ((…))` loop's body is not counted.
+  failure. A `for ((…))` loop's body is not counted, nor is a `foreach`
+  over values that go on over several lines, in `( )`, or in `$( )`. A
+  `catch` whose list of types goes on over several lines is not seen, so a
+  check in its `try` counts.
 
 ## Acceptance Criteria
 

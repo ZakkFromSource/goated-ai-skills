@@ -168,6 +168,36 @@ class ReadingTests(unittest.TestCase):
             "foreach ($t in 'a','b') { continue; pytest $t }",
             "if ($x) { try { pytest } finally { echo } }", kind=POWERSHELL)
 
+    def test_a_powershell_foreach_counts_only_over_values_it_shows(self) -> None:
+        self.assert_reads(
+            True, "foreach ($t in 'a','b') { pytest $t }", 'foreach ($t in "a", "b") { pytest $t }',
+            "foreach ($t in 1..3) { pytest }", "foreach ($t in 1, 2) { pytest $t }",
+            "foreach ($t in 'x-match') { pytest $t }", "foreach ($t in @('a','b')) { pytest $t }",
+            "foreach ($t in @(1..3)) { pytest }", kind=POWERSHELL)
+        # A bare word is a command to run, and an operator may leave no value.
+        self.assert_reads(
+            False, "foreach ($f in Get-ChildItem tests -Filter *_test.py) { pytest $f }",
+            "foreach ($t in Get-Content list.txt) { pytest $t }", "foreach ($f in gci) { pytest $f }",
+            "foreach ($t in Get-Content 'list.txt') { pytest $t }",
+            "foreach ($t in $a + 'b') { pytest $t }", "foreach ($t in 'a','b' -match 'z') { pytest $t }",
+            "foreach ($t in 'a','b'-match'z') { pytest $t }", "foreach ($t in 'a' | gci) { pytest $t }",
+            "foreach ($t in . 'list.ps1') { pytest $t }", "foreach ($t in 1,2-eq5) { pytest $t }",
+            "foreach ($t in @()) { pytest $t }", "foreach ($t in @(gci tests)) { pytest $t }",
+            "foreach ($t in @('a','b') -match 'z') { pytest $t }",
+            "foreach ($t in @('a').Where({ $x })) { pytest $t }", kind=POWERSHELL)
+
+    def test_a_powershell_block_may_start_on_the_line_after_its_keyword(self) -> None:
+        self.assert_reads(
+            True, "try\n{\n pytest\n}\nfinally\n{\n popd\n}", "try\n{\n a\n}\nfinally\n{\n pytest\n}",
+            "try\n\n{\n pytest\n}\ncatch\n{\n b\n}", "Try\n{\n pytest\n}\nFinally\n{\n popd\n}",
+            "do\n{\n if (ok) { break }\n}\nwhile (1)\npytest", "do\n{\n pytest\n}\nwhile (1)",
+            "if ($x)\n{\n a\n}\nelse\n{\n b\n}\npytest", kind=POWERSHELL)
+        self.assert_reads(
+            False, "try {\n cd x -ea Stop\n pytest\n}\ncatch\n{\n Write-Host bad\n}",
+            "try\n{\n cd x -ea Stop\n pytest\n}\ncatch [IO.IOException]\n{\n b\n}",
+            "try\n{\n a\n}\ncatch\n{\n pytest\n}", "if ($x)\n{\n a\n}\nelse\n{\n pytest\n}",
+            "do\n{\n exit 0\n}\nwhile (1)\npytest", kind=POWERSHELL)
+
     def test_an_option_for_what_a_check_runs_is_not_its_own(self) -> None:
         self.assert_reads(
             True, "task test -- -n 4", "tox -- -l", "nox -s tests -- -l",

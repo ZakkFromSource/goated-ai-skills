@@ -916,10 +916,15 @@ check at all: it doesn't meet Proof, and its failure isn't a failed check.
     (`if cd app && pytest; then …`);
   - one in a `for` loop, unless the command shows the words it loops over
     (`for t in a b; do pytest $t; done`, `for i in {1..3}`, and PowerShell's
-    `foreach ($t in 'a','b')`, not `for t in $TESTS` or a `for ((…))`);
+    `foreach ($t in 'a','b')`, not `for t in $TESTS` or a `for ((…))`). A
+    PowerShell `foreach` counts only over quoted strings, numbers and ranges,
+    bare or in `@( )`: another bare word is a command, whose output may be
+    empty (`foreach ($f in Get-ChildItem tests)`), and an operator may leave
+    nothing (`'a','b' -match 'z'`);
   - in PowerShell's `try`, any but the first command when a `catch` follows,
     and any in the `catch`. Without a `catch` the whole `try` counts, as do a
-    `finally` and the body of a `do` loop;
+    `finally` and the body of a `do` loop. The block may start on the line
+    after its keyword;
   - one after a command that may have stopped what it is in, even one that may
     not have run (`[ -f x ] && exit 0; pytest`). `break` and `continue` stop
     their loop, `return` its function, and `exit`, `exec` and `logout` the

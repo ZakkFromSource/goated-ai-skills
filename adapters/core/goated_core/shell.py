@@ -1329,6 +1329,12 @@ PS_PAREN_STATEMENTS = frozenset({"if", "elseif", "while", "for", "foreach", "swi
 PS_STATEMENTS = PS_PAREN_STATEMENTS | {
     "else", "do", "until", "try", "catch", "finally", "trap", "function", "filter", "param",
     "begin", "process", "end", "clean", "dynamicparam", "data", "class", "enum"}
+# Those of them whose block always runs, each with its block's `_CommandList` kind.
+PS_SURE_BLOCKS = {"try": "try", "finally": "", "do": "loop"}
+# What stands outside quotes in a PowerShell value that is written out: a quoted
+# string, a number, a range, or several with commas.
+_PS_NUMBER = r"(?:-?\d+(?:\.\d+)?(?:\.\.-?\d+)?)?"
+PS_VALUE_RE = re.compile(rf"{_PS_NUMBER}(?:,{_PS_NUMBER})*")
 # Separators that open a group, by the separator that closes it.
 GROUP_CLOSE = {"(": ")", "$(": ")", "{": "}"}
 
@@ -1345,7 +1351,8 @@ class _Segment:
     with a keyword (`then`, `!`), so whether and when it runs is not certain.
     `quoted_heredocs` says, for each heredoc, whether its delimiter is quoted
     (`<<'EOF'`), so the shell expands nothing in its body. `quoted_words`
-    says, for each word, whether it opened with a quote or here-string.
+    says, for each word, whether it opened with a quote or here-string, and
+    `bare_words` holds what of it stands outside quotes.
     `runs` says it is certain to have run, and been waited for, if the whole
     command succeeded, as `_RunReader` reads it; only the reading of a check
     uses it. Unlike `nested`, it follows a plain group: `(cd app && pytest)`
@@ -1353,13 +1360,14 @@ class _Segment:
     run, as text (`cat < "$(ls)"`); `_segments` reads each into segments of
     its own, and `in_target` says how many targets each is inside, 0 for none."""
 
-    __slots__ = ("words", "quoted_words", "redirects", "out_redirects", "heredocs",
+    __slots__ = ("words", "quoted_words", "bare_words", "redirects", "out_redirects", "heredocs",
                  "quoted_heredocs", "here_strings", "after", "chained", "nested", "runs",
                  "target_commands", "in_target")
 
     def __init__(self) -> None:
         self.words: list[str] = []
         self.quoted_words: list[bool] = []
+        self.bare_words: list[str] = []
         self.redirects: list[str] = []
         self.out_redirects: list[str] = []
         self.heredocs: list[str] = []
@@ -1436,8 +1444,8 @@ class _CommandList:
         self.closed_group = False  # A group just closed, with no separator since.
         self.called = False  # PowerShell's call operator `&` was just read.
         self.defines = False  # A function's name was just read; its body comes next.
-        # A PowerShell statement whose `( )` just closed, and whether it is
-        # sure to run its block: a `foreach` over values the command shows.
+        # A PowerShell statement whose block comes next, as its `( )` just closed
+        # or its line ended, and whether it is sure to run the block.
         self.heading: tuple[str, bool] = ("", False)
         self.tried: list[_Segment] = []  # What the last `try` block ran after its first command.
         # What the words after a `$( )` belong to: "" when none was read, else
@@ -1465,9 +1473,25 @@ class _CommandList:
 
 def _shown(words: list[str]) -> bool:
     """Whether some word of `words` is a value as it is written, so that a
-    loop over them runs."""
+    Bash loop over them runs."""
 
     return any(word and not EXPANDED_CHARS & set(word) for word in words)
+
+
+def _goes_over_values(inside: list[_Segment]) -> bool:
+    """Whether a PowerShell `foreach`, with `inside` the commands of its
+    `( )`, goes over values written out there, bare or in `@( )`, so that its
+    block runs. Any other word is a command, a variable, or an operator, which
+    may leave no value."""
+
+    if not inside or inside[0].words[1:2] != ["in"]:
+        return False
+    values = inside[0].bare_words[2:]
+    if values == ["@"] and len(inside) == 2:
+        values = inside[1].bare_words
+    elif len(inside) > 1:
+        return False
+    return bool(values) and all(map(PS_VALUE_RE.fullmatch, values))
 
 
 class _RunReader:
@@ -1497,6 +1521,7 @@ class _RunReader:
                 self._follow_keywords(segment.words)
             self._command(segment)
         first = segment.words[0] if segment and segment.words else ""
+        statement = first.lower() if self.powershell else ""
         if first in COMPOUND_CLOSE and self.lists[-1].closer == "compound":
             self._close()
         here = self.lists[-1]
@@ -1511,6 +1536,8 @@ class _RunReader:
             pass  # A line ending in `&&`, `||`, or `|` goes on after the newline.
         elif after == "\n" and (here.defines or segment is None and here.heading[0]):
             pass  # The block of a function or a statement may start on the next line.
+        elif after == "\n" and statement in PS_STATEMENTS - PS_PAREN_STATEMENTS:
+            here.heading = (statement, statement in PS_SURE_BLOCKS)
         else:
             self._separate(segment, after)
 
@@ -1576,7 +1603,7 @@ class _RunReader:
         elif opener == "{" and self.powershell:
             kind, certain = self._block(words)
             certain = certain and here.reaches_next()
-            if words and words[0].lower() == "catch":
+            if (words[0].lower() if words else here.heading[0]) == "catch":
                 # Any command may have thrown, and the `catch` hidden it.
                 for skipped in here.tried:
                     skipped.runs = False
@@ -1611,11 +1638,12 @@ class _RunReader:
         if here.defines:
             return "function", False
         if not words:
-            kinds = {"while": "loop", "for": "loop", "foreach": "loop", "switch": "switch"}
+            kinds = PS_SURE_BLOCKS | {
+                "while": "loop", "for": "loop", "foreach": "loop", "switch": "switch"}
             return kinds.get(heading, ""), sure
         last = words[-1].lower()
-        if last in ("try", "finally", "do"):
-            return {"try": "try", "do": "loop"}.get(last, ""), True
+        if last in PS_SURE_BLOCKS:
+            return PS_SURE_BLOCKS[last], True
         # `foreach {` with no `( )` is an alias of ForEach-Object.
         states = PS_STATEMENTS - {"foreach"} & {words[0].lower(), last}
         return ("" if states or here.kind == "switch" else "argument"), False
@@ -1648,9 +1676,7 @@ class _RunReader:
         if self.powershell and words[0] == "function":
             here.defines = True
         elif self.powershell and statement:
-            over = inside[0].words if len(inside) == 1 else []
-            here.heading = (statement, statement == "foreach"
-                            and over[1:2] == ["in"] and _shown(over[2:]))
+            here.heading = (statement, statement == "foreach" and _goes_over_values(inside))
         elif not inside:
             signature.runs = False
             here.defines = not signature.words[-1].endswith("=")  # `x=()` is an array.
@@ -1718,6 +1744,7 @@ def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segm
     word: list[str] | None = None  # The pieces of the word being read; None between words.
     opens_quoted = False  # That word opened with a quote or here-string.
     has_quoting = False  # Some piece of it is quoted or escaped.
+    bare: list[str] = []  # Its pieces outside quotes.
     # The redirect operator whose word comes next, "" when a plain word does:
     # `>` writes its file with standard output, `2>` with another stream, `<`
     # reads it, `<<` and `<<-` name a heredoc's delimiter, and `<<<` gives a
@@ -1738,10 +1765,12 @@ def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segm
     def add(piece: str, *, quoting: bool = False, opens: bool = False) -> None:
         """Add `piece` to the word being read, or start one with it."""
 
-        nonlocal word, opens_quoted, has_quoting
+        nonlocal word, opens_quoted, has_quoting, bare
         if word is None:
-            word, opens_quoted, has_quoting = [], opens, False
+            word, opens_quoted, has_quoting, bare = [], opens, False, []
         word.append(piece)
+        if not opens:
+            bare.append(piece)
         has_quoting = has_quoting or quoting
 
     def end_word() -> None:
@@ -1769,6 +1798,7 @@ def _read_segments(text: str, shell: str, in_target: bool = False) -> list[_Segm
             in_test = False
         current.words.append(value)
         current.quoted_words.append(opens_quoted)
+        current.bare_words.append("".join(bare))
 
     def end_segment(after: str = "") -> None:
         """End the current segment at separator `after`."""
