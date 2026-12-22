@@ -33,6 +33,9 @@ SCRIPTS = {
     / "context-matrix-map" / "scripts" / "inventory_sources.py",
 }
 PACKAGE = {"main": "index.js", "scripts": {"outside": "echo outside"}}
+# Python 3.14 limits JSON nesting by the stack it has, not by a count, so a
+# large stack reads 100,000 levels. This many need far more than any default.
+TOO_MANY_LEVELS = 1_000_000
 
 
 def link_folder(link: Path, target: Path) -> None:
@@ -116,7 +119,7 @@ class HostileDetectorManifestTests(unittest.TestCase):
     def test_a_manifest_nested_too_deeply_is_unreadable(self) -> None:
         for name, start in (("package.json", '{"scripts":'), ("pyproject.toml", "a = ")):
             with self.subTest(manifest=name):
-                output = self.detect_beside(name, start + "[" * 200_000)
+                output = self.detect_beside(name, start + "[" * TOO_MANY_LEVELS)
                 self.assertIn(f"| - | unreadable | nested too deeply | bad/{name}:1 |", output)
 
     def test_a_number_too_long_to_convert_does_not_end_the_run(self) -> None:
@@ -144,7 +147,7 @@ class HostileDetectorManifestTests(unittest.TestCase):
 
 
 class HostileInventoryManifestTests(unittest.TestCase):
-    NESTED = "[" * 100_000 + "]" * 100_000
+    NESTED = "[" * TOO_MANY_LEVELS + "]" * TOO_MANY_LEVELS
     # Past the digit limit Python sets on turning text into an integer.
     LONG_INTEGER = "9" * 5_000
 

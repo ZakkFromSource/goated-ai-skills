@@ -99,9 +99,10 @@ class FailOpenTests(CoreTestCase):
 
     def test_the_command_answers_json_python_cannot_parse_with_a_reason(self) -> None:
         # An integer longer than Python's digit limit, and nesting deeper
-        # than its recursion limit, both stop the parser itself.
+        # than it can follow, both stop the parser itself. Python 3.14 follows
+        # as deep as its stack allows: past 100,000 levels on a large one.
         for text in ('{"event_model": 5, "n": ' + "1" * 5000 + "}",
-                     "[" * 100_000 + "]" * 100_000):
+                     "[" * 1_000_000 + "]" * 1_000_000):
             with self.subTest(text=text[:20]):
                 self.assert_allowed_with_reason(_command(text, self.state_dir),
                                                 "could not read the request")
