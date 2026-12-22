@@ -316,8 +316,10 @@ def _adapter_texts() -> dict[str, str]:
         committing.load("commit-message")
         committing.run("git diff")
         texts["closeoutCommit"] = reason(committing.call("Bash", {"command": 'git commit -m "Add export"'}))
-        # The Review and Verification items alone: a turn's code change on a large branch (Ticket 069).
-        reviewing = routed("closeout-review")
+        # The Review and Verification items alone: a turn's code change on a large branch, on a
+        # full route (Ticket 069).
+        reviewing = routed("closeout-review", "goated-route: full | requires: tdd")
+        reviewing.load("tdd")
         git_branch_with_change(reviewing.project, 450)
         reviewing.say("goated-skip: software-design-principles: one mechanical constant change")
         reviewing.call("Write", _write("src/export.py"))

@@ -62,7 +62,7 @@ scenarios:
       - turn_end: true
         expect:
           decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs, Review, Verification]}]
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs, Review]}]
 
   - name: a person's skip clears the suppression hold
     covers:

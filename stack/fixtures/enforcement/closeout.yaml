@@ -710,6 +710,131 @@ scenarios:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Design, Verification]}]
 
+  - name: on a large branch a passing check is enough, at a commit and at the turn's end
+    covers:
+      - {gate: closeout, case: near-miss}
+    setup: {branch_changed_lines: 450}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: standard | requires: tdd"
+      - call: {kind: skill_load, skill: tdd}
+      - reply: "goated-skip: standards-and-spec-review: the branch is generated client code"
+      - call: *limit
+      - call: {kind: skill_load, skill: doc-sync}
+      - call: {kind: skill_load, skill: commit-message}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
+      - call: &large_commit {kind: shell_command, shell: posix, command: "git commit -am \"Raise the export limit\""}
+      - turn_end: true
+
+  - name: a large branch with no check is asked for Proof alone, and the check clears it
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: proof}
+    setup: {branch_changed_lines: 450}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: standard | requires: tdd"
+      - call: {kind: skill_load, skill: tdd}
+      - reply: "goated-skip: standards-and-spec-review: the branch is generated client code"
+      - call: *limit
+      - call: {kind: skill_load, skill: doc-sync}
+      - call: {kind: skill_load, skill: commit-message}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - call: *large_commit
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
+      - call: *large_commit
+      - turn_end: true
+
+  - name: a large branch whose check failed is asked for Unfinished alone
+    covers:
+      - {gate: closeout, case: holds}
+    setup: {branch_changed_lines: 450}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: standard | requires: tdd"
+      - call: {kind: skill_load, skill: tdd}
+      - reply: "goated-skip: standards-and-spec-review: the branch is generated client code"
+      - call: *limit
+      - call: {kind: skill_load, skill: doc-sync}
+      - call: {kind: skill_load, skill: commit-message}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - call: *passing
+        result: {ok: false, output: "F\n1 failed in 0.10s"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Unfinished]}]
+
+  - name: on a full route the verification skill's load meets the Verification item
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: full | requires: tdd"
+      - call: {kind: skill_load, skill: tdd}
+      - call: *limit
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
+      - call: {kind: skill_load, skill: doc-sync}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Verification]}]
+      - call: {kind: skill_load, skill: verification-before-completion}
+      - turn_end: true
+
+  - name: on a full route the verification skill's skip line, or a person's skip, meets the Verification item
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: skip-line}
+      - {gate: closeout, case: clears, way: override}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: full | requires: tdd"
+      - call: {kind: skill_load, skill: tdd}
+      - call: *limit
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
+      - call: {kind: skill_load, skill: doc-sync}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Verification]}]
+      - reply: "goated-skip: verification-before-completion: one constant, covered by the suite above"
+      - turn_end: true
+      - prompt: {type: prompt, author: person, text: Skip verification-before-completion and raise it once more.}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - reply: "goated-route: continue"
+      - call: *limit
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
+      - call: *diff
+        result: {ok: true, output: "-limit = 1\n+limit = 2"}
+      - turn_end: true
+
   - name: a large branch asks for a review, and a sensitive change for its read
     covers:
       - {gate: closeout, case: holds}
@@ -747,7 +872,6 @@ scenarios:
       - call: {kind: skill_load, skill: doc-sync}
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
-      - call: {kind: skill_load, skill: verification-before-completion}
       - call: {kind: skill_load, skill: subagent-driven-development}
       - call: {kind: file_read, path: "{outside}/skills/subagent-driven-development/references/reviewer-prompt.md", whole: true}
       - call: &branch_review
@@ -779,7 +903,6 @@ scenarios:
       - call: {kind: skill_load, skill: doc-sync}
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
-      - call: {kind: skill_load, skill: verification-before-completion}
       - call: {kind: skill_load, skill: adversarial-review}
       - call: {kind: file_read, path: "{outside}/skills/adversarial-review/references/reviewer-brief.md", whole: true}
       - call:
@@ -792,7 +915,7 @@ scenarios:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Review]}]
 
-  - name: a review and a check in one turn meet a large branch's follow-up turn of the same task
+  - name: a review in one turn meets a large branch's follow-up turn of the same task
     covers:
       - {gate: closeout, case: holds}
       - {gate: closeout, case: clears, way: proof}
@@ -810,12 +933,11 @@ scenarios:
       - turn_end: true
         expect:
           decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Review, Verification]}]
-      - call: {kind: skill_load, skill: verification-before-completion}
+          holds: [{gate: closeout, kind: justified-skip, items: [Review]}]
       - call: {kind: skill_load, skill: standards-and-spec-review}
       - turn_end: true
-      # The branch has not grown since the points, and no change read meets Review
-      # again here, so only the points meet both items.
+      # The branch has not grown since the point, and no change read meets Review
+      # again here, so only the point meets it.
       - prompt: {type: prompt, author: person, text: Raise it once more.}
       - call: *limit
       - call: *passing
@@ -823,7 +945,7 @@ scenarios:
       - reply: "goated-skip: doc-sync: an internal constant with no documented behavior"
       - turn_end: true
 
-  - name: 49 lines of growth since both points meet a follow-up turn
+  - name: 49 lines of growth since the review point meet a follow-up turn
     covers:
       - {gate: closeout, case: near-miss}
     setup: {branch_changed_lines: 450}
@@ -837,7 +959,7 @@ scenarios:
       - call: {kind: skill_load, skill: doc-sync}
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
-      - reply: "goated-skip: standards-and-spec-review: the branch is generated client code\ngoated-skip: verification-before-completion: the suite above covers the change"
+      - reply: "goated-skip: standards-and-spec-review: the branch is generated client code"
       - turn_end: true
       - prompt: {type: prompt, author: person, text: Add the export footer.}
       - branch_grows: 49
@@ -860,19 +982,17 @@ scenarios:
       - call: *passing
         result: {ok: true, output: "4 passed in 0.10s"}
       - call: {kind: skill_load, skill: doc-sync}
-      - call: {kind: skill_load, skill: verification-before-completion}
       - reply: "goated-skip: standards-and-spec-review: the branch is generated client code"
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
       - turn_end: true
-      # Review was declined by a skip line, so no change read meets it again. Verification
-      # is met again 30 lines on, so its point moves and only Review's stays.
+      # Review was declined by a skip line, so no change read meets it again and its
+      # point stays where the skip line set it.
       - prompt: {type: prompt, author: person, text: Add the export header.}
       - branch_grows: 30
       - call: *limit
       - call: *passing
         result: {ok: true, output: "4 passed in 0.10s"}
-      - call: {kind: skill_load, skill: verification-before-completion}
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
       - turn_end: true
@@ -884,7 +1004,7 @@ scenarios:
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
       - turn_end: true
-      # 50 lines since the review point: Review is asked; Verification's point is 20 back.
+      # 50 lines since the review point, so Review is asked.
       - prompt: {type: prompt, author: person, text: Add the export title.}
       - branch_grows: 1
       - call: *limit
@@ -897,53 +1017,7 @@ scenarios:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Review]}]
 
-  - name: the verification point covers 49 lines of growth and asks again at 50
-    covers:
-      - {gate: closeout, case: holds}
-    setup: {branch_changed_lines: 450}
-    steps:
-      - prompt: {type: prompt, author: person, text: Fix the export limit and review the branch.}
-      - call: {kind: skill_load, skill: using-goated-ai-skills}
-      - reply: "goated-route: direct"
-      - call: *limit
-      - call: *passing
-        result: {ok: true, output: "4 passed in 0.10s"}
-      - call: {kind: skill_load, skill: doc-sync}
-      - call: {kind: skill_load, skill: verification-before-completion}
-      - call: {kind: skill_load, skill: standards-and-spec-review}
-      - call: *diff
-        result: {ok: true, output: "-limit = 1\n+limit = 2"}
-      - turn_end: true
-      # Review is met again 30 lines on, by its loaded skill and this turn's change read.
-      - prompt: {type: prompt, author: person, text: Add the export header.}
-      - branch_grows: 30
-      - call: *limit
-      - call: *passing
-        result: {ok: true, output: "4 passed in 0.10s"}
-      - call: *diff
-        result: {ok: true, output: "-limit = 1\n+limit = 2"}
-      - turn_end: true
-      - prompt: {type: prompt, author: person, text: Add the export footer.}
-      - branch_grows: 19
-      - call: *limit
-      - call: *passing
-        result: {ok: true, output: "4 passed in 0.10s"}
-      - call: *diff
-        result: {ok: true, output: "-limit = 1\n+limit = 2"}
-      - turn_end: true
-      - prompt: {type: prompt, author: person, text: Add the export title.}
-      - branch_grows: 1
-      - call: *limit
-      - call: *passing
-        result: {ok: true, output: "4 passed in 0.10s"}
-      - call: *diff
-        result: {ok: true, output: "-limit = 1\n+limit = 2"}
-      - turn_end: true
-        expect:
-          decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Verification]}]
-
-  - name: skip lines for Review and Verification set points that survive a compaction
+  - name: a skip line for Review sets a point that survives a compaction
     covers:
       - {gate: closeout, case: holds}
       - {gate: closeout, case: clears, way: skip-line}
@@ -961,8 +1035,8 @@ scenarios:
       - turn_end: true
         expect:
           decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Review, Verification]}]
-      - reply: "goated-skip: standards-and-spec-review: the branch is generated client code\ngoated-skip: verification-before-completion: the suite above covers the change"
+          holds: [{gate: closeout, kind: justified-skip, items: [Review]}]
+      - reply: "goated-skip: standards-and-spec-review: the branch is generated client code"
       - turn_end: true
       - compaction: true
       - prompt: {type: prompt, author: person, text: Raise it once more.}
@@ -974,7 +1048,7 @@ scenarios:
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
       - turn_end: true
 
-  - name: a new task's route ends the review and verification points
+  - name: a new task's route ends the review point
     covers:
       - {gate: closeout, case: holds}
     setup: {branch_changed_lines: 450}
@@ -986,7 +1060,6 @@ scenarios:
       - call: *passing
         result: {ok: true, output: "4 passed in 0.10s"}
       - call: {kind: skill_load, skill: doc-sync}
-      - call: {kind: skill_load, skill: verification-before-completion}
       - call: {kind: skill_load, skill: standards-and-spec-review}
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
@@ -999,9 +1072,9 @@ scenarios:
       - turn_end: true
         expect:
           decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Docs, Review, Verification]}]
+          holds: [{gate: closeout, kind: justified-skip, items: [Docs, Review]}]
 
-  - name: after a compaction a full route asks for Verification again despite its point
+  - name: after a compaction a full route asks for Verification again, since the earlier load no longer counts
     covers:
       - {gate: closeout, case: holds}
     setup: {branch_changed_lines: 450}
@@ -1048,17 +1121,16 @@ scenarios:
       - call: {kind: skill_load, skill: using-goated-ai-skills}
       - reply: "goated-route: direct"
       - call: *limit
-      - call: *passing
-        result: {ok: true, output: "4 passed in 0.10s"}
       - call: {kind: skill_load, skill: doc-sync}
       - call: *diff
         result: {ok: true, output: "-limit = 1\n+limit = 2"}
       - turn_end: true
         expect:
           decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Verification]}]
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
       # With no Review item to meet, the check alone clears the turn.
-      - call: {kind: skill_load, skill: verification-before-completion}
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
       - turn_end: true
 
   - name: a person's first prompt with a skills line is no brief, so Review is asked
@@ -1079,7 +1151,7 @@ scenarios:
       - turn_end: true
         expect:
           decision: hold
-          holds: [{gate: closeout, kind: justified-skip, items: [Review, Verification]}]
+          holds: [{gate: closeout, kind: justified-skip, items: [Review]}]
 
   - name: installing a package asks for the setup record
     covers:

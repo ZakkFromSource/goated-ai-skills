@@ -246,7 +246,7 @@ table is the authority for each item; this one adds Claude Code's detail.
 | Docs | A code file outside the tests changed | `doc-sync` counts as loaded, and a [change read](#change-reads); or a doc changed after the last code change, then a change read, as the contract states | `doc-sync` |
 | Design red flags | As the contract states | `software-design-principles/references/red-flags.md` [read whole](#whole-reads) by the Read tool after the last code change that is not [comment-only](#comment-only-edits), then a [change read](#change-reads) | `software-design-principles` |
 | Review | The branch is [large](#large-branches) and the session was not started from a brief | A [reviewer subagent](#reviewer-subagents) started by `Agent` or `Task`, or `standards-and-spec-review` and a [change read](#change-reads); or, in a later turn of the task, its [review point](../../stack/enforcement-contract.md#review-points) while the branch has grown by fewer than 50 lines since | `standards-and-spec-review` |
-| Verification | As the contract states | `verification-before-completion` counts as loaded; when only branch size asks, its load in the turn or its [verification point](../../stack/enforcement-contract.md#review-points) under the same 50-line rule | `verification-before-completion`, the Proof item's skip line, so one line answers both |
+| Verification | As the contract states; a branch's size alone does not call for it: there, a passing check after the last code change is enough | `verification-before-completion` counts as loaded | `verification-before-completion`, the Proof item's skip line, so one line answers both |
 | Security | As the contract states | A [change read](#change-reads) | `code-security-review` |
 | Setup | A [package install or setup file](../../stack/enforcement-contract.md#package-installs-and-setup-files), such as a `settings*.json` under `.claude/` | `setup-scribe` counts as loaded | `setup-scribe` |
 | Changelog | The project keeps `CHANGELOG.md`, its standards profile lists user-facing paths, and the turn changed a file under one, as the contract states | `CHANGELOG.md` changed in the turn by an edit tool or a shell write | `release-versioning` |
@@ -317,7 +317,7 @@ the head, and `owner` and `repo` the repository. The cost is in
 
 #### Large branches
 
-The closeout's Review and Verification items measure the branch as the
+The closeout's Review item measures the branch as the
 contract's [Branch Size](../../stack/enforcement-contract.md#branch-size)
 says, in the hook's working folder, so a commit made elsewhere, with
 `git -C <dir>` or after a `cd`, is measured as the hook's folder's branch.
@@ -646,7 +646,7 @@ A hook call from inside a subagent carries `agent_id`. There:
   holds the main agent (Ticket 098). The subagent was started from its
   parent's brief, so, as a briefed session, it meets no Review item, and it
   has no route of its own, so a parent's `full` route never brings it the
-  Verification item; a sensitive change or a large branch still does. Code a
+  Verification item; a sensitive change still does. Code a
   subagent changed also counts toward the closeout of the parent turn that
   spawned it. The parent finds the subagent through the `agentId` that
   Claude Code records in the spawn's result.
@@ -750,8 +750,8 @@ same way.
   `tool_response`), since the transcript may not show the call yet. The
   transcript and state say only what the payload cannot, such as which
   skills count as loaded. The note leaves out what it cannot tell without
-  more work: the Review item and a large branch's Verification, which need
-  git to measure the branch, and the work of spawned subagents.
+  more work: the Review item, which needs git to measure the branch, and
+  the work of spawned subagents.
 - One note per turn, claimed on the turn marker under its own purpose
   (see [State](#state)), so it never meets the unseen-line advice's claim or
   a hold's. A turn the closeout already held, at a commit or a `Stop`,
@@ -969,8 +969,8 @@ tool that names its repository, and at most two seconds when git hangs.
 
 The closeout's [large-branch](#large-branches) measure (Ticket 069, five git
 calls) runs at a commit or `Stop` in a turn that changed code, while the
-Review or Verification item is not otherwise met, and when a turn meets or
-declines one, to record its review point. Measured on 2026-11-17 the
+Review item is not otherwise met, and when a turn meets or declines it, to
+record its review point. Measured on 2026-11-17 the
 same way, a `Stop` with only that measure left to run:
 
 | Case | Median | p90 |
@@ -1014,8 +1014,7 @@ of the call's prompt, which is normally already there.
   edit tool's change. A turn that changes code only by shell commands gets
   no note, meets its items at `Stop`, and may still report twice; the
   closeout judges its changes as before. The note also leaves out the Review
-  item, a large branch's Verification, and items a spawned subagent's work
-  brings, so the closeout may still ask for one of those. The note comes
+  item and items a spawned subagent's work brings, so the closeout may still ask for one of those. The note comes
   once per turn: a turn a subagent's report reopens (see
   [Subagents](#subagents)) gets no second note.
 - The hook may see nothing of the assistant message that makes the call it

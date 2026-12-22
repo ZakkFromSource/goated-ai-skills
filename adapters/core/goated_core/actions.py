@@ -11,7 +11,7 @@ with `handoff`'s spawn brief or `subagent-driven-development`, design with
 `diagnose`, close a code-changing turn with proof, `doc-sync`, `handoff`,
 the design red flags, a
 review when the branch is large, and `verification-before-completion` when
-the work is large, delegated, sensitive, or on a `full` route, close a
+the work is delegated, sensitive, or on a `full` route, close a
 turn that changed setup with `setup-scribe`, and close a turn that changed a
 path the project lists as user-facing with a changelog line
 (`release-versioning`). The `reference-reads` gate
@@ -30,7 +30,7 @@ change reads, and checks. Inside a subagent nothing carries over from its
 earlier turns. The inputs from outside the transcript include a pull
 request's size, which the `pr-review` gate asks git for, and only when its
 hold would otherwise fire; the branch's work, which the closeout's Review
-and Verification items ask git for only when nothing else met them; which
+item asks git for only when nothing else met it; which
 brief templates the turn's spawns followed, which the hooks record when the
 `spawn` gate lets one through; and the registry's reference declarations,
 read only for a write to a project file.
@@ -246,7 +246,7 @@ READS_LAND_MIN_LINES = 30
 # paths (spec R11), is large enough to review before it lands: the threshold
 # `standards-and-spec-review` states (contract, Branch Size).
 REVIEW_MIN_LINES = 400
-# Once the Review or Verification item is met or declined, a later turn of the
+# Once the Review item is met or declined, a later turn of the
 # task meets it while the branch has grown by fewer than this many lines since
 # (round 7, R1; decision D6).
 REVIEW_POINT_GROWTH = 50
@@ -627,17 +627,16 @@ class _Proof:
 
 
 class ReviewPoints:
-    """The branch sizes at which the task's Review and Verification items were
-    last met or declined (round 7, R1), keyed by item label, as one judged
-    event sees them.
+    """The branch size at which the task's Review item was last met or
+    declined (round 7, R1), keyed by item label as the saved state keeps it,
+    as one judged event sees it.
 
-    `kept` are those earlier turns recorded. The closeout adds to `met` the
-    size at which an item is met or declined by this turn's own evidence: a
-    reviewer agent, the review skill with a change read, the verification
-    skill's load, or a skip line. The caller saves `met`. While only branch
-    size asks for an item, a later turn meets it while the branch has grown
-    by fewer than `REVIEW_POINT_GROWTH` lines since its kept point. A caller
-    that keeps no state, as for a subagent, passes none."""
+    `kept` is what earlier turns recorded. The closeout adds to `met` the
+    size at which the item is met or declined by this turn's own evidence: a
+    reviewer agent, the review skill with a change read, or a skip line. The
+    caller saves `met`. A later turn meets the item while the branch has
+    grown by fewer than `REVIEW_POINT_GROWTH` lines since its kept point. A
+    caller that keeps no state, as for a subagent, passes none."""
 
     def __init__(self, kept: dict[str, int] | None = None) -> None:
         self.kept = dict(kept or {})
@@ -2298,7 +2297,8 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     (`brief_templates`), which names its reviewer subagents. A turn that
     changed code or a sensitive file needs `verification-before-completion`
     (spec R3) when `intensity`, the task's route intensity, is `full`, a
-    subagent changed code, a sensitive file changed, or the branch is large.
+    subagent changed code, or a sensitive file changed; a branch's size
+    alone does not ask for it (round 8, R4).
     A `briefed` session, one whose first prompt was a brief from the session
     that started it, meets no Review item: that session reviews the work
     (spec R10). A doc changed after the last code change, with a change read
@@ -2312,11 +2312,10 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     for (`_reads_item`). `task_skips` are the task's lasting skips, which
     cover an owed read; a skip line meeting the item adds to its `cleared`.
 
-    `points` are the task's review points (`ReviewPoints`): while branch size
-    alone asks for Review or Verification, a point an earlier turn of the
-    task recorded meets it until the branch has grown by
-    `REVIEW_POINT_GROWTH` lines since (round 7, R1). Meeting or declining
-    either item in this turn adds its point to `points.met`.
+    `points` are the task's review points (`ReviewPoints`): a point an
+    earlier turn of the task recorded meets Review until the branch has
+    grown by `REVIEW_POINT_GROWTH` lines since (round 7, R1). Meeting or
+    declining the item in this turn adds its point to `points.met`.
 
     `references` returns the registry's declared references
     (`reference_reads.load`), for the Red item (`_red_item`); without it the
@@ -2379,7 +2378,7 @@ def _closeout_items(changes: "_Changes", proof: _Proof, subagents: dict,
     items += _code_items(changes, proof) if changes.code else []
     items += [] if briefed else _review_item(changes, proof, spawn_templates, branch_size,
                                              points)
-    items += _verification_item(changes, proof, intensity, branch_size, points)
+    items += _verification_item(changes, proof, intensity)
     sensitive = changes.sensitive
     if sensitive and SECURITY_SKILL in proof.loads and not proof.skipped(SECURITY_SKILL):
         last_sensitive = sensitive[-1][0]
@@ -2414,9 +2413,9 @@ def closeout_note(turn: Turn, call: Call, overrides: dict, namespaces: tuple[str
 
     The note names, by their short forms, the items the closeout would ask
     for were the turn to end now, so they can be met before the report. It
-    leaves out what it cannot tell cheaply: items only a git measure of the
-    branch would bring (Review, a large branch's Verification) and the work
-    of spawned subagents. `call` is added to `turn` when the transcript
+    leaves out what it cannot tell cheaply: the Review item, which only a
+    git measure of the branch would bring, and the work of spawned
+    subagents. `call` is added to `turn` when the transcript
     does not show it yet. `owed_reads` and `task_skips` are as
     `check_closeout` takes them, so the note names the Reads item too.
     """
@@ -2729,25 +2728,14 @@ def _review_item(changes: "_Changes", proof: _Proof, spawn_templates: dict[str, 
                   f"{short_tail}")]
 
 
-def _verification_item(changes: "_Changes", proof: _Proof, intensity: str | None,
-                       branch_size: Callable[[], int | None],
-                       points: ReviewPoints) -> list[_Item]:
+def _verification_item(changes: "_Changes", proof: _Proof,
+                       intensity: str | None) -> list[_Item]:
     """The Verification item (spec R3) for a turn that changed code or a
-    sensitive file, or [] when no trigger holds or the item is met. Its skip
-    line is the Proof item's too.
+    sensitive file, or [] when no trigger holds or the item is met, by
+    `verification-before-completion` counting as loaded or by a skip line,
+    which is the Proof item's too. A branch's size is no trigger: there a
+    check is enough, which Proof and Unfinished ask for (round 8, R4)."""
 
-    A load of `verification-before-completion` in this turn, or a skip line,
-    records the task's verification point, in any turn. When the route, a
-    subagent's code, or a sensitive file asks for the item, a load that
-    counts as loaded meets it, as before. When only branch size does, the
-    turn's own load or skip meets it, or an earlier turn's point while the
-    branch has grown by fewer than `REVIEW_POINT_GROWTH` lines since it
-    (round 7, R1). `branch_size` runs only when it records a point or no
-    other trigger holds."""
-
-    this_turn = PROOF_SKILL in proof.turn_loads or proof.skipped(PROOF_SKILL)
-    if this_turn:
-        points.record("Verification", branch_size())
     if not (changes.code or changes.sensitive):
         return []
     triggers = []
@@ -2757,16 +2745,8 @@ def _verification_item(changes: "_Changes", proof: _Proof, intensity: str | None
         triggers.append("a subagent changed code")
     if changes.sensitive:
         triggers.append("a security-sensitive file changed")
-    if triggers and proof.loaded_or_skipped(PROOF_SKILL):
+    if not triggers or proof.loaded_or_skipped(PROOF_SKILL):
         return []
-    if not triggers:
-        if this_turn:
-            return []
-        size = branch_size()
-        if size is None or size < REVIEW_MIN_LINES or points.covers("Verification", size):
-            return []
-        triggers.append(
-            f"this branch's work is {size} changed lines of non-test code against its base")
     skip = f"`goated-skip: {PROOF_SKILL}: <reason>`"
     return [_Item(
         f"- Verification: load `{PROOF_SKILL}` and follow it to verify the work before "

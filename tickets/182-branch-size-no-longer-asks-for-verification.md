@@ -46,21 +46,22 @@ existing closeout item is removed.
 
 ## Acceptance Criteria
 
-- [ ] On a branch with 400 or more changed lines, a turn on a `standard` route
+- [x] On a branch with 400 or more changed lines, a turn on a `standard` route
       whose check passed after its last code change is not asked for
       Verification, at a commit or at its end.
-- [ ] The same turn without a check is asked for Proof, and after a failed
+- [x] The same turn without a check is asked for Proof, and after a failed
       check for Unfinished.
-- [ ] A `full` route, a subagent's code change, and a security-sensitive file
+- [x] A `full` route, a subagent's code change, and a security-sensitive file
       still ask for Verification, on a branch of any size.
-- [ ] The Review item and its points behave as before.
-- [ ] Session state saved before the change, verification point included,
+- [x] The Review item and its points behave as before.
+- [x] Session state saved before the change, verification point included,
       still loads.
-- [ ] The skill, the contract, and the adapter's README state the same rule,
+- [x] The skill, the contract, and the adapter's README state the same rule,
       and no text still mentions a verification point.
-- [ ] Conformance scenarios cover the item holding, each way it clears, and
+- [x] Conformance scenarios cover the item holding, each way it clears, and
       the large-branch near miss.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [ ] The repo checks in `AGENTS.md` pass. (The validator and the context
+      comparison pass; the full suite is left to the merge.)
 
 ## Expected Proof
 

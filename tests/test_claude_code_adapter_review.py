@@ -295,10 +295,8 @@ class CodeOnlySizeTests(ReviewTestCase):
                 s.say(DOC_SKIP)
                 held = stop(s).get("reason", "")
                 self.assertEqual("- Review:" in held, large)
-                self.assertEqual("- Verification:" in held, large)
                 if large:
                     self.assertIn("since this branch's work is 400 changed lines of non-test code", held)
-                    self.assertIn("claiming it is done, since this branch's work is 400 changed lines of non-test code", held)
 
     def test_pr_review_counts_only_non_test_code(self) -> None:
         for code, held in ((300, False), (400, True)):
@@ -333,7 +331,6 @@ class ReviewItemMetTests(ReviewTestCase):
         s = self.session()
         self.branch(s, 400)
         self.write(s, "src/export.py", 20)
-        s.load(VERIFY)
         self.meet_the_rest(s)
         return s
 
@@ -446,7 +443,6 @@ class ReviewItemMetTests(ReviewTestCase):
         s = self.session()
         self.branch(s, 400)
         self.write(s, "src/export.py", 20)
-        s.load(VERIFY)
         s.run("pytest -q")
         s.say(DOC_SKIP)
         s.load(REVIEW)
@@ -483,27 +479,26 @@ class BriefedSessionReviewTests(ReviewTestCase):
         return s
 
     def large_turn(self, s: Session, path: str = "src/export.py") -> str:
-        """Write 600 code lines, meet every item but Review and Verification,
-        and return the closeout's items."""
+        """Write 600 code lines, meet every item but Review, and return the
+        closeout's hold, "" for none."""
 
         self.write(s, path, 600)
         s.run("pytest -q")
         s.say(DOC_SKIP)
-        held = stop(s)["reason"]
-        self.assertIn("done, since this branch's work is", held)  # Measured as large.
-        return held
+        return stop(s).get("reason", "")
 
     def test_a_briefed_session_meets_no_review_item_in_any_turn(self) -> None:
+        # `test_the_same_branch_in_a_typed_session_meets_it` shows the same turn is large.
         s = self.briefed()
         self.branch(s, 0)
-        self.assertNotIn("- Review:", self.large_turn(s))
+        self.assertEqual(self.large_turn(s), "")
 
         self.turn(s)  # A typed prompt ends the brief's route, not the briefing.
-        self.assertNotIn("- Review:", self.large_turn(s, "src/second.py"))
+        self.assertEqual(self.large_turn(s, "src/second.py"), "")
 
         s.compact()
         self.turn(s)
-        self.assertNotIn("- Review:", self.large_turn(s, "src/third.py"))
+        self.assertEqual(self.large_turn(s, "src/third.py"), "")
 
     def test_a_brief_with_no_route_line_still_meets_it(self) -> None:
         # Only a brief the adapter recognizes, by its route line, marks the session.
@@ -521,7 +516,7 @@ class BriefedSessionReviewTests(ReviewTestCase):
         s.load(ROUTER)
         s.say("goated-route: direct")
         self.branch(s, 0)
-        self.assertNotIn("- Review:", self.large_turn(s))
+        self.assertEqual(self.large_turn(s), "")
 
     def test_a_typed_first_prompt_with_a_skills_line_is_no_brief(self) -> None:
         s = self.session()
@@ -546,7 +541,7 @@ class BriefedSessionReviewTests(ReviewTestCase):
 
 
 class VerificationItemTests(ReviewTestCase):
-    """Outside a git checkout, so the branch's size is unknown: each other trigger alone."""
+    """Each trigger alone, outside a git checkout unless a test makes a branch."""
 
     def finished(self, s: Session) -> dict:
         s.run("pytest -q")
@@ -625,12 +620,35 @@ class VerificationItemTests(ReviewTestCase):
                 else:
                     self.assertEqual(held, {})
 
-    def test_a_large_branch_raises_it(self) -> None:
-        s = self.session()
+    def large_standard_turn(self) -> Session:
+        """A turn on a `standard` route that changed code on a 406-line
+        branch and has met every item but those about its check."""
+
+        s = self.session("goated-route: standard | requires: tdd")
         self.branch(s, 400)
         self.write(s, "src/export.py", 6)
         s.say(REVIEW_SKIP)
-        self.assert_only_verification(self.finished(s))
+        s.say(DOC_SKIP)
+        s.load("commit-message")
+        s.run("git diff")
+        return s
+
+    def test_on_a_large_branch_a_passing_check_is_enough(self) -> None:
+        s = self.large_standard_turn()
+        s.run("pytest -q")
+        self.assertEqual(decision(commit_call(s)), "pass")
+        self.assertEqual(stop(s), {})
+
+    def test_on_a_large_branch_a_missing_or_failed_check_is_asked_for_alone(self) -> None:
+        for failed, item in ((False, "- Proof"), (True, "- Unfinished")):
+            with self.subTest(item=item):
+                s = self.large_standard_turn()
+                if failed:
+                    s.run("pytest -q", success=False)
+                for held in (reason(commit_call(s)), stop(s)["reason"]):
+                    items = [line.split(":", 1)[0] for line in held.splitlines()
+                             if line.startswith("- ")]
+                    self.assertEqual(items, [item])
 
     def test_one_skip_line_clears_both_verification_and_proof(self) -> None:
         s = self.session("goated-route: full | requires: tdd")
@@ -650,12 +668,12 @@ class VerificationItemTests(ReviewTestCase):
 
 
 class ReviewPointTests(ReviewTestCase):
-    """A review or check met in one turn stays met across later turns while
-    the branch has grown by fewer than 50 lines since it (round 7, R1)."""
+    """A review met in one turn stays met across later turns while the
+    branch has grown by fewer than 50 lines since it (round 7, R1)."""
 
     def follow_up(self, s: Session, path: str, count: int) -> dict:
         """A person's follow-up turn of the same task, writing `count` code
-        lines to `path`, meeting every item but Review and Verification."""
+        lines to `path`, meeting every item but Review."""
 
         s.prompt("Tweak the export.")
         self.write(s, path, count)
@@ -664,15 +682,11 @@ class ReviewPointTests(ReviewTestCase):
         return stop(s)
 
     def reviewed(self, s: Session, how: str = "load") -> None:
-        """A turn on a 420-line branch that meets Review and Verification by
-        `how`: their loads, with a change read, or their skip lines."""
+        """A turn on a 420-line branch that meets Review by `how`: its
+        skill's load, with a change read, or its skip line."""
 
         self.branch(s, 400)
         self.write(s, "src/export.py", 20)
-        if how == "load":
-            s.load(VERIFY)
-        else:
-            s.say(PROOF_SKIP)
         self.meet_the_rest(s)
         if how == "load":
             s.load(REVIEW)
@@ -689,18 +703,17 @@ class ReviewPointTests(ReviewTestCase):
         self.reviewed(s)
         self.assertEqual(self.follow_up(s, "src/one.py", 20), {})
         held = self.follow_up(s, "src/two.py", 30)  # 50 lines since the review.
-        self.assertEqual(self.items(held), ["Review", "Verification"])
+        self.assertEqual(self.items(held), ["Review"])
 
     def reviewed_without_code(self) -> Session:
         """A session on a 400-line branch whose second turn, of the same
-        task, changes no code and has loaded `verification-before-completion`."""
+        task, changes no code."""
 
         s = self.session()
         self.branch(s, 400)
         s.run("git status")  # A judged call, so the core sees the task's route.
         self.assertEqual(stop(s), {})
         s.prompt("Review the branch.")
-        s.load(VERIFY)
         return s
 
     def test_a_review_in_a_turn_that_changed_no_code_sets_the_point(self) -> None:
@@ -735,33 +748,33 @@ class ReviewPointTests(ReviewTestCase):
         self.follow_up(s, "src/one.py", 60)
         s.load(REVIEW)
         s.run("git diff")
-        s.load(VERIFY)
         self.assertEqual(stop(s), {})
         self.assertEqual(self.follow_up(s, "src/two.py", 40), {})
 
-    def test_skip_lines_set_both_points_and_they_survive_a_compaction(self) -> None:
+    def test_a_skip_line_sets_the_point_and_it_survives_a_compaction(self) -> None:
         s = self.session()
         self.reviewed(s, how="skip")
         s.compact()
         self.assertEqual(self.follow_up(s, "src/one.py", 20), {})
         held = self.follow_up(s, "src/two.py", 30)
-        self.assertEqual(self.items(held), ["Review", "Verification"])
+        self.assertEqual(self.items(held), ["Review"])
 
-    def test_a_new_tasks_route_ends_both_points(self) -> None:
+    def test_a_new_tasks_route_ends_the_point(self) -> None:
         s = self.session()
         self.reviewed(s)
         self.turn(s)  # A new route line starts a new task.
         self.write(s, "src/one.py", 20)
         s.run("pytest -q")
         s.say(DOC_SKIP)
-        self.assertEqual(self.items(stop(s)), ["Review", "Verification"])
+        self.assertEqual(self.items(stop(s)), ["Review"])
 
-    def test_the_other_verification_triggers_still_ask_in_each_turn(self) -> None:
+    def test_each_verification_trigger_still_asks_on_a_reviewed_large_branch(self) -> None:
         # The compaction drops the load, which otherwise counts until then.
         for trigger in ("full", "sensitive", "subagent"):
             with self.subTest(trigger=trigger):
                 s = self.session("goated-route: full | requires: tdd" if trigger == "full"
                                  else "goated-route: direct")
+                s.load(VERIFY)
                 self.reviewed(s)
                 s.compact()
                 s.prompt("Tweak the export.")
@@ -795,8 +808,21 @@ class ReviewPointTests(ReviewTestCase):
         del state["review_points"]
         saved.write_text(json.dumps(state), encoding="utf-8")
         held = self.follow_up(s, "src/one.py", 20)
-        self.assertEqual(self.items(held), ["Review", "Verification"])
+        self.assertEqual(self.items(held), ["Review"])
         self.assertNotIn("could not", held["reason"])
+
+    def test_state_saved_with_a_point_for_verification_loads_and_keeps_the_review_point(
+            self) -> None:
+        # Before round 8's R4 the state kept one for each of the two items.
+        s = self.session()
+        self.reviewed(s)
+        saved = s.config.state_dir / f"{s.session_id}.json"
+        state = json.loads(saved.read_text(encoding="utf-8"))
+        state["review_points"]["Verification"] = dict(state["review_points"]["Review"])
+        saved.write_text(json.dumps(state), encoding="utf-8")
+        self.assertEqual(self.follow_up(s, "src/one.py", 20), {})
+        held = self.follow_up(s, "src/two.py", 30)
+        self.assertEqual(self.items(held), ["Review"])
 
 
 class PortableStatementTests(unittest.TestCase):
@@ -812,11 +838,12 @@ class PortableStatementTests(unittest.TestCase):
                       "docs, fixtures, configuration, and tests add nothing", "reviewer prompt"):
             self.assertIn(words, text)
 
-    def test_the_verification_skill_states_its_four_triggers(self) -> None:
+    def test_the_verification_skill_states_its_three_triggers_and_not_size(self) -> None:
         text = self.text(VERIFY)
-        for words in ("route is `full`", "a subagent changed code", "security-sensitive file",
-                      "400 or more changed lines"):
-            self.assertIn(words, text)
+        self.assertIn("always hold when the task's route is `full`, a subagent changed code, or "
+                      "a security-sensitive file changed.", text)
+        self.assertIn("A branch's size alone does not call for it", text)
+        self.assertNotIn("changed lines", text)
 
 
 if __name__ == "__main__":
