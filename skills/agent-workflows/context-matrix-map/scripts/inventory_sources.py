@@ -112,6 +112,10 @@ INDEX_RE = re.compile(r"^index\.(js|jsx|mjs|cjs|ts|tsx)$")
 CARGO_BIN_RE = re.compile(r"^src/bin/([^/]+\.rs|[^/]+/main\.rs)$")
 # A Go file directly in a command's folder; group 1 is the folder, group 2 its name.
 GO_CMD_RE = re.compile(r"^(cmd/([^/]+))/[^/]+\.go$")
+# What the JSON and TOML parsers raise on a manifest they cannot read:
+# ValueError for a syntax error or an integer past Python's digit limit,
+# RecursionError for nesting too deep to follow.
+UNPARSABLE = (ValueError, RecursionError)
 
 
 @dataclass(frozen=True)
@@ -196,7 +200,7 @@ def read_toml(path: Path) -> dict | None:
 
     try:
         return tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except tomllib.TOMLDecodeError:
+    except UNPARSABLE:
         return None
 
 
@@ -261,7 +265,7 @@ def declared_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
     if package.is_file():
         try:
             data = json.loads(package.read_text(encoding="utf-8", errors="replace"))
-        except json.JSONDecodeError:
+        except UNPARSABLE:
             data = {}
             declared.append(("package.json", "package.json: unreadable, entry fields not read"))
         if isinstance(data, dict):

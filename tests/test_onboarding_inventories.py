@@ -6,6 +6,11 @@ a folder linked in from outside the repo never shows up in the inventory.
 A golden case cannot hold a link, so this test builds one: a Windows
 junction on Windows, else a symlink, skipped when the platform refuses to
 make it.
+
+`inventory_sources.py` also promises an `unreadable` entry, not a crash, for
+a manifest it cannot parse. The manifests that break a parser in ways a
+syntax error does not are too large to keep as golden cases, so they are
+generated here.
 """
 
 from __future__ import annotations
@@ -79,6 +84,39 @@ class LinkedFolderTests(unittest.TestCase):
                 self.assertIn('"package.json', output)
                 self.assertNotIn("linked/", output)
                 self.assertNotIn("index.js", output)
+
+
+class HostileManifestTests(unittest.TestCase):
+    NESTED = "[" * 100_000 + "]" * 100_000
+    # Past the digit limit Python sets on turning text into an integer.
+    LONG_INTEGER = "9" * 5_000
+
+    def test_a_manifest_the_parser_gives_up_on_is_listed_as_unreadable(self) -> None:
+        for manifest, template in (
+            ("Cargo.toml", "a = {}\n"),
+            ("pyproject.toml", "a = {}\n"),
+            ("package.json", '{{"a": {}}}\n'),
+        ):
+            for problem, value in (("nested", self.NESTED), ("long integer", self.LONG_INTEGER)):
+                with self.subTest(manifest=manifest, problem=problem), tempfile.TemporaryDirectory() as tmp:
+                    repo = Path(tmp)
+                    (repo / manifest).write_text(template.format(value), encoding="utf-8")
+                    (repo / "src").mkdir()
+                    (repo / "src" / "main.py").write_text("\n", encoding="utf-8")
+                    result = subprocess.run(
+                        [sys.executable, str(SCRIPTS["inventory_sources"]), "--repo", tmp, "--json"],
+                        capture_output=True, text=True, encoding="utf-8", check=False,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr[-300:])
+                    self.assertEqual(
+                        [(row["kind"], row["path"], row["evidence"]) for row in json.loads(result.stdout)],
+                        [
+                            ("source root", "src", "1 code file"),
+                            ("entry point", manifest, f"{manifest}: unreadable, entry fields not read"),
+                            ("entry point", "src/main.py", "file name"),
+                            ("config", manifest, "manifest"),
+                        ],
+                    )
 
 
 if __name__ == "__main__":
