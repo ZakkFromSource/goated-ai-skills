@@ -172,6 +172,56 @@ COMMAND_RUNNERS = {  # runner -> subcommand that runs the rest as a command ("" 
     "uv": "run", "poetry": "run", "pipenv": "run", "pdm": "run", "hatch": "run",
     "bundle": "exec", "npx": "", "pnpx": "", "bunx": "",
 }
+# The subcommands of a package manager that run the rest as a command, as `npx` does.
+PACKAGE_EXECS = {
+    "npm": frozenset({"exec", "x"}), "pnpm": frozenset({"exec", "dlx"}),
+    "yarn": frozenset({"exec", "dlx"}), "bun": frozenset({"x"}),
+}
+
+# What makes a check command test nothing (`_tests_nothing`): first, options
+# that only print about a command, whichever it is.
+ABOUT_OPTIONS = frozenset({"--help", "-h", "--version"})
+_PYTEST_LISTS = frozenset({"--collect-only", "--collectonly", "--co", "-V", "--fixtures",
+                           "--fixtures-per-test", "--markers", "--setup-only", "--setup-plan"})
+_IF_PRESENT = frozenset({"--if-present"})  # Passes when the project has no such script.
+# Options with which a tool lists, prints, or sets up instead of checking.
+NO_TEST_OPTIONS = {
+    "pytest": _PYTEST_LISTS, "py.test": _PYTEST_LISTS,
+    "tox": frozenset({"-l", "--listenvs", "-a", "--listenvs-all", "--showconfig", "--notest"}),
+    "nox": frozenset({"-l", "--list", "--install-only"}),
+    "jest": frozenset({"-v", "--listTests", "--showConfig", "--init", "--clearCache"}),
+    "eslint": frozenset({"-v", "--init", "--print-config", "--env-info"}),
+    "tsc": frozenset({"-v", "--init", "--showConfig", "--listFilesOnly"}),
+    "ruff": frozenset({"-V", "--show-files", "--show-settings"}),
+    "mypy": frozenset({"-V"}), "shellcheck": frozenset({"-V", "--list-optional"}),
+    "mocha": frozenset({"-V", "--dry-run"}), "rspec": frozenset({"-v", "--init", "--dry-run"}),
+    "ctest": frozenset({"-N", "--show-only"}), "phpunit": frozenset({"--list-tests"}),
+    "bats": frozenset({"-v", "-c", "--count"}), "go": frozenset({"-list", "-n"}),
+    "dotnet": frozenset({"-t", "--list-tests"}),
+    "make": frozenset({"-n", "--dry-run", "--just-print", "--recon"}),
+    "just": frozenset({"-n", "--dry-run", "-l", "--list"}),
+    "task": frozenset({"-n", "--dry", "-l", "--list"}),
+    "rake": frozenset({"-n", "--dry-run", "-T", "--tasks"}),
+    "gradle": frozenset({"-m", "--dry-run"}), "gradlew": frozenset({"-m", "--dry-run"}),
+    "npm": _IF_PRESENT, "pnpm": _IF_PRESENT,
+}
+# Tools only some of whose subcommands check: each such subcommand ("" for none
+# given), and the options of which it then needs one, if any.
+CHECKING_SUBCOMMANDS: dict[str, dict[str, frozenset[str]]] = {
+    "ruff": {"check": frozenset(), "format": frozenset({"--check", "--diff"})},
+    "pre-commit": {"": frozenset(), "run": frozenset(), "try-repo": frozenset()},
+    "golangci-lint": {"run": frozenset()},
+}
+# Managers whose own `ci` command installs from the lockfile; `yarn ci` runs a script.
+CLEAN_INSTALLERS = frozenset({"npm", "pnpm", "bun"})
+# The options with which a wrapper only names its command, may not run it, or
+# runs it in the background.
+WRAPPER_NO_RUN_OPTIONS = {
+    "command": frozenset({"-v", "-V", "-pv", "-pV"}),
+    "sudo": frozenset({"-l", "--list", "-b", "--background"}),
+    "xargs": frozenset({"-r", "--no-run-if-empty"}),
+}
+
 INTERPRETERS = frozenset(
     {"python", "python3", "py", "node", "bash", "sh", "zsh", "pwsh", "powershell", "ruby",
      "perl", "php"}
@@ -280,9 +330,11 @@ class ShellCommand:
     R14); `opens_pr` says there is one. `pushes` holds a `Push` for each
     `git push` in it that is not a dry run, in order. `is_check` says it runs a
     test, lint, build, or check, or a command the project lists as one
-    (`analyze`'s `listed_checks`), not sent to the background (`pytest &` is
-    a launch, whose result the command does not wait for, so it is no
-    check); `non_check_writes` says some simple command
+    (`analyze`'s `listed_checks`), that tests something (`_tests_nothing`:
+    not `pytest --version`) and is certain to have run when the command
+    succeeds (`_RunReader`: not `make x || pytest`, `exit 0; pytest`, or
+    `pytest &`, a launch whose result the command does not wait for);
+    `non_check_writes` says some simple command
     in it writes and is not itself a check (`sed -i … && pytest`, but not
     `pytest > out.txt`). `unchecked_targets` are the write targets no check
     certainly ran after, and `unchecked_unknown_writes` says some unnamed
@@ -414,7 +466,7 @@ def analyze(command: str, shell: str = POSIX,
     # Writes a check may still prove: each later command so far runs after them, in order.
     awaiting: list[str] = []
     awaiting_unknown = False
-    segments = _segments(command)
+    segments = _segments(command, shell)
     for index, segment in enumerate(segments):
         start = len(result.write_targets)
         unplaced = len(result.unplaced_targets)
@@ -632,7 +684,7 @@ def _add_segment(result: ShellCommand, segment: "_Segment", directory: str | Non
     # Output redirected into a file never reached the agent; a stderr redirect leaves it.
     if prints and not [t for t in segment.out_redirects if t.lower() not in null_targets]:
         result.prints_changes = True
-    is_check = segment.after != "&" and (
+    is_check = segment.runs and not _wrapped_away(segment.words, args) and (
         _is_check(name, original, args)
         or bool(listed_checks) and _command_key(original, args) in listed_checks)
     if is_check:
@@ -1256,10 +1308,14 @@ class _Segment:
     with a keyword (`then`, `!`), so whether and when it runs is not certain.
     `quoted_heredocs` says, for each heredoc, whether its delimiter is quoted
     (`<<'EOF'`), so the shell expands nothing in its body. `quoted_words`
-    says, for each word, whether it opened with a quote or here-string."""
+    says, for each word, whether it opened with a quote or here-string.
+    `runs` says it is certain to have run, and been waited for, if the whole
+    command succeeded, as `_RunReader` reads it; only the reading of a check
+    uses it. Unlike `nested`, it follows a plain group: `(cd app && pytest)`
+    runs pytest."""
 
     __slots__ = ("words", "quoted_words", "redirects", "out_redirects", "heredocs",
-                 "quoted_heredocs", "here_strings", "after", "chained", "nested")
+                 "quoted_heredocs", "here_strings", "after", "chained", "nested", "runs")
 
     def __init__(self) -> None:
         self.words: list[str] = []
@@ -1272,10 +1328,169 @@ class _Segment:
         self.after = ""
         self.chained = False
         self.nested = False
+        self.runs = False
 
 
-def _segments(command: str) -> list[_Segment]:
+class _CommandList:
+    """A list of commands `_RunReader` is inside: the whole command, a group,
+    or a compound command. `closer` is what closes it, and `certain` says it
+    runs if the whole command succeeds. `signature` is the command its `(`
+    follows, which it may show to be a function's name (`pytest() { … }`)."""
+
+    __slots__ = ("closer", "certain", "signature", "stopped", "skippable", "refused",
+                 "joined", "closed_group", "called", "defines", "words_from", "current", "earlier")
+
+    def __init__(self, closer: str, certain: bool, signature: _Segment | None = None,
+                 stopped: bool = False) -> None:
+        self.closer = closer
+        self.certain = certain
+        self.signature = signature
+        self.stopped = stopped  # An `exit` or the like may have ended it.
+        self.skippable = False  # The last `&&` or `||` was `||`.
+        self.refused = False  # A `false &&` came before, so nothing runs up to a `||`.
+        self.joined = False  # The last separator needs a command after it.
+        self.closed_group = False  # A group just closed, with no separator since.
+        self.called = False  # PowerShell's call operator `&` was just read.
+        self.defines = False  # A function's name was just read; its body comes next.
+        # What the words after a `$( )` belong to: "" when none was read, else
+        # "prefix" (`X=$(y) pytest`, a new command) or "arguments" (`echo
+        # $(y) pytest`, the command already named).
+        self.words_from = ""
+        self.current: list[_Segment] = []  # Commands since the last `;`, newline, or `&`.
+        self.earlier: list[_Segment] = []  # Those before it.
+
+    def reaches_next(self) -> bool:
+        """Whether a command that starts here is certain to run."""
+
+        return (self.certain and self.words_from != "arguments"
+                and not (self.stopped or self.skippable or self.refused))
+
+
+class _RunReader:
+    """Sets each segment's `runs`, told of every segment end in order.
+
+    A command may not have run when `||` guards it, when it follows `false
+    &&`, an `exit` or the like, when it is in a branch, function, script
+    block, or loop (but for a `for` over words the command shows), or negated
+    with `!`, so that a pass says it failed; one whose list goes to the
+    background was not waited for. One after `&&` counts as run: had the left
+    side failed, the whole command normally fails too. So does one after an
+    `exit 1` that may not have run (`cd app || exit 1; pytest`). In doubt, a
+    command did not run."""
+
+    def __init__(self, shell: str) -> None:
+        self.powershell = shell == POWERSHELL
+        self.lists = [_CommandList("", True)]
+
+    def end(self, segment: _Segment | None, after: str) -> None:
+        """Take the segment that ended, None when separators met with no
+        command between them, and the separator `after` it."""
+
+        if segment is not None:
+            # A PowerShell `if` is over when its blocks close; no word ends it.
+            self._command(segment, not self.powershell and self._open_compounds(segment.words))
+        first = segment.words[0] if segment and segment.words else ""
+        if first in COMPOUND_CLOSE and self.lists[-1].closer == "compound":
+            self._close()
+        here = self.lists[-1]
+        if after in GROUP_CLOSE:
+            self._open(segment, after)
+        elif after and after == here.closer:
+            self._close()
+            self.lists[-1].closed_group = True
+        elif after == "&" and segment is None and not here.closed_group:
+            here.called = True  # PowerShell's call operator, or the end of `|&`.
+        elif after == "\n" and segment is None and here.joined and not here.closed_group:
+            pass  # A line ending in `&&`, `||`, or `|` goes on after the newline.
+        elif after == "\n" and here.defines:
+            pass  # A function's body may start on the next line.
+        else:
+            self._separate(segment, after)
+
+    def _open_compounds(self, words: list[str]) -> bool:
+        """Enter each compound command that `words` open, which may follow a
+        keyword (`do if …`) or `time`; return whether they open any."""
+
+        opened = False
+        for index, word in enumerate(words):
+            if word in COMPOUND_OPEN:
+                here = self.lists[-1]
+                # Only a `for` over words the command shows is sure to run its body.
+                over = words[index + 3 :] if word == "for" and words[index + 2 :][:1] == ["in"] else []
+                certain = here.reaches_next() and any(
+                    item and not EXPANDED_CHARS & set(item) for item in over)
+                self.lists.append(_CommandList("compound", certain, stopped=here.stopped))
+                opened = True
+            if word in ("for", "select", "case") or word not in SHELL_KEYWORDS | {"time", "-p"}:
+                break  # What follows is not a command word.
+        return opened
+
+    def _command(self, segment: _Segment, opens_compound: bool) -> None:
+        here = self.lists[-1]
+        name, _, args = _resolve(segment.words)
+        before = _wrapper_words(segment.words, args)
+        segment.runs = here.reaches_next() and "!" not in before and not opens_compound
+        here.current.append(segment)
+        here.joined = here.called = here.closed_group = False
+        here.defines = segment.words[:1] == ["function"]
+        if name in STOPS or name and "exec" in map(_bare, before):
+            fails = name == "exit" and len(args) == 1 and args[0].isdigit() and int(args[0]) % 256
+            if segment.runs or not fails:
+                here.stopped = True
+
+    def _open(self, segment: _Segment | None, opener: str) -> None:
+        here = self.lists[-1]
+        if opener == "$(":
+            certain = segment.runs if segment else here.reaches_next()
+            if here.words_from != "arguments":
+                named = _resolve(segment.words)[0] if segment else not here.words_from
+                here.words_from = "arguments" if named else "prefix"
+        elif opener == "{" and self.powershell:
+            certain = here.called and here.reaches_next()  # `{ }` alone is a value.
+        else:
+            # After any other word, a `(` or `{` opens a function, an array, or a block.
+            leads = segment is None or segment.words in (["time"], ["do"])
+            certain = leads and not here.defines and here.reaches_next()
+        if opener == "{":
+            here.defines = False
+        here.joined = here.called = False
+        self.lists.append(_CommandList(GROUP_CLOSE[opener], certain,
+                                       segment if opener == "(" else None, here.stopped))
+
+    def _close(self) -> None:
+        closed = self.lists.pop()
+        here = self.lists[-1]
+        commands = closed.earlier + closed.current
+        here.current += commands
+        if closed.closer != ")" or self.powershell:  # A subshell's `exit` ends only itself.
+            here.stopped = here.stopped or closed.stopped
+        if closed.signature is not None and not commands:
+            closed.signature.runs = False
+            is_array = any(word.endswith("=") for word in closed.signature.words[-1:])  # `x=()`
+            here.defines = not is_array
+
+    def _separate(self, segment: _Segment | None, after: str) -> None:
+        here = self.lists[-1]
+        here.closed_group = here.called = False
+        here.words_from = ""
+        here.joined = after in ("&&", "||", "|")
+        if after == "&&":
+            here.refused = here.refused or segment is not None and segment.words == ["false"]
+            here.skippable = False
+        elif after == "||":
+            here.refused, here.skippable = False, True
+        elif after != "|":
+            if after == "&":
+                for launched in here.current:
+                    launched.runs = False
+            here.earlier += here.current
+            here.current = []
+            here.refused = here.skippable = False
+
+
+def _segments(command: str, shell: str = POSIX) -> list[_Segment]:
     text = command
+    reader = _RunReader(shell)
     segments: list[_Segment] = []
     current = _Segment()
     word: list[str] | None = None
@@ -1325,7 +1540,9 @@ def _segments(command: str) -> list[_Segment]:
         first = current.words[0] if current.words else ""
         if first in COMPOUND_OPEN:
             open_groups.append(first)
-        if current.words or current.redirects or current.heredocs:
+        kept = bool(current.words or current.redirects or current.heredocs)
+        reader.end(current if kept else None, after)
+        if kept:
             if first in SHELL_KEYWORDS:
                 chain = False
             current.chained = chain
@@ -1532,6 +1749,14 @@ def _resolve(words: list[str]) -> tuple[str, str, list[str]]:
         else:
             return name, word, words[i + 1 :]
     return "", "", []
+
+
+def _wrapper_words(words: list[str], args: list[str]) -> list[str]:
+    """The words before the command word: wrappers with their options,
+    assignments, and keywords. `args` are the command's, as `_resolve` gives
+    them for `words`."""
+
+    return words[: len(words) - len(args) - 1]
 
 
 def _bare(word: str) -> str:
@@ -1950,9 +2175,60 @@ def _runner_command(name: str, args: list[str]) -> tuple[str, str, list[str]]:
     return (_bare(rest[0]), rest[0], rest[1:]) if rest else ("", "", [])
 
 
+def _command_run(name: str, args: list[str]) -> tuple[str, str, list[str]] | None:
+    """The command that `name args` runs, as `_runner_command` gives it, when
+    it is a command runner or a package manager's exec form (`npm exec`,
+    `pnpm dlx`); None for any other command."""
+
+    if name in COMMAND_RUNNERS:
+        return _runner_command(name, args)
+    if args and args[0] in PACKAGE_EXECS.get(name, ()):
+        return _runner_command("npx", args[1:])
+    return None
+
+
+def _wrapped_away(words: list[str], args: list[str]) -> bool:
+    """Whether a wrapper's own option means the command in `words` is not run
+    (`command -v pytest`), may not be, or is not waited for."""
+
+    wrapper = ""
+    for word in _wrapper_words(words, args):
+        if _bare(word) in WRAPPERS:
+            wrapper = _bare(word)
+        elif word in WRAPPER_NO_RUN_OPTIONS.get(wrapper, ()) or word in ("--help", "--version"):
+            return True
+    return False
+
+
+def _tests_nothing(name: str, args: list[str]) -> bool:
+    """Whether `name args` is known to test nothing, though `name` is a check
+    or a project lists the command as one: it prints about itself, lists its
+    tests, installs from a lockfile, or rewrites files. What a runner or
+    `python -m` runs is judged the same way."""
+
+    options = {arg.partition("=")[0] for arg in args}
+    if options & ABOUT_OPTIONS or options & NO_TEST_OPTIONS.get(name, frozenset()):
+        return True
+    if name in CHECKING_SUBCOMMANDS:
+        subcommand = next((arg for arg in args if not arg.startswith("-")), "")
+        needed = CHECKING_SUBCOMMANDS[name].get(subcommand)
+        return needed is None or bool(needed) and not options & needed
+    run = _command_run(name, args)
+    if run is not None:
+        inner, _, inner_args = run
+        return _tests_nothing(inner, inner_args)
+    if name in INTERPRETERS and "-m" in args:
+        module = args[args.index("-m") + 1 :]
+        return bool(module) and _tests_nothing(module[0], module[1:])
+    return name in CLEAN_INSTALLERS and args[:1] == ["ci"]
+
+
 def _is_check(name: str, original: str, args: list[str]) -> bool:
-    if not name:
+    if not name or _tests_nothing(name, args):
         return False
+    run = _command_run(name, args)
+    if run is not None:
+        return _is_check(*run)
     if name in CHECK_TOOLS:
         return True
     if name in SUBCOMMAND_CHECKS and args[:1] and args[0].lower() in SUBCOMMAND_CHECKS[name]:
@@ -1962,16 +2238,14 @@ def _is_check(name: str, original: str, args: list[str]) -> bool:
         return bool(rest) and bool(CHECK_WORD_RE.fullmatch(rest[0]) or CHECK_WORD_RE.search(rest[0]))
     if name in TARGET_RUNNERS:
         return any(CHECK_WORD_RE.fullmatch(a) for a in args if not a.startswith("-"))
-    if name in COMMAND_RUNNERS:
-        inner, inner_original, inner_args = _runner_command(name, args)
-        return _is_check(inner, inner_original, inner_args)
     if name in INTERPRETERS:
         code = _inline_code(name, args)
         if code is not None:
             # A shell's inline command line is read as one; other ad-hoc code
             # can do anything, so it is not a check.
-            is_shell = name in ("pwsh", "powershell") or INLINE_CODE[name].shell
-            return is_shell and analyze(code).is_check
+            if name in ("pwsh", "powershell"):
+                return analyze(code, POWERSHELL).is_check
+            return INLINE_CODE[name].shell and analyze(code).is_check
         if "-m" in args:
             index = args.index("-m")
             return index + 1 < len(args) and args[index + 1] in CHECK_MODULES
@@ -1998,10 +2272,11 @@ def listed_check(command: str) -> str | None:
 
     It must be one simple command, perhaps after leading `cd`s joined by
     `&&`, that can check something: a list of project commands also names
-    reads and setup steps, and those prove nothing (`NEVER_LISTED_CHECKS`).
-    What a runner runs (`uv run`, `npx`) must be able to check something too.
-    One holding `<` or `>` is a redirect or a `<placeholder>`, whose words
-    the shell reading would drop, so the rest would match too much."""
+    reads and setup steps, and those prove nothing (`NEVER_LISTED_CHECKS`),
+    nor does a check run so that it tests nothing (`_tests_nothing`). What a
+    runner runs (`uv run`, `npx`) must be able to check something too. One
+    holding `<` or `>` is a redirect or a `<placeholder>`, whose words the
+    shell reading would drop, so the rest would match too much."""
 
     if "<" in command or ">" in command:
         return None
@@ -2012,10 +2287,12 @@ def listed_check(command: str) -> str | None:
     if len(segments) != 1 or segments[0].after or segments[0].nested:
         return None
     name, original, args = _resolve(segments[0].words)
-    if not name or name in NEVER_LISTED_CHECKS or _sets_up_packages(name, args):
+    if (not name or name in NEVER_LISTED_CHECKS or _sets_up_packages(name, args)
+            or _tests_nothing(name, args)):
         return None
-    if name in COMMAND_RUNNERS:
-        _, inner, inner_args = _runner_command(name, args)
+    run = _command_run(name, args)
+    if run is not None:
+        _, inner, inner_args = run
         if inner and listed_check(shlex.join([inner, *inner_args])) is None:
             return None
     found = analyze(command)

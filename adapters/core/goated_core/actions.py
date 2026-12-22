@@ -2070,7 +2070,7 @@ def _repeated_check(turn: Turn, project: Project | None) -> str | None:
             continue  # A pass of a command that never failed changes nothing.
         if key not in is_check:
             is_check[key] = shell.analyze(
-                command, listed_checks=_listed_checks(project)).is_check
+                command, call.shell, _listed_checks(project)).is_check
         if is_check[key]:
             in_a_row[key] = in_a_row.get(key, 0) + 1 if failed else 0
     return next((shown[k] for k, n in in_a_row.items() if n >= REPEATED_FAILURES), None)
@@ -3557,7 +3557,7 @@ def _checks(calls, project: Project | None) -> list:
     return [
         call for call in calls
         if call.kind == events.SHELL_COMMAND and not call.background
-        and shell.analyze(call.command, listed_checks=_listed_checks(project)).is_check
+        and shell.analyze(call.command, call.shell, _listed_checks(project)).is_check
     ]
 
 

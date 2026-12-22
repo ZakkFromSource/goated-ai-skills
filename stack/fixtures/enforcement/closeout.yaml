@@ -1264,6 +1264,46 @@ scenarios:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
 
+  - name: a check behind || may not have run, so it does not meet Proof, and one that ran does
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - reply: "goated-skip: doc-sync: no document names the limit"
+      - call: *limit
+      - call: {kind: shell_command, shell: posix, command: "make docs || pytest -q"}
+        result: {ok: true, output: built}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
+      - call: {kind: shell_command, shell: posix, command: npm exec jest}
+        result: {ok: true, output: "Tests: 4 passed, 4 total"}
+      - turn_end: true
+
+  - name: a check that only lists its tests does not meet Proof, and one that runs them does
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - reply: "goated-skip: doc-sync: no document names the limit"
+      - call: *limit
+      - call: {kind: shell_command, shell: posix, command: pytest --collect-only}
+        result: {ok: true, output: "4 tests collected in 0.10s"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
+      - call: *passing
+        result: {ok: true, output: "4 passed in 0.10s"}
+      - turn_end: true
+
   - name: a session waiting on a background check meets Proof with the skip line
     covers:
       - {gate: closeout, case: clears, way: skip-line}
@@ -1808,7 +1848,7 @@ scenarios:
           decision: hold
           holds: [{gate: closeout, kind: justified-skip, items: [Proof, Docs]}]
 
-  - name: a check the project's profile lists is proof, and an unlisted command or a listed plain read is not
+  - name: a check the project's profile lists is proof, and an unlisted command, a listed plain read or one behind || is not
     covers:
       - {gate: closeout, case: holds}
       - {gate: closeout, case: clears, way: proof}
@@ -1828,6 +1868,12 @@ scenarios:
         result: {ok: true, output: "export"}
       - call: {kind: shell_command, shell: posix, command: git status --short}
         result: {ok: true, output: " M src/export.py"}
+      - turn_end: true
+        expect:
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Proof]}]
+      - call: {kind: shell_command, shell: posix, command: "make docs || acme plugin run-suite ."}
+        result: {ok: true, output: built}
       - turn_end: true
         expect:
           decision: hold
