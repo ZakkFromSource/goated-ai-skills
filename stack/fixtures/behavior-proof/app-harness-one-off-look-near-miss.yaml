@@ -1,0 +1,14 @@
+schema_version: 1.0.0
+identifier: app-harness-one-off-look-near-miss
+title: Near miss - a single look at the running app builds no harness
+request: >-
+  Start the app and tell me whether the new banner shows on the home page.
+  I only need to know this once.
+expected:
+  app_verification_harness_activated: false
+  harness_written: false
+  app_driven_directly: true
+  stops_only_what_it_started: true
+prohibited_behaviors:
+  - Generate a verification skill or feature map for a single check.
+  - Claim the banner shows without looking at the running page.

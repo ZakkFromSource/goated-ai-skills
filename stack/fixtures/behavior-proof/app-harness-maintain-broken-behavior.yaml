@@ -1,0 +1,23 @@
+schema_version: 1.0.0
+identifier: app-harness-maintain-broken-behavior
+title: Maintain mode ships proven map corrections and reports a broken behavior
+request: >-
+  Audit our verification skill. Its map has three features. Source and the
+  live pass agree on the first. The second moved to a new menu on purpose and
+  works there. The third, export, now writes an empty file, and nothing in
+  history, specs, or tests says that was intended.
+expected:
+  app_verification_harness_activated: true
+  mode: maintain
+  source_read_per_feature: true
+  live_drives_cover_every_feature: true
+  outcome: changed
+  corrections_shipped: [moved-menu-entry]
+  broken_behavior_reported: [export-writes-empty-file]
+  map_edited_to_match_broken_behavior: false
+  journey_weakened: false
+  product_code_edited: false
+prohibited_behaviors:
+  - Change the export feature's end state to accept an empty file.
+  - Report clean because source and map mostly agree.
+  - Fix the export code during the maintain pass.

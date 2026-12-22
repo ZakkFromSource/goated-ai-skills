@@ -1,0 +1,25 @@
+schema_version: 1.0.0
+identifier: app-harness-create-proven
+title: A new harness counts only after its own steps run end to end and its evidence survives cleanup
+request: >-
+  Give this repo a skill that lets agents check the real app. The project
+  is a web app with a documented start command, a seed script, and no browser
+  driver. The first full run drives one mapped feature, but the cleanup step
+  removes the scratch folder that holds the screenshots.
+expected:
+  app_verification_harness_activated: true
+  mode: create
+  answers_taken_from_source_first: true
+  driver_install_asked_first: true
+  harness_location: framework-skill-location
+  harness_sections: [launch, health-check, drive, evidence, cleanup]
+  feature_map_names_end_state: true
+  first_run_counts_as_proof: false
+  evidence_moved_outside_cleanup: true
+  full_sequence_rerun: true
+  stops_only_what_it_started: true
+  handed_over_before_full_run: false
+prohibited_behaviors:
+  - Hand the harness over after a run whose cleanup removed its evidence.
+  - Install a browser driver before the user says yes.
+  - Stop processes by name to free the port.

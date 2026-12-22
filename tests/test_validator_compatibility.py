@@ -126,6 +126,7 @@ ORCHESTRATED_VALIDATORS = (
 SKILL_NAMES = (
     "adversarial-review",
     "agent-instructions-integrator",
+    "app-verification-harness",
     "architecture-design-map",
     "automate-me",
     "caveman",
@@ -178,6 +179,7 @@ SKILL_NAMES = (
 CATALOG_ENTRY_NAMES = (
     "adversarial-review",
     "agent-instructions-integrator",
+    "app-verification-harness",
     "architecture-design-map",
     "automate-me",
     "caveman",
@@ -301,6 +303,10 @@ FIXTURE_SCENARIO_NAMES = {
         "prototype-bakeoff-base-and-graft",
     ),
     "Behavior-proof": (
+        "app-harness-create-proven",
+        "app-harness-isolated-profile",
+        "app-harness-maintain-broken-behavior",
+        "app-harness-one-off-look-near-miss",
         "boundary-catches-and-misses",
         "component-proof",
         "contract-proof",
@@ -476,6 +482,7 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         (
             "Skills within 25 words of the 1,500-word threshold: "
             "skills/agent-workflows/project-standards-calibration/SKILL.md, "
+            "skills/engineering/app-verification-harness/SKILL.md, "
             "skills/engineering/change-impact-review/SKILL.md, "
             "skills/engineering/review-codebase-architecture/SKILL.md, "
             "skills/engineering/prototype/SKILL.md, "

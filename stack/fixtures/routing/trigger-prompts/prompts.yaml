@@ -24,6 +24,16 @@ skills:
         owner: context-matrix-map
       - prompt: Write down our coding conventions so agents stop ignoring them
         owner: project-standards-calibration
+  app-verification-harness:
+    positive:
+      - Agents keep saying it works without opening the program, give them a set way to check
+      - Set this repo up so an agent can start our site, click through checkout, and save screenshots
+      - We moved some menus, check that our verify skill still matches the app
+    negative:
+      - prompt: Write a failing test for the login form and then fix it
+        owner: tdd
+      - prompt: Check that what you just built works before you say it is done
+        owner: verification-before-completion
   architecture-design-map:
     positive:
       - Draw me a diagram of how the services talk to each other
