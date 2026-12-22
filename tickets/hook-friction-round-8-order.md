@@ -11,6 +11,7 @@ lands before `v2.0.0`.
    - Enables: line-range reads before the router loads, and security holds
      that judge a file by its place in the project.
 2. `tickets/182-branch-size-no-longer-asks-for-verification.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: `tickets/181-line-range-reads-and-security-by-project-path.md`
    - Enables: a passing check as enough on a large branch.
 3. `tickets/183-line-placement-edit-tools-and-truthful-docs.md`
@@ -43,7 +44,7 @@ entries that quote skill text.
 
 ## Ready Frontier
 
-- `tickets/182-branch-size-no-longer-asks-for-verification.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 

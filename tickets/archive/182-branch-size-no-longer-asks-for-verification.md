@@ -60,8 +60,8 @@ existing closeout item is removed.
       and no text still mentions a verification point.
 - [x] Conformance scenarios cover the item holding, each way it clears, and
       the large-branch near miss.
-- [ ] The repo checks in `AGENTS.md` pass. (The validator and the context
-      comparison pass; the full suite is left to the merge.)
+- [x] The repo checks in `AGENTS.md` pass. (The full suite passed on the
+      merged tree.)
 
 ## Expected Proof
 

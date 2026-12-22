@@ -114,6 +114,7 @@ has no ticket yet, and the release waits for it.
 
 - `tickets/084-pi-agent-adapter.md`
 - `tickets/180-one-hook-system-for-any-harness-prototype.md`
+- `tickets/184-upgrade-check-by-model-and-harness-version.md`
 
 Tickets 079, 098, 080, 081, 082 and 083 are completed and archived.
 
