@@ -39,8 +39,12 @@ Known limits:
   `AGENT_DIR_NAMES` counts as the project's. `.github/` counts in full, with
   any agent files in it.
 - A second working copy is known by the link `git worktree add` leaves in it.
-  A separate clone counts, and so does a worktree of a submodule. A folder
-  that holds only worktrees lists none: name one of them as the repo.
+  A separate clone counts, and so does a worktree of a submodule or a folder
+  whose `.git` file cannot be read.
+
+When it leaves out second working copies that are not in an agent's folder,
+it says how many: in a line after the table, or in JSON as a last item,
+`{"linked_worktrees_left_out": <count>}`.
 
 It never writes files, follows no symlinks or junctions, and skips
 dependency, build and private folders, agents' folders and second working
@@ -76,9 +80,10 @@ AGENT_DIR_NAMES = {
     ".devin", ".gemini", ".grok", ".junie", ".kiro", ".opencode", ".roo", ".windsurf",
 }
 # The text of the `.git` file in a linked worktree. A submodule has such a
-# file too, but its path leads into the project's `modules` folder.
+# file too, but its path, relative unless it crosses drives, leads through
+# the `modules` folder of the project's Git folder.
 WORKTREE_LINK_RE = re.compile(
-    r"gitdir: (?!.*/\.git/(?:worktrees/[^/]+/)?modules/).*/worktrees/[^/]+"
+    r"gitdir: (?!\.\./.*/modules/|.*\.git/(?:worktrees/[^/]+/)?modules/).*/worktrees/[^/]+"
 )
 # Lockfile beside a package.json -> the package manager that runs its scripts.
 LOCKFILE_RUNNERS = (
@@ -158,31 +163,46 @@ def is_link(path: Path) -> bool:
 
 def is_linked_worktree(folder: Path) -> bool:
     """True for a second working copy that `git worktree add` made; False for
-    a submodule, which is part of the project."""
+    a submodule, which is part of the project, and for a folder whose `.git`
+    is a symlink or cannot be read."""
 
     link = folder / ".git"
-    if not link.is_file():
+    try:
+        if link.is_symlink() or not link.is_file():
+            return False
+        text = link.read_text(encoding="utf-8", errors="replace")
+    except OSError:
         return False
-    text = link.read_text(encoding="utf-8", errors="replace")
     return WORKTREE_LINK_RE.fullmatch(text.strip()) is not None
 
 
-def iter_files(repo: Path) -> list[Path]:
-    """Every file under `repo` that belongs to the project."""
+class ProjectFiles(NamedTuple):
+    """The files that belong to the project, and how many linked worktrees
+    outside agents' folders were left out."""
 
+    paths: list[Path]
+    worktrees_left_out: int
+
+
+def find_files(repo: Path) -> ProjectFiles:
     paths: list[Path] = []
+    worktrees_left_out = 0
     for dirpath, dirnames, filenames in os.walk(repo):
-        dirnames[:] = sorted(
-            name for name in dirnames
-            if name not in SKIPPED_DIR_NAMES | AGENT_DIR_NAMES
-            and not is_link(Path(dirpath) / name)
-            and not is_linked_worktree(Path(dirpath) / name)
-        )
+        kept = []
+        for name in sorted(dirnames):
+            folder = Path(dirpath) / name
+            if name in SKIPPED_DIR_NAMES | AGENT_DIR_NAMES or is_link(folder):
+                continue
+            if is_linked_worktree(folder):
+                worktrees_left_out += 1
+            else:
+                kept.append(name)
+        dirnames[:] = kept
         for filename in sorted(filenames):
             path = Path(dirpath) / filename
             if not is_link(path):
                 paths.append(path)
-    return paths
+    return ProjectFiles(paths, worktrees_left_out)
 
 
 def read_lines(path: Path) -> list[str]:
@@ -656,12 +676,13 @@ def implied_commands(path: Path, rel: str, repo: Path) -> list[Candidate]:
     return [Candidate(command, "implied", None, f"{rel}:1") for command in commands]
 
 
-def detect(repo: Path) -> list[Candidate]:
-    """Every candidate command under `repo`, sorted by source path (case
-    ignored) and line; candidates on one line keep the order they appear."""
+def detect(repo: Path, files: list[Path]) -> list[Candidate]:
+    """Every candidate command in the project `files` of `repo`, sorted by
+    source path (case ignored) and line; candidates on one line keep the order
+    they appear."""
 
     found: list[Candidate] = []
-    for path in iter_files(repo):
+    for path in files:
         rel = path.relative_to(repo).as_posix()
         name = path.name
         if name == "package.json":
@@ -720,11 +741,17 @@ def main() -> int:
     if not repo.is_dir():
         print(f"Repo path does not exist or is not a directory: {args.repo}", file=sys.stderr)
         return 2
-    candidates = detect(repo)
+    files = find_files(repo)
+    candidates = detect(repo, files.paths)
+    left_out = files.worktrees_left_out
     if args.json:
-        print(json.dumps([asdict(candidate) for candidate in candidates], indent=2))
+        note = [{"linked_worktrees_left_out": left_out}] if left_out else []
+        print(json.dumps([asdict(candidate) for candidate in candidates] + note, indent=2))
     else:
         emit_markdown(candidates, args.repo)
+        if left_out:
+            worktrees = "linked worktree" if left_out == 1 else "linked worktrees"
+            print(f"\nLeft out {left_out} {worktrees}. To read one, name it as the repo.")
     return 0
 
 

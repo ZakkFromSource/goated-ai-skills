@@ -234,22 +234,52 @@ class SecondCopyTests(unittest.TestCase):
         self.git(repo, "commit", "--quiet", "-m", "Add demo")
         return repo
 
-    def listed_paths(self, repo: Path) -> dict[str, set[str]]:
-        """Script name -> every path its inventory of `repo` names, without
-        line numbers."""
+    def run_inventories(self, repo: Path, *flags: str) -> dict[str, str]:
+        """Script name -> what its inventory of `repo` prints."""
 
-        found = {}
+        printed = {}
         for script in (*SCRIPTS.values(), INVENTORY_DOCS):
             result = subprocess.run(
-                [sys.executable, str(script), "--repo", str(repo), "--json"],
+                [sys.executable, str(script), "--repo", str(repo), *flags],
                 capture_output=True, text=True, encoding="utf-8", check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            rows = json.loads(result.stdout)
-            found[script.stem] = {
-                row["path"] if "path" in row else row["source"].rpartition(":")[0] for row in rows
+            printed[script.stem] = result.stdout
+        return printed
+
+    def listed_paths(self, repo: Path) -> dict[str, set[str]]:
+        """Script name -> every path its inventory of `repo` names, without
+        line numbers or the count of worktrees left out."""
+
+        return {
+            name: {
+                row["path"] if "path" in row else row["source"].rpartition(":")[0]
+                for row in json.loads(output) if "linked_worktrees_left_out" not in row
             }
-        return found
+            for name, output in self.run_inventories(repo, "--json").items()
+        }
+
+    def assert_left_out_note(self, repo: Path, line: str | None, count: int) -> None:
+        """Each script ends its table with `line` and its JSON list with
+        `count`, or says nothing about worktrees when `line` is None."""
+
+        for name, output in self.run_inventories(repo).items():
+            with self.subTest(script=name, format="table"):
+                if line is None:
+                    self.assertNotIn("worktree", output)
+                else:
+                    # The blank line keeps the note out of the table.
+                    self.assertTrue(output.endswith(f"|\n\n{line}\n"), output)
+        for name, output in self.run_inventories(repo, "--json").items():
+            with self.subTest(script=name, format="json"):
+                notes = [row for row in json.loads(output) if "linked_worktrees_left_out" in row]
+                self.assertEqual(notes, [{"linked_worktrees_left_out": count}] if line else [])
+
+    def assert_folder_counts(self, repo: Path, folder: str) -> None:
+        listed = self.listed_paths(repo)
+        self.assertIn(f"{folder}/Makefile", listed["detect_commands"])
+        self.assertIn(f"{folder}/Makefile", listed["inventory_sources"])
+        self.assertIn(f"{folder}/README.md", listed["inventory_docs"])
 
     def test_no_agent_folder_counts_as_the_project(self) -> None:
         repo = self.root / "repo"
@@ -283,12 +313,83 @@ class SecondCopyTests(unittest.TestCase):
         self.git(repo, "worktree", "add", "--quiet", str(copy))
         self.git(copy, "submodule", "--quiet", "update", "--init")
         for project in (repo, copy):
-            listed = self.listed_paths(project)
             for path in ("libs/shared", "worktrees/shared"):
                 with self.subTest(project=project.name, submodule=path):
-                    self.assertIn(f"{path}/Makefile", listed["detect_commands"])
-                    self.assertIn(f"{path}/Makefile", listed["inventory_sources"])
-                    self.assertIn(f"{path}/README.md", listed["inventory_docs"])
+                    self.assert_folder_counts(project, path)
+
+    def test_a_submodule_counts_when_the_git_folder_is_not_named_dot_git(self) -> None:
+        library = self.make_repo("library")
+        seed = self.make_repo("seed")
+        self.git(self.root, "clone", "--quiet", "--bare", str(seed), "proj.git")
+        self.git(self.root / "proj.git", "worktree", "add", "--quiet", str(self.root / "bare-copy"))
+        self.git(self.root, "clone", "--quiet", "--separate-git-dir", "store", str(seed), "separate")
+        for name in ("bare-copy", "separate"):
+            project = self.root / name
+            self.git(project, "submodule", "--quiet", "add", library.as_uri(), "worktrees/shared")
+            with self.subTest(project=name):
+                self.assert_folder_counts(project, "worktrees/shared")
+
+    def test_a_worktree_is_left_out_whatever_folders_hold_the_project(self) -> None:
+        repo = self.make_repo("worktrees/a/modules/repo")
+        self.git(repo, "worktree", "add", "--quiet", "copies/feature")
+        self.assertEqual(self.listed_paths(repo), self.ONLY_THE_PROJECT)
+
+    def test_the_output_counts_the_worktrees_left_out(self) -> None:
+        repo = self.make_repo("repo")
+        self.git(repo, "worktree", "add", "--quiet", ".claude/worktrees/agent")
+        self.assert_left_out_note(repo, None, 0)
+        self.git(repo, "worktree", "add", "--quiet", "copies/one")
+        self.assert_left_out_note(
+            repo, "Left out 1 linked worktree. To read one, name it as the repo.", 1
+        )
+        self.git(repo, "worktree", "add", "--quiet", "copies/two")
+        self.assert_left_out_note(
+            repo, "Left out 2 linked worktrees. To read one, name it as the repo.", 2
+        )
+
+    def test_a_folder_of_worktrees_alone_says_why_it_is_empty(self) -> None:
+        seed = self.make_repo("seed")
+        holder = self.root / "holder"
+        holder.mkdir()
+        self.git(self.root, "clone", "--quiet", "--bare", str(seed), str(holder / ".git"))
+        self.git(holder / ".git", "worktree", "add", "--quiet", str(holder / "main"))
+        self.assertEqual(set().union(*self.listed_paths(holder).values()), set())
+        self.assert_left_out_note(
+            holder, "Left out 1 linked worktree. To read one, name it as the repo.", 1
+        )
+
+    def test_a_linked_git_file_is_not_followed(self) -> None:
+        repo = self.root / "repo"
+        self.add_project_files(repo / "part")
+        outside = self.root / "outside"
+        outside.write_text("gitdir: /elsewhere/.git/worktrees/part\n", encoding="utf-8")
+        link = repo / "part" / ".git"
+        try:
+            link.symlink_to(outside)
+        except OSError as error:
+            self.skipTest(f"this platform will not make a file link here: {error}")
+        # On Windows, Python 3.11 cannot clean up a link whose target went first.
+        self.addCleanup(link.unlink)
+        self.assert_folder_counts(repo, "part")
+
+    def test_an_unreadable_git_file_does_not_end_the_run(self) -> None:
+        repo = self.root / "repo"
+        self.add_project_files(repo / "part")
+        link = repo / "part" / ".git"
+        link.write_text("gitdir: /elsewhere/.git/worktrees/part\n", encoding="utf-8")
+        if os.name == "nt":
+            import _winapi
+
+            # Held open with no sharing, the file cannot be read by the scripts.
+            handle = _winapi.CreateFile(
+                str(link), _winapi.GENERIC_READ, 0, _winapi.NULL, _winapi.OPEN_EXISTING, 0, _winapi.NULL
+            )
+            self.addCleanup(_winapi.CloseHandle, handle)
+        else:
+            link.chmod(0)
+            if os.access(link, os.R_OK):
+                self.skipTest("this user, such as root, can read a file with no permissions")
+        self.assert_folder_counts(repo, "part")
 
 
 if __name__ == "__main__":

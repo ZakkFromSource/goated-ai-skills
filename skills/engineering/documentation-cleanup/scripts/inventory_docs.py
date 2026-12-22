@@ -15,8 +15,11 @@ Reading limits:
 - `.github/` counts in full, with any agent files in it.
 - A second working copy is known by the link `git worktree add` leaves in it.
   Outside an agent's folder, a separate clone counts, and so does a worktree
-  of a submodule. A folder that holds only worktrees lists none: name one of
-  them as the repo.
+  of a submodule or a folder whose `.git` file cannot be read.
+
+When it leaves out second working copies that are not in an agent's folder,
+it says how many: in a line after the table, or in JSON as a last item,
+`{"linked_worktrees_left_out": <count>}`.
 
 Its output is stable across machines: paths are relative to the repo, sorted,
 and printed in UTF-8 with LF line endings. Exit codes: 0 for an inventory,
@@ -85,9 +88,10 @@ AGENTS = (
 AGENT_DIR_NAMES = {folder for agent in AGENTS for folder in agent.folders}
 INSTRUCTION_PATTERNS = tuple(pattern for agent in AGENTS for pattern in agent.instructions)
 # The text of the `.git` file in a linked worktree. A submodule has such a
-# file too, but its path leads into the project's `modules` folder.
+# file too, but its path, relative unless it crosses drives, leads through
+# the `modules` folder of the project's Git folder.
 WORKTREE_LINK_RE = re.compile(
-    r"gitdir: (?!.*/\.git/(?:worktrees/[^/]+/)?modules/).*/worktrees/[^/]+"
+    r"gitdir: (?!\.\./.*/modules/|.*\.git/(?:worktrees/[^/]+/)?modules/).*/worktrees/[^/]+"
 )
 
 DOC_EXTENSIONS = {".md", ".mdx", ".rst", ".txt"}
@@ -198,12 +202,16 @@ def is_agent_instructions(relative_path: PurePosixPath) -> bool:
 
 def is_linked_worktree(folder: Path) -> bool:
     """True for a second working copy that `git worktree add` made; False for
-    a submodule, which is part of the project."""
+    a submodule, which is part of the project, and for a folder whose `.git`
+    is a symlink or cannot be read."""
 
     link = folder / ".git"
-    if not link.is_file():
+    try:
+        if link.is_symlink() or not link.is_file():
+            return False
+        text = link.read_text(encoding="utf-8", errors="replace")
+    except OSError:
         return False
-    text = link.read_text(encoding="utf-8", errors="replace")
     return WORKTREE_LINK_RE.fullmatch(text.strip()) is not None
 
 
@@ -232,25 +240,38 @@ def should_scan_path(path: Path, repo: Path) -> bool:
     return first_part in INCLUDED_DIR_NAMES
 
 
-def iter_doc_paths(repo: Path) -> list[Path]:
-    paths: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(repo):
-        dirnames[:] = sorted(
-            dirname
-            for dirname in dirnames
-            if dirname not in SKIPPED_DIR_NAMES
-            and not (Path(dirpath) / dirname).is_symlink()
-            and not is_linked_worktree(Path(dirpath) / dirname)
-        )
+class ProjectDocs(NamedTuple):
+    """The docs to inspect, sorted by path, and how many linked worktrees
+    outside agents' folders were left out."""
 
+    paths: list[Path]
+    worktrees_left_out: int
+
+
+def find_docs(repo: Path) -> ProjectDocs:
+    paths: list[Path] = []
+    worktrees_left_out = 0
+    for dirpath, dirnames, filenames in os.walk(repo):
         current_dir = Path(dirpath)
+        kept = []
+        for dirname in sorted(dirnames):
+            folder = current_dir / dirname
+            if dirname in SKIPPED_DIR_NAMES or folder.is_symlink():
+                continue
+            if not is_linked_worktree(folder):
+                kept.append(dirname)
+            elif AGENT_DIR_NAMES.isdisjoint(folder.relative_to(repo).parts):
+                worktrees_left_out += 1
+        dirnames[:] = kept
+
         for filename in sorted(filenames):
             path = current_dir / filename
             if path.is_symlink():
                 continue
             if should_scan_path(path, repo):
                 paths.append(path)
-    return sorted(paths, key=lambda item: item.relative_to(repo).as_posix().lower())
+    paths.sort(key=lambda item: item.relative_to(repo).as_posix().lower())
+    return ProjectDocs(paths, worktrees_left_out)
 
 
 def role_hints(relative_path: str, text_lower: str) -> list[str]:
@@ -357,11 +378,17 @@ def main() -> int:
         print(f"Repo path does not exist or is not a directory: {args.repo}", file=sys.stderr)
         return 2
 
-    items = [inspect_doc(path, repo) for path in iter_doc_paths(repo)]
+    docs = find_docs(repo)
+    items = [inspect_doc(path, repo) for path in docs.paths]
+    left_out = docs.worktrees_left_out
     if args.json:
-        print(json.dumps([asdict(item) for item in items], indent=2))
+        note = [{"linked_worktrees_left_out": left_out}] if left_out else []
+        print(json.dumps([asdict(item) for item in items] + note, indent=2))
     else:
         emit_markdown(items, args.repo)
+        if left_out:
+            worktrees = "linked worktree" if left_out == 1 else "linked worktrees"
+            print(f"\nLeft out {left_out} {worktrees}. To read one, name it as the repo.")
     return 0
 
 

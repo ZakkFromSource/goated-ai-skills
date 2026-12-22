@@ -92,8 +92,20 @@ Recorded at implementation (2026-12-22), unchanged from Ticket 156.
 
 - **Second working copies are left out anywhere in the project,** not only in
   an agent's folder, since some people keep them in a folder of their own.
-  The `.git` file that `git worktree add` writes tells them apart: a
-  submodule's points into the project's `modules` folder instead.
+  This is wider than What To Build asks. The maintainer kept it after review
+  on 2026-12-22, on condition that the output says so: a script that leaves
+  out linked worktrees outside agents' folders ends with "Left out 2 linked
+  worktrees. To read one, name it as the repo." In JSON the list ends with
+  `{"linked_worktrees_left_out": 2}`. With none left out, nothing is added,
+  so no golden case changed. No `SKILL.md` mentions the line, since it says
+  what to do by itself.
+- **Telling a worktree from a submodule.** Both have a `.git` file naming a
+  Git folder. A submodule's leads through that folder's `modules`, whatever
+  the Git folder is called, so a submodule counts in a worktree of a bare
+  repository and with `--separate-git-dir` too. The path of a submodule is
+  relative, so an absolute path is not judged by a `modules` folder that only
+  happens to hold the project. A `.git` that is a symlink or cannot be read
+  marks no worktree, and its folder counts.
 - **Tests where a golden case cannot go.** Git will not track a file named
   `.git`, so no golden case can hold a real worktree or submodule.
   `tests/test_onboarding_inventories.py` has Git make them. The submodule test
@@ -117,9 +129,9 @@ Recorded at implementation (2026-12-22), unchanged from Ticket 156.
   Codex fallback name, gets no role for it.
 - `.github/` counts in full, so agent skills kept there still count.
 - A separate clone outside an agent's folder counts, and so does a worktree
-  of a submodule.
+  of a submodule or a folder whose `.git` file cannot be read.
 - A folder that holds only linked worktrees, such as one built around a bare
-  repository, lists none of them. Name one worktree as the repo instead.
+  repository, lists none of them. The line about worktrees left out says so.
 
 ## Instruction Files Checked
 
