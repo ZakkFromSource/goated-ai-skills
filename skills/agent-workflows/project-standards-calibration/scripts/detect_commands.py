@@ -2,18 +2,35 @@
 
 The script lists the commands a project declares, each with where it was
 found, so a standards profile starts from the same inventory on every
-project. It reads package manifests (`package.json` scripts, `pyproject.toml`
-poe and pdm tasks), task runners (Makefile targets, justfile recipes, tox
-environments), CI files (GitHub Actions `run` steps, GitLab CI `script`
-lines), and manifests that imply their toolchain's own commands (`go.mod`,
-`Cargo.toml`). It runs none of them: which commands are the project's real
-checks stays the agent's judgment. A manifest it cannot parse, or whose
-`tool` key is not a table, is listed as `unreadable`, not skipped.
+project. It reads package manifests (`package.json` and `composer.json`
+scripts, `deno.json` and `deno.jsonc` tasks, `pyproject.toml` poe and pdm
+tasks), task runners (Makefile targets, justfile recipes, tox environments,
+Taskfile tasks), CI files (GitHub Actions and CircleCI `run` steps, GitLab CI
+`script` lines, Azure Pipelines script steps), and manifests that imply their
+toolchain's own commands (`go.mod`, `Cargo.toml`, `pom.xml`, Gradle build
+files, `*.sln`, `*.csproj`, `pubspec.yaml`). It runs none of them: which
+commands are the project's real checks stays the agent's judgment. A script or
+task manifest or XML file it cannot parse, or whose command table is not a
+table, is listed as `unreadable`, not skipped.
 
-Known limit: CI files are read line by line, not as YAML. Each line of a
-`run:` block scalar is listed as its own command, which is right for a
-literal block (`|`) but not for a folded one (`>`), where YAML joins the
-lines into a single command.
+An implied command is written to run from the folder of the file it names.
+
+Known limits:
+
+- YAML files are read line by line, not as YAML, so a broken one is never
+  `unreadable`. Each line of a block scalar is listed as its own command,
+  which is right for a literal block (`|`) but not for a folded one (`>`) or
+  a line continued with a backslash. A plain value that wraps shows its
+  first line only. Flow collections (`[a, b]`, `{a: b}`) are shown as
+  written, not taken apart, and an alias (`*name`) is not followed.
+- Azure Pipelines: only the `script`, `bash`, `pwsh` and `powershell` steps
+  of files named `azure-pipelines.yml`, not `task:` steps or templates under
+  other names.
+- Taskfile: only `Taskfile.yml` and `Taskfile.yaml`; `runs` is the task's
+  first command, and `internal` tasks, which nobody can call, are left out.
+- Gradle build files are code: tasks declared in one are not read.
+- Maven: `mvn` is named even when the project has a Maven wrapper.
+- .NET: `*.slnx`, `*.fsproj` and `*.vbproj` files are not listed.
 
 It never writes files, follows no symlinks or junctions, and skips
 dependency, build and private folders. Output is stable across machines:
@@ -33,6 +50,8 @@ import sys
 import tomllib
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import NamedTuple
+from xml.parsers import expat
 
 SKIPPED_DIR_NAMES = {
     ".git", ".hg", ".svn", ".venv", "venv", "env", "node_modules", "vendor",
@@ -50,15 +69,29 @@ LOCKFILE_RUNNERS = (
 IMPLIED_COMMANDS = {
     "go.mod": ("go build ./...", "go test ./..."),
     "Cargo.toml": ("cargo build", "cargo test"),
+    "pom.xml": ("mvn package", "mvn test"),
 }
+GRADLE_BUILD_NAMES = {"build.gradle", "build.gradle.kts"}
+# What a bare `dotnet build` picks from in its folder; it refuses to choose between two.
+DOTNET_PROJECT_RE = re.compile(r"\.(?:slnx?|\w+proj)$", re.IGNORECASE)
+FLUTTER_SDK_RE = re.compile(r"^[^#]*\bsdk:\s*[\"']?flutter\b")
 MAKEFILE_NAMES = {"Makefile", "makefile", "GNUmakefile"}
 JUSTFILE_NAMES = {"justfile", "Justfile", ".justfile"}
+TASKFILE_NAMES = {"Taskfile.yml", "Taskfile.yaml"}
 MAKE_TARGET_RE = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9_.\-/]*)\s*:(?!=)(.*)$")
 JUST_RECIPE_RE = re.compile(r"^@?([A-Za-z0-9_][A-Za-z0-9_\-]*)[^:=]*:(?!=)")
 JUST_KEYWORDS = {"set", "alias", "export", "import", "mod"}
 GITHUB_RUN_RE = re.compile(r"^(\s*)(?:-\s+)?run:\s*(.*)$")
 GITLAB_SCRIPT_RE = re.compile(r"^(\s*)(?:before_script|script|after_script):\s*(.*)$")
+# The keyword must open its list item, so a task's `script` input is not a step.
+AZURE_STEP_RE = re.compile(r"^\s*-\s+(?P<key>script|bash|pwsh|powershell):(?:\s+(?P<value>.*))?$")
+CIRCLECI_STEP_RE = re.compile(r"^\s*-\s+(?P<key>run):(?:\s+(?P<value>.*))?$")
 BLOCK_SCALAR_RE = re.compile(r"^[|>][-+]?\d*$")
+# A mapping entry. A plain key may hold colons (`test:unit`): it ends at the
+# first one followed by a space or the end of the line.
+YAML_ENTRY_RE = re.compile(r"""^(\s*)(?!- |#)("[^"]*"|'[^']*'|\S.*?)\s*:(?:\s+(.*))?$""")
+YAML_QUOTED_RE = re.compile(r"""^(?:"((?:\\.|[^"\\])*)"|'((?:''|[^'])*)')""")
+JSON_STRING = r'"(?:\\.|[^"\\])*"'
 
 
 @dataclass(frozen=True)
@@ -139,25 +172,88 @@ def table_at(data: dict, keys: tuple[str, ...]) -> tuple[dict, str | None]:
     return table, None
 
 
-def package_scripts(path: Path, rel: str) -> list[Candidate]:
+def json_key_lines(text: str, table: str) -> dict[str, int]:
+    """The 1-based line of each key directly inside the top-level object
+    `table` of `text`, which must be valid JSON."""
+
+    lines: dict[str, int] = {}
+    depth = 0
+    section = None
+    for token in re.finditer(rf"({JSON_STRING})\s*:|{JSON_STRING}|[{{}}\[\]]", text):
+        if token[0] in ("{", "["):
+            depth += 1
+        elif token[0] in ("}", "]"):
+            depth -= 1
+        elif token[1] and depth == 1:
+            section = json.loads(token[1])
+        elif token[1] and depth == 2 and section == table:
+            lines[json.loads(token[1])] = text.count("\n", 0, token.start()) + 1
+    return lines
+
+
+def json_commands(text: str, rel: str, table: str, prefix: str, kind: str) -> list[Candidate]:
+    """One `<prefix> <name>` candidate for each entry of the top-level object
+    `table` in the JSON `text`; none when the manifest has no such table."""
+
     try:
-        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+        data = json.loads(text)
     except json.JSONDecodeError as error:
         return unreadable(rel, error)
-    scripts = data.get("scripts") if isinstance(data, dict) else None
-    if not isinstance(scripts, dict):
+    if not isinstance(data, dict):
+        return unreadable(rel, "the manifest is not an object")
+    entries = data.get(table)
+    if entries is None:
         return []
+    if not isinstance(entries, dict):
+        return unreadable(rel, f"`{table}` is not an object")
+    lines = json_key_lines(text, table)
+    return [
+        Candidate(f"{prefix} {name}", kind, json_body(body), f"{rel}:{lines[name]}")
+        for name, body in entries.items()
+    ]
+
+
+def json_body(body: object) -> str | None:
+    """What a JSON script or task runs: its command, a Composer list of
+    commands run in order, or a Deno task's `command` or `dependencies`."""
+
+    if isinstance(body, list):
+        return " && ".join(map(str, body)) or None
+    if isinstance(body, dict):
+        dependencies = body.get("dependencies")
+        if body.get("command"):
+            return str(body["command"])
+        if isinstance(dependencies, list) and dependencies:
+            return "dependencies: " + " ".join(map(str, dependencies))
+        return None
+    return str(body)
+
+
+def package_scripts(path: Path, rel: str) -> list[Candidate]:
     runner = next(
         (tool for lockfile, tool in LOCKFILE_RUNNERS if (path.parent / lockfile).exists()),
         "npm",
     )
-    lines = read_lines(path)
-    start = line_of(lines, r'"scripts"\s*:') - 1
-    found = []
-    for name, body in scripts.items():
-        line = line_of(lines, r"^\s*" + re.escape(json.dumps(name)) + r"\s*:", start)
-        found.append(Candidate(f"{runner} run {name}", "package script", str(body), f"{rel}:{line}"))
-    return found
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return json_commands(text, rel, "scripts", f"{runner} run", "package script")
+
+
+def composer_scripts(path: Path, rel: str) -> list[Candidate]:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return json_commands(text, rel, "scripts", "composer run", "composer script")
+
+
+def deno_tasks(path: Path, rel: str) -> list[Candidate]:
+    """Deno reads comments and trailing commas in `deno.json` and
+    `deno.jsonc` alike. Both are blanked out, so every line keeps its number."""
+
+    def blank(match: re.Match[str]) -> str:
+        return match[0] if match[0].startswith('"') else re.sub(r"[^\n]", " ", match[0])
+
+    text = path.read_text(encoding="utf-8", errors="replace")
+    text = re.sub(rf"{JSON_STRING}|//[^\n]*|/\*.*?\*/", blank, text, flags=re.DOTALL)
+    text = re.sub(rf"{JSON_STRING}|,(?=\s*[}}\]])", blank, text)
+    return json_commands(text, rel, "tasks", "deno task", "deno task")
 
 
 def pyproject_tasks(path: Path, rel: str) -> list[Candidate]:
@@ -310,6 +406,176 @@ def gitlab_steps(path: Path, rel: str) -> list[Candidate]:
     return found
 
 
+class YamlEntry(NamedTuple):
+    """A `key: value` line of a YAML mapping: its 0-based line, the column of
+    its key, and its value as `yaml_scalar` reads it."""
+
+    index: int
+    indent: int
+    key: str
+    value: str
+
+
+def yaml_scalar(text: str) -> str:
+    """The value a line holds after its `key:` or `- `, without quotes, anchor
+    or trailing comment. Empty for an alias, or when the value is a nested
+    block; a block scalar's header, such as `|`, is returned as it is."""
+
+    text = re.sub(r"^&\S+\s*", "", text.strip())
+    quoted = YAML_QUOTED_RE.match(text)
+    if quoted and quoted[1] is not None:
+        return re.sub(r'\\(["\\/])', r"\1", quoted[1])
+    if quoted:
+        return quoted[2].replace("''", "'")
+    if text.startswith(("*", "#")):
+        return ""
+    return re.sub(r"\s+#.*$", "", text)
+
+
+def yaml_entries(lines: list[str], index: int, indent: int) -> list[YamlEntry]:
+    """The entries of the mapping nested under the key on line `index`, whose
+    column is `indent`; not the entries nested deeper in them."""
+
+    entries: list[YamlEntry] = []
+    entry_indent = None
+    for follow in range(index + 1, len(lines)):
+        text = lines[follow].lstrip()
+        if not text or text.startswith("#"):
+            continue
+        depth = len(lines[follow]) - len(text)
+        if depth <= indent:
+            break
+        if entry_indent is None:
+            entry_indent = depth
+        match = YAML_ENTRY_RE.match(lines[follow])
+        if match and depth == entry_indent:
+            entries.append(YamlEntry(follow, depth, yaml_scalar(match[2]), yaml_scalar(match[3] or "")))
+    return entries
+
+
+def yaml_commands(lines: list[str], entry: YamlEntry) -> list[tuple[int, str]]:
+    """The (1-based line, command) pairs `entry` holds as a string: each
+    non-comment line of a block scalar, or the value itself."""
+
+    if BLOCK_SCALAR_RE.match(entry.value):
+        block = block_lines(lines, entry.index, entry.indent, False)
+        return [(number, text) for number, text in block if not text.startswith("#")]
+    return [(entry.index + 1, entry.value)] if entry.value else []
+
+
+def first_task_command(lines: list[str], entry: YamlEntry) -> str | None:
+    """The first command of a Taskfile task, which is a string, a list of
+    commands, or a mapping with `cmd` or `cmds`. None when it has none."""
+
+    if entry.value:
+        return next((text for _, text in yaml_commands(lines, entry)), None)
+    for index in range(entry.index + 1, len(lines)):
+        text = lines[index].lstrip()
+        if not text or text.startswith("#"):
+            continue
+        depth = len(lines[index]) - len(text)
+        if depth >= entry.indent and text.startswith("- "):
+            item = yaml_scalar(re.sub(r"^-\s+(?:cmd:\s+)?", "", text))
+            return first_task_command(lines, YamlEntry(index, depth, "", item))
+        break
+    for nested in yaml_entries(lines, entry.index, entry.indent):
+        if nested.key in {"cmd", "cmds"}:
+            return first_task_command(lines, nested)
+    return None
+
+
+def taskfile_tasks(path: Path, rel: str) -> list[Candidate]:
+    lines = read_lines(path)
+    top = next((index for index, line in enumerate(lines) if re.match(r"tasks:(?:\s|$)", line)), None)
+    if top is None:
+        return []
+    found: list[Candidate] = []
+    for task in yaml_entries(lines, top, 0):
+        nested = yaml_entries(lines, task.index, task.indent)
+        if any(entry.key == "internal" and entry.value == "true" for entry in nested):
+            continue
+        runs = first_task_command(lines, task)
+        found.append(Candidate(f"task {task.key}", "taskfile task", runs, f"{rel}:{task.index + 1}"))
+    return found
+
+
+def keyword_steps(path: Path, rel: str, step_re: re.Pattern[str]) -> list[Candidate]:
+    """The commands of each CI step `step_re` matches: the keyword's own
+    value, or the `command` entry nested under it."""
+
+    lines = read_lines(path)
+    found: list[Candidate] = []
+    # Lines before this index belong to a script already read, not to a step.
+    script_end = 0
+    for index, line in enumerate(lines):
+        match = step_re.match(line)
+        if index < script_end or not match:
+            continue
+        step = YamlEntry(index, match.start("key"), match["key"], yaml_scalar(match["value"] or ""))
+        if not step.value:
+            nested = yaml_entries(lines, index, step.indent)
+            step = next((entry for entry in nested if entry.key == "command"), step)
+        for number, command in yaml_commands(lines, step):
+            found.append(Candidate(command, "ci step", None, f"{rel}:{number}"))
+            script_end = number
+    return found
+
+
+def xml_problem(path: Path) -> str | None:
+    """Why the XML file at `path` does not parse, or None when it does."""
+
+    try:
+        expat.ParserCreate().Parse(path.read_bytes(), True)
+    except (expat.ExpatError, LookupError, ValueError) as error:
+        # The last two: an encoding the file declares that Python cannot read.
+        return str(error)
+    return None
+
+
+def gradle_command(folder: Path, repo: Path) -> str:
+    """How to call Gradle from `folder`: through the nearest wrapper in it or
+    above it, up to `repo`, else the installed `gradle`."""
+
+    up = "./"
+    while not (folder / "gradlew").is_file():
+        if folder == repo:
+            return "gradle"
+        folder = folder.parent
+        up = "../" if up == "./" else up + "../"
+    return f"{up}gradlew"
+
+
+def dotnet_target(path: Path) -> str:
+    """The argument that points `dotnet` at `path` from its folder: empty when
+    it is the only project or solution there."""
+
+    if sum(1 for sibling in path.parent.iterdir() if DOTNET_PROJECT_RE.search(sibling.name)) == 1:
+        return ""
+    return f' "{path.name}"' if " " in path.name else f" {path.name}"
+
+
+def implied_commands(path: Path, rel: str, repo: Path) -> list[Candidate]:
+    """The build and test commands the toolchain of the manifest at `path`
+    implies; none when it is not such a manifest."""
+
+    name, suffix = path.name, path.suffix.lower()
+    if name == "pom.xml" or suffix == ".csproj":
+        problem = xml_problem(path)
+        if problem:
+            return unreadable(rel, problem)
+    commands = IMPLIED_COMMANDS.get(name, ())
+    if name in GRADLE_BUILD_NAMES:
+        gradle = gradle_command(path.parent, repo)
+        commands = (f"{gradle} build", f"{gradle} test")
+    elif suffix in {".sln", ".csproj"}:
+        target = dotnet_target(path)
+        commands = (f"dotnet build{target}", f"dotnet test{target}")
+    elif name == "pubspec.yaml":
+        uses_flutter = any(FLUTTER_SDK_RE.match(line) for line in read_lines(path))
+        commands = ("flutter test" if uses_flutter else "dart test",)
+    return [Candidate(command, "implied", None, f"{rel}:1") for command in commands]
+
+
 def detect(repo: Path) -> list[Candidate]:
     """Every candidate command under `repo`, sorted by source path (case
     ignored) and line; candidates on one line keep the order they appear."""
@@ -320,6 +586,10 @@ def detect(repo: Path) -> list[Candidate]:
         name = path.name
         if name == "package.json":
             found += package_scripts(path, rel)
+        elif name == "composer.json":
+            found += composer_scripts(path, rel)
+        elif name in {"deno.json", "deno.jsonc"}:
+            found += deno_tasks(path, rel)
         elif name == "pyproject.toml":
             found += pyproject_tasks(path, rel)
         elif name in MAKEFILE_NAMES:
@@ -328,11 +598,17 @@ def detect(repo: Path) -> list[Candidate]:
             found += just_recipes(path, rel)
         elif name == "tox.ini":
             found += tox_envs(path, rel)
+        elif name in TASKFILE_NAMES:
+            found += taskfile_tasks(path, rel)
         elif rel.startswith(".github/workflows/") and path.suffix in {".yml", ".yaml"}:
             found += github_steps(path, rel)
         elif rel == ".gitlab-ci.yml":
             found += gitlab_steps(path, rel)
-        found += [Candidate(command, "implied", None, f"{rel}:1") for command in IMPLIED_COMMANDS.get(name, ())]
+        elif name == "azure-pipelines.yml":
+            found += keyword_steps(path, rel, AZURE_STEP_RE)
+        elif rel == ".circleci/config.yml":
+            found += keyword_steps(path, rel, CIRCLECI_STEP_RE)
+        found += implied_commands(path, rel, repo)
 
     def order(candidate: Candidate) -> tuple[str, int]:
         source, _, line = candidate.source.rpartition(":")

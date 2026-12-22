@@ -1,0 +1,35 @@
+version: '3'
+
+vars:
+  build: not-a-task
+
+tasks: # what people run
+  default: task --list
+  build:
+    desc: Build it
+    deps: [generate]
+    cmds:
+      # The first command is the one shown.
+      - go build ./... # all of it
+      - go vet ./...
+# A comment at the margin does not end the tasks.
+  "docs:serve":
+    - cmd: mkdocs serve
+  test:unit:
+    cmd: "go test -run \"Unit\" ./..."
+  lint:
+    cmds:
+      - |
+        golangci-lint run
+        shellcheck *.sh
+  all:
+    deps: [build, lint]
+  release:
+    cmds:
+    - task: build
+  image:
+    internal: true
+    cmds:
+      - docker build .
+
+output: prefixed

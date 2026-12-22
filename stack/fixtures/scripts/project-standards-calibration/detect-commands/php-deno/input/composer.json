@@ -1,0 +1,16 @@
+{
+  "name": "demo/app",
+  "extra": {
+    "scripts": {
+      "test": "not a Composer script"
+    }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "check": [
+      "@test",
+      "phpstan analyse"
+    ],
+    "post-install-cmd": "Demo\\Setup::run"
+  }
+}

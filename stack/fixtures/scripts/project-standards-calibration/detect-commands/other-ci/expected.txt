@@ -1,0 +1,20 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| npm ci | ci step | - | .circleci/config.yml:5 |
+| npm test | ci step | - | .circleci/config.yml:16 |
+| npm run lint | ci step | - | .circleci/config.yml:19 |
+| npm run build | ci step | - | .circleci/config.yml:20 |
+| npm audit | ci step | - | .circleci/config.yml:24 |
+| dotnet restore | ci step | - | azure-pipelines.yml:3 |
+| ./build.sh | ci step | - | azure-pipelines.yml:7 |
+| cat <<END | ci step | - | azure-pipelines.yml:9 |
+| - script: not a step | ci step | - | azure-pipelines.yml:10 |
+| END | ci step | - | azure-pipelines.yml:11 |
+| ./test.ps1 | ci step | - | azure-pipelines.yml:17 |
+| Write-Host "done" | ci step | - | azure-pipelines.yml:18 |

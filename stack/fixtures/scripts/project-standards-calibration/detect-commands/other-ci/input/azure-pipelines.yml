@@ -1,0 +1,18 @@
+trigger: [main]
+steps:
+- script: dotnet restore # first
+  displayName: Restore
+- bash: |
+    # set up
+    ./build.sh
+
+    cat <<END
+    - script: not a step
+    END
+  displayName: Build
+- task: PublishTestResults@2
+  inputs:
+    script: not a script step
+- ${{ if true }}:
+  - pwsh: ./test.ps1
+  - powershell: 'Write-Host "done"'

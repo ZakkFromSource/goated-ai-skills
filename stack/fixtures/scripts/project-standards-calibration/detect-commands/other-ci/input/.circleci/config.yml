@@ -1,0 +1,25 @@
+version: 2.1
+commands:
+  setup:
+    steps:
+      - run: npm ci
+jobs:
+  test:
+    docker:
+      - image: cimg/node:20.0
+    steps:
+      - checkout
+      - run:
+          name: Unit tests
+          environment:
+            command: not the command
+          command: npm test
+      - run:
+          command: |
+            npm run lint
+            npm run build
+          name: Lint and build
+      - run: &audit
+          name: Audit
+          command: npm audit
+      - run: *audit

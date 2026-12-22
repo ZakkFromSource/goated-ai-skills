@@ -1,0 +1,17 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| - | unreadable | mismatched tag: line 3, column 2 | broken/pom.xml:1 |
+| mvn package | implied | - | library/pom.xml:1 |
+| mvn test | implied | - | library/pom.xml:1 |
+| ../gradlew build | implied | - | service/app/build.gradle.kts:1 |
+| ../gradlew test | implied | - | service/app/build.gradle.kts:1 |
+| ./gradlew build | implied | - | service/build.gradle:1 |
+| ./gradlew test | implied | - | service/build.gradle:1 |
+| gradle build | implied | - | tools/build.gradle:1 |
+| gradle test | implied | - | tools/build.gradle:1 |

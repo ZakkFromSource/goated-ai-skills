@@ -1,0 +1,16 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| task html | taskfile task | [make html] | docs/Taskfile.yaml:3 |
+| task default | taskfile task | task --list | Taskfile.yml:7 |
+| task build | taskfile task | go build ./... | Taskfile.yml:8 |
+| task docs:serve | taskfile task | mkdocs serve | Taskfile.yml:16 |
+| task test:unit | taskfile task | go test -run "Unit" ./... | Taskfile.yml:18 |
+| task lint | taskfile task | golangci-lint run | Taskfile.yml:20 |
+| task all | taskfile task | - | Taskfile.yml:25 |
+| task release | taskfile task | task: build | Taskfile.yml:27 |

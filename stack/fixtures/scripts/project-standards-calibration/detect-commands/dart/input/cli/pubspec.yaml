@@ -1,0 +1,4 @@
+name: demo_cli
+# Not a Flutter package, so no sdk: flutter here.
+environment:
+  sdk: ^3.4.0
