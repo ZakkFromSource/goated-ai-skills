@@ -30,6 +30,7 @@ if str(CORE_DIR) not in sys.path:
     sys.path.insert(0, str(CORE_DIR))
 
 from goated_core import request as core_request  # noqa: E402
+from goated_core.events import POSIX, POWERSHELL  # noqa: E402
 from goated_core import usage_log  # noqa: E402
 
 REPORT = CORE_DIR / "goated_usage_report.py"
@@ -246,13 +247,20 @@ class CoreLogTests(unittest.TestCase):
         ]
         for command in runs:
             with self.subTest(command=command):
-                self.assertEqual(usage_log.scripts_run(command, {inventory}), [inventory])
+                kind = POWERSHELL if windows in command else POSIX
+                self.assertEqual(usage_log.scripts_run(command, kind, {inventory}), [inventory])
+        # A PowerShell folder may end in a backslash; a redirect's target may run a script.
+        self.assertEqual(usage_log.scripts_run(
+            f"cd {windows}\\; python scripts/inventory_docs.py", POWERSHELL, {inventory}), [inventory])
+        self.assertEqual(usage_log.scripts_run(
+            f'cd {skill} && cat < "$(cd ..; ls)" && python scripts/inventory_docs.py', POSIX,
+            {inventory}), [inventory])
         # Near misses: a folder change undone, or made relative to an unknown folder.
         for command in (f"pushd {skill} && popd && python scripts/inventory_docs.py",
                         f"cd {skill} && cd - && python scripts/inventory_docs.py",
                         "cd documentation-cleanup && python scripts/inventory_docs.py"):
             with self.subTest(command=command):
-                self.assertEqual(usage_log.scripts_run(command, {inventory}), [])
+                self.assertEqual(usage_log.scripts_run(command, POSIX, {inventory}), [])
 
     def test_the_report_counts_script_runs_per_skill_and_with_the_skill_loaded(self) -> None:
         core_log(self.root, SCRIPT_RUNS, self.log_path)

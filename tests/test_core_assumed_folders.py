@@ -40,13 +40,13 @@ class AssumedFolderTests(unittest.TestCase):
     def test_each_unplaced_write_gets_the_folder_its_certain_cd_named(self) -> None:
         for command, folder in CASES:
             with self.subTest(command=command):
-                facts = shell.analyze(command)
+                facts = shell.analyze(command, shell.POSIX)
                 self.assertEqual(facts.unplaced_targets, ["a.py", "b.py"])
                 expected = {"a.py": folder, "b.py": folder} if folder else {}
                 self.assertEqual(facts.assumed_folders, expected)
 
     def test_a_write_the_reading_already_placed_gets_no_assumed_folder(self) -> None:
-        facts = shell.analyze("cd /scratch/review && mv a.py b.py")
+        facts = shell.analyze("cd /scratch/review && mv a.py b.py", shell.POSIX)
         self.assertEqual(facts.unplaced_targets, [])
         self.assertEqual(facts.assumed_folders, {})
 

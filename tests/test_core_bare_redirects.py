@@ -55,13 +55,13 @@ class ReadingTests(unittest.TestCase):
         for command, only in (("> out.txt", True), ("> out.txt && ls", True),
                               ("> out.txt; make docs", False), ("(make docs) > out.txt", False)):
             with self.subTest(command=command):
-                self.assertEqual(shell.analyze(command).only_reads_and_writes_files, only)
+                self.assertEqual(shell.analyze(command, shell.POSIX).only_reads_and_writes_files, only)
 
     def test_a_check_before_or_inside_it_still_counts(self) -> None:
         for command, is_check in (("(cd app && pytest) > log.txt", True),
                                   ("> log.txt; pytest", True), ("make x || (pytest) > log", False)):
             with self.subTest(command=command):
-                self.assertEqual(shell.analyze(command).is_check, is_check)
+                self.assertEqual(shell.analyze(command, shell.POSIX).is_check, is_check)
 
     def test_a_redirect_with_no_file_is_read_without_error(self) -> None:
         for command in (">", ">>", ">; ls", ">> && ls", "<", "< in.txt", "<<EOF\na\nEOF", "2>&1"):

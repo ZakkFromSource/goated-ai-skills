@@ -3069,7 +3069,7 @@ class _Changes:
     @staticmethod
     def _shows_change(call, paths: list[str]) -> bool:
         if call.kind == events.SHELL_COMMAND:
-            return shell.analyze(call.command).prints_changes
+            return shell.analyze(call.command, call.shell).prints_changes
         if call.kind == events.FILE_READ:
             return any(_same_file(call.path, path) for path in paths)
         return False

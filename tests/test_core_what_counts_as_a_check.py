@@ -102,6 +102,92 @@ class ReadingTests(unittest.TestCase):
             # Had it stopped, the whole call would have failed, as `cd app && pytest` does.
             "cd app || exit 1; pytest", "cd app || { echo no; exit 1; }; pytest")
 
+    def test_a_stop_ends_only_what_it_stops(self) -> None:
+        self.assert_reads(
+            True, "for i in 1 2 3; do curl -sf localhost:3000 && break; sleep 1; done; npm test",
+            "while true; do curl -sf localhost:3000 && break; done; npm test",
+            "for i in a b; do for j in c d; do break; done; pytest $i; done",
+            "for i in a b; do [ -f $i ] || continue; echo $i; done\npytest",
+            "f() { echo a; return 0; }; f; pytest", "function f { return 0; }; pytest")
+        self.assert_reads(
+            False, "for i in a b; do curl x && break; pytest; done",
+            "for i in a b; do for j in c d; do break 2; done; pytest; done",
+            "for i in a b; do [ -f $i ] && exit 0; done; pytest",
+            "f() { exit 0; }; f; pytest", "f() { return 0; pytest; }; f")
+        self.assert_reads(
+            True, "while ($true) { if (Test-Path x) { break }; sleep 1 }; pytest",
+            "foreach ($f in $files) { if (!$f) { continue }; echo $f }; pytest",
+            "function f { return 1 }; f; pytest", kind=POWERSHELL)
+        self.assert_reads(
+            False, "if ($x) { return }; pytest", "while ($x) { exit 0 }; pytest", kind=POWERSHELL)
+
+    def test_a_stop_that_fails_the_command_leaves_what_follows_counting(self) -> None:
+        self.assert_reads(True, "cd app || exit; pytest", "cd app || return 1; pytest",
+                          "cd app ||\n  exit\npytest")
+        self.assert_reads(False, "cd app && exit; pytest", "cd app || echo no && exit; pytest",
+                          "cd app || { echo no; exit; }; pytest", "cd app || exit 0; pytest")
+        self.assert_reads(
+            True, "if (!(Test-Path app)) { throw 'no app' }; pytest", kind=POWERSHELL)
+        self.assert_reads(
+            False, "try { if ($x) { throw 'no' }; pytest } catch { echo no }", kind=POWERSHELL)
+
+    def test_a_condition_always_runs(self) -> None:
+        self.assert_reads(
+            True, "if ! pytest; then echo failed; exit 1; fi",
+            "if pytest; then echo ok; else echo bad; fi", "if (cd app; pytest); then echo ok; fi",
+            "if ! (pytest); then exit 1; fi", "until pytest; do sleep 1; done",
+            "until cd app && pytest; do sleep 1; done", "if pytest && a; then echo ok; fi",
+            "if cd app && a; then echo; fi; pytest", "if cd app && a; pytest; then echo; fi",
+            "while ! pytest; do sleep 1; done", "if cd app; pytest; then echo ok; fi")
+        self.assert_reads(
+            False, "if a; then echo; elif pytest; then echo; fi", "make x || if pytest; then echo; fi",
+            "if make x || pytest; then echo; fi", "if a; then if pytest; then echo; fi; fi",
+            "for pytest in a b; do echo; done", "exit 0; if pytest; then echo; fi")
+        self.assert_reads(True, "if (pytest) { echo ok }", kind=POWERSHELL)
+        self.assert_reads(False, "if ($a) { echo } elseif (pytest) { echo }", kind=POWERSHELL)
+
+    def test_a_condition_hides_that_the_left_side_of_and_failed(self) -> None:
+        self.assert_reads(
+            False, "if cd app && pytest; then echo ok; fi", "if (cd app && pytest); then echo; fi",
+            "if ! a && ! pytest; then exit 1; fi", "while ! a && ! pytest; do b; done",
+            "if { (cd app && pytest); }; then echo; fi", "if for i in a; do b && pytest; done; then c; fi")
+
+    def test_a_check_in_a_target_that_opens_like_arithmetic_is_no_proof(self) -> None:
+        self.assert_reads(False, 'cat < "$((pytest); ls)"')
+        self.assert_reads(True, 'cat <<< "$(pytest)"')
+
+    def test_a_loop_or_block_that_must_run_its_body_runs_its_check(self) -> None:
+        self.assert_reads(True, "for i in {1..3}; do pytest; done",
+                          "for t in {a,b}; do pytest $t; done")
+        self.assert_reads(False, "make x || for i in {1..3}; do pytest; done")
+        self.assert_reads(
+            True, "try { pytest } finally { Pop-Location }", "foreach ($t in 'a','b') { pytest $t }",
+            "try { echo } finally { pytest }", "do { pytest } while ($false)", kind=POWERSHELL)
+        self.assert_reads(
+            False, "foreach ($t in $all) { pytest $t }", "try { echo } catch { pytest }",
+            "foreach ($t in 'a','b') { continue; pytest $t }",
+            "if ($x) { try { pytest } finally { echo } }", kind=POWERSHELL)
+
+    def test_an_option_for_what_a_check_runs_is_not_its_own(self) -> None:
+        self.assert_reads(
+            True, "task test -- -n 4", "tox -- -l", "nox -s tests -- -l",
+            "ruff --config ruff.toml check .", "ruff --config ruff.toml format --check .",
+            "python scripts/validate_release.py --version 2.0", "./scripts/build.sh --version 1.2.3",
+            "uv run ./scripts/build.sh --version 1.2.3")
+        self.assert_reads(
+            False, "task -n test -- x", "tox -l -- x", "ruff --config ruff.toml format .",
+            "ruff --config check", "python scripts/validate_release.py --version",
+            "./scripts/build.sh --version --quiet", "pytest --version tests",
+            "uv run --help pytest", "npx --version jest", "python --version -m pytest")
+
+    def test_runners_nested_past_reading_are_no_check_and_hide_nothing(self) -> None:
+        for runner in ("python -m ", "npx ", "uv run ", "npm exec "):
+            with self.subTest(runner=runner):
+                read = shell.analyze(runner * 3000 + "x; git push", POSIX)
+                self.assertFalse(read.is_check)
+                self.assertEqual(len(read.pushes), 1)
+                self.assertIsNone(shell.listed_check(runner * 3000 + "acme", POSIX))
+
     def test_a_check_whose_whole_list_runs_in_the_background_is_a_launch(self) -> None:
         self.assert_reads(False, "pytest &", "pytest && echo done &", "pytest | tee log.txt &")
         self.assert_reads(True, "server & pytest", "pytest |& tee log.txt")
@@ -142,8 +228,9 @@ class ReadingTests(unittest.TestCase):
 
 class ListedCheckTests(unittest.TestCase):
     def counts(self, command: str, listed: str = SUITE) -> bool:
-        key = shell.listed_check(listed)
-        return shell.analyze(command, listed_checks=frozenset([key] if key else [])).is_check
+        key = shell.listed_check(listed, shell.POSIX)
+        listed_checks = frozenset([key] if key else [])
+        return shell.analyze(command, shell.POSIX, listed_checks).is_check
 
     def test_a_listed_check_must_be_certain_to_have_run(self) -> None:
         for command in (f"true || {SUITE}", f"if false; then {SUITE}; fi", f"exit 0; {SUITE}",
@@ -160,7 +247,7 @@ class ListedCheckTests(unittest.TestCase):
                         "ruff format .", "uv run ruff format .", "npm ci", "npm exec git status",
                         "pnpm dlx rg --files", "python -m pytest --collect-only"):
             with self.subTest(command=command):
-                self.assertIsNone(shell.listed_check(command))
+                self.assertIsNone(shell.listed_check(command, shell.POSIX))
                 self.assertFalse(self.counts(command, listed=command))
         for command in ("npm exec acme-suite", "ruff format --check ."):
             with self.subTest(command=command):

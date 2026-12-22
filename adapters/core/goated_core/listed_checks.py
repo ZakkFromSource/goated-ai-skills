@@ -15,6 +15,7 @@ import re
 
 from . import shell
 from .actions import STANDARDS_PROFILE, Project
+from .events import POSIX, POWERSHELL
 
 HEADING = "commands and checks"
 COLUMN = "command"
@@ -47,11 +48,14 @@ def of_project(context_docs: list[str], project: Project | None) -> list[str]:
 def listed_in(profile: str) -> list[str]:
     """The checks a standards profile's text lists, in order: each cell of
     the section's first table, in its Command column, that is one code span
-    naming a command that can be a check (`shell.listed_check`)."""
+    naming a command that can be a check (`shell.listed_check`). A profile
+    names no shell, so each command is held as either shell reads it, and
+    only when it can be a check in both."""
 
     commands = (COMMAND_RE.fullmatch(cell) for cell in _command_cells(profile))
-    keys = (shell.listed_check(found[1].replace("\\|", "|")) for found in commands if found)
-    return list(dict.fromkeys(key for key in keys if key))
+    readings = ([shell.listed_check(found[1].replace("\\|", "|"), kind)
+                 for kind in (POSIX, POWERSHELL)] for found in commands if found)
+    return list(dict.fromkeys(key for keys in readings if all(keys) for key in keys))
 
 
 def _command_cells(profile: str) -> list[str]:

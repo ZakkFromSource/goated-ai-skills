@@ -895,22 +895,44 @@ check at all: it doesn't meet Proof, and its failure isn't a failed check.
   `bun ci`; `npm run ci` is a check), or is a tool's subcommand that doesn't
   check (`ruff format .`, while `ruff format --check .` does;
   `CHECKING_SUBCOMMANDS`). What a runner or `python -m` runs is judged the
-  same way. A wrapper that only names the command, may not run it, or sends
+  same way, each command by its own options (`_layers`), and more than ten
+  commands running one another are no check. A tool's own options end at
+  `--`, so `tox -- -l` is a check. For a project's own script, and after
+  `--`, `--version` or `-h` with a value after it is an option like any
+  other (`./scripts/build.sh --version 1.2.3`), while `--help` never is. A
+  wrapper that only names the command, may not run it, or sends
   it to the background makes it no check either (`command -v pytest`,
   `sudo -l`, `xargs -r`; `WRAPPER_NO_RUN_OPTIONS`).
 - **It is certain to have run** (`_RunReader` in `shell.py`) when the whole
   command's success shows that it ran. So these are no checks:
   - one that `||` guards (`make x || pytest`), up to the next `&&`, `;`, or
     newline, and one after `false &&`;
-  - one in a branch (`if`, `case`), a `while` or `until` loop, or a function,
-    called or not, or in a PowerShell script block other than `& { }`. A
-    `for` loop's check counts only when the command shows the words it loops
-    over (`for t in a b; do pytest $t; done`, not `for t in $TESTS`);
-  - one after an `exit`, `return`, `exec`, `break`, or the like, even one
-    that may not have run (`[ -f x ] && exit 0; pytest`). An `exit` with a
-    literal failing status that may not have run is fine, since had it run
-    the command would have failed (`cd app || exit 1; pytest`);
-  - one negated with `!`, and one sent to the background with `&`, alone or
+  - one in a branch (`if`, `case`), the body of a `while` or `until` loop, or
+    a function, called or not, or in a PowerShell script block other than
+    `& { }` and the ones below. The condition of an `if`, `while` or `until`
+    always runs, so its check counts (`if pytest; then …`,
+    `until pytest; do …`), but not an `elif`'s, nor one after `&&` in an
+    `if` or `while` condition, which hides that the left side failed
+    (`if cd app && pytest; then …`);
+  - one in a `for` loop, unless the command shows the words it loops over
+    (`for t in a b; do pytest $t; done`, `for i in {1..3}`, and PowerShell's
+    `foreach ($t in 'a','b')`, not `for t in $TESTS` or a `for ((…))`);
+  - in PowerShell's `try`, any but the first command when a `catch` follows,
+    and any in the `catch`. Without a `catch` the whole `try` counts, as do a
+    `finally` and the body of a `do` loop;
+  - one after a command that may have stopped what it is in, even one that may
+    not have run (`[ -f x ] && exit 0; pytest`). `break` and `continue` stop
+    their loop, `return` its function, and `exit`, `exec` and `logout` the
+    shell, so `for i in 1 2; do ok && break; done; pytest` is a check. An
+    uncalled function's `exit` counts as if it ran. A stop that may not have
+    run is fine when, had it run, the command would have failed: an `exit`
+    with a literal failing status (`cd app || exit 1; pytest`), PowerShell's
+    `throw`, and in Bash also a `return` with one, and either with no status
+    straight after `||` (`cd app || exit; pytest`);
+  - one negated with `!`, since a pass says it failed, but for an `if`'s
+    condition, whose branches run either way (`if ! pytest; then exit 1; fi`).
+    A `while` condition is the reverse: it counts only when negated;
+  - one sent to the background with `&`, alone or
     in a list or group (`(cd app && pytest) &`), even when a `wait` follows,
     since a plain `wait` hides the result.
 
@@ -920,6 +942,9 @@ check at all: it doesn't meet Proof, and its failure isn't a failed check.
   - A check after `&&` counts though a later `|| true`, `;`, or pipe may hide
     that the left side failed and skipped it (`cd app && pytest || true`).
     Refusing it would refuse `cd app && pytest | tail` too.
+  - A check in an `if` counts whatever its branches do with a failure, so
+    `if pytest; then echo ok; else echo bad; fi` counts though it always
+    succeeds, as `pytest || true` does.
   - The core sees only the command's own words, so it misses an option set
     elsewhere (`PYTEST_ADDOPTS`, a config file), one a variable holds
     (`pytest $OPTS`), one no table lists, a function or alias that replaces a
@@ -951,8 +976,10 @@ it meets Proof, and a failed one brings Unfinished and counts toward
   command.
 - **The same words match.** The command run must have the listed command's
   words, in order and with none added, quotes and spacing aside, so
-  `<listed command> --help` is no check. As for the built-in checks, a
-  variable (`CI=1`) or a wrapper such as `sudo`, `env`, or `timeout`
+  `<listed command> --help` is no check. The profile names no shell, so the
+  row is read by each shell's quote rules, and lists a command only when it
+  can be a check in both: `acme check .\src\ --all` counts in PowerShell.
+  As for the built-in checks, a variable (`CI=1`) or a wrapper such as `sudo`, `env`, or `timeout`
   (`WRAPPERS`) before it, a redirect, a pipe after it, and the folder it runs
   in do not matter. A command runner or a shell does: `uv run <listed
   command>`, `npx <listed command>`, and `bash -c '<listed command>'` are
@@ -1391,7 +1418,12 @@ when one of its commands:
   file of any redirect, read or written, a here-string's text, and a
   heredoc's delimiter are each one whole word, as the command's own shell
   reads its quotes and escapes: `cat < 'a b'; git push` still pushes, and a
-  `powershell` path may end in a backslash (`> C:\out\; git push`);
+  `powershell` path may end in a backslash (`> C:\out\; git push`). The
+  commands such a word runs, quoted or not, are judged as any other
+  (`cat < "$(git push)"`, `` > "`git push`" ``, `cat < ${x:-$(git push)}`),
+  with those inside them. Past 20 such words inside one another, or where the
+  core can't find a word's end, its text is split at every quote and bracket
+  and each piece judged, so text that is no command may be taken for one;
 - runs `tee`, `Tee-Object`, `cp`, `mv`, `rm`, `rmdir`, `touch`, `truncate`,
   `ln`, `unlink`, `shred`, or `patch`, or the cmd forms `copy`, `move`,
   `ren`, `rename`, `del`, `erase`, or `rd`;

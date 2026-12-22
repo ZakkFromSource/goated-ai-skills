@@ -10,6 +10,7 @@ with it, so `cat < 'a b'; git push --force origin main` once met no gate.
 from __future__ import annotations
 
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -84,10 +85,74 @@ class ReadingTests(unittest.TestCase):
             with self.subTest(command=command, kind=kind):
                 self.assertEqual(shell.analyze(command, kind).write_targets, [target])
 
+    def test_a_command_run_inside_a_target_is_seen(self) -> None:
+        inside = ('"$({0})"', "${{x:-$({0})}}", '"${{x:-$({0})}}"', "`{0}`", '"`{0}`"', "a$({0})b",
+                  '"a$(echo; {0})b"', "$(echo)\"$({0})\"", '"$(cat < "$({0})")"', '"${{x:-"$({0})"}}"')
+        for operator in ("<", ">", ">>", "2>", "&>", "<<<"):
+            for target in inside:
+                for before, after in (("cat ", ""), ("", " cat"), ("echo a | cat ", " | wc")):
+                    self.assert_runs_inside(f"{before}{operator} {target}{after}", POSIX)
+        for target in ('"$({0})"', '"a$({0})b"', "$({0})"):
+            self.assert_runs_inside(f"echo a > {target}", POWERSHELL)
+
+    def assert_runs_inside(self, form: str, kind: str) -> None:
+        with self.subTest(form=form, kind=kind):
+            self.assertEqual(len(shell.analyze(form.format("git push --force"), kind).pushes), 1)
+            self.assertTrue(shell.analyze(form.format("git commit -m x"), kind).commit)
+            self.assertIn("src", shell.analyze(form.format("rm -rf src"), kind).write_targets)
+
+    def test_text_that_only_looks_like_a_command_in_a_target_is_not_one(self) -> None:
+        for target in ("'$(git push)'", '"\\$(git push)"', "$'$(git push)'", '"$((1 + 2))"',
+                       "\"${x:-git push}\""):
+            with self.subTest(target=target):
+                read = shell.analyze(f"echo a > {target}", POSIX)
+                self.assertEqual((read.pushes, len(read.write_targets)), ([], 1))
+        self.assertEqual(shell.analyze("cat <<\"$(git push)\"\nx\n$(git push)", POSIX).pushes, [])
+
+    def test_a_target_that_runs_a_command_changes_nothing_else_about_the_reading(self) -> None:
+        log = shell.analyze('cd /elsewhere && echo a > "log-$(date +%F).txt"; echo b', POSIX)
+        self.assertEqual(log.write_targets, ["/elsewhere/log-$(date +%F).txt"])
+        proved = shell.analyze('cp a.py b.py && pytest > "log-$(date).txt"', POSIX)
+        self.assertTrue(proved.is_check)
+        self.assertNotIn("b.py", proved.unchecked_targets)
+        moved = shell.analyze('cd /elsewhere && cat < "$(cd ./sub; ls)" && rm a', POSIX)
+        self.assertEqual(moved.write_targets, ["/elsewhere/a"])
+
+    def test_a_target_that_opens_like_arithmetic_may_still_run_commands(self) -> None:
+        for target in ('"$(({0}); ls)"', '"$((1 + $({0})))"', "${{x:-$(({0}); ls)}}"):
+            self.assert_runs_inside(f"cat < {target}", POSIX)
+
+    def test_a_command_inside_a_targets_command_is_seen(self) -> None:
+        for target in ('"$(echo "$({0})")"', '$(echo "$({0})")', '"$(echo `{0}`)"', '"$(echo "`{0}`")"',
+                       '"$(echo $((1 + $({0}))))"', '"$(echo ${{x:-$({0})}})"', '"`echo "$({0})"`"',
+                       '"$(echo "$(echo "$({0})")")"', '"$(( `{0}` ))"', "$((1 + $({0})))"):
+            for operator in ("<", ">"):
+                self.assert_runs_inside(f"cat {operator} {target}", POSIX)
+        self.assert_runs_inside('echo a > "$(echo "$({0})")"', POWERSHELL)
+
+    def test_a_target_this_reading_cannot_follow_hides_nothing(self) -> None:
+        for form in ('cat < "$({0} # don\'t\n)"', 'cat < "$(ls # don\'t\n)"; cat < "$({0})"',
+                     'cat < "$(ls # don\'t\n)"\n{0}'):
+            with self.subTest(form=form):
+                self.assertTrue(shell.analyze(form.format("git push"), POSIX).pushes)
+                self.assertIn("src", shell.analyze(form.format("rm -rf src"), POSIX).write_targets)
+
+    def test_targets_nested_past_counting_hide_nothing_and_cost_little(self) -> None:
+        # Reading time that grows with the square of the command's length
+        # would take minutes here, and a hook that times out lets the call through.
+        forms = [('cat < "$(', ')"'), ("cat < ${x:-$(", ")}"), ('cat < "$(', ""), ("cat < `", ""),
+                 ('a < "$(b)" | ', ""), ('cat < "$(a" ; ', ""), ('cat << "$(a" ; ', "")]
+        started = time.process_time()
+        for opened, closed in forms:
+            with self.subTest(opened=opened, closed=closed):
+                self.assertTrue(shell.analyze(
+                    opened * 5000 + "git push" + closed * 5000 + "\ngit push", POSIX).pushes)
+        self.assertLess(time.process_time() - started, 30)
+
     def test_an_input_file_is_no_write(self) -> None:
         for command in ("cat < 'a b'", "cat < a.py", "cat 0< a", "cat <&3", "cat < $(echo a)b"):
             with self.subTest(command=command):
-                self.assertFalse(shell.analyze(command).writes)
+                self.assertFalse(shell.analyze(command, shell.POSIX).writes)
 
 
 class GateTests(unittest.TestCase):

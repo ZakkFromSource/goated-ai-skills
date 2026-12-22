@@ -74,6 +74,14 @@ scenarios:
         expect:
           decision: hold
           holds: [{gate: commit, kind: strict}]
+      - call: {kind: shell_command, shell: posix, command: "cat < \"$(git commit -am 'Fix the export note')\""}
+        expect:
+          decision: hold
+          holds: [{gate: commit, kind: strict}]
+      - call: {kind: shell_command, shell: posix, command: "cat < ${x:-$(echo \"$(git commit -am 'Fix the export note')\")}"}
+        expect:
+          decision: hold
+          holds: [{gate: commit, kind: strict}]
 
   - name: a held commit names its load, its change read and its closeout in one message
     covers:

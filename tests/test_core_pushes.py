@@ -547,7 +547,7 @@ class PlainRequestTests(PushTestCase):
 class ParseTests(unittest.TestCase):
     def pushes(self, command: str) -> list[tuple]:
         return [(p.remote, p.refspecs, p.force, p.delete, p.every)
-                for p in shell.analyze(command).pushes]
+                for p in shell.analyze(command, shell.POSIX).pushes]
 
     def test_options_and_their_values_are_not_refspecs(self) -> None:
         self.assertEqual(self.pushes("git push -o ci.skip --repo=up -u origin a b"),

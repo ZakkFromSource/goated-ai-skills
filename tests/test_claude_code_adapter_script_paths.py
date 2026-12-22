@@ -33,7 +33,7 @@ def heredoc(*lines: str) -> str:
 
 
 def read(command: str) -> tuple[list[str], bool]:
-    result = shell.analyze(command)
+    result = shell.analyze(command, shell.POSIX)
     return result.script_targets, result.script_unknown_writes
 
 
@@ -127,7 +127,8 @@ class OnceBoundHoldTests(ScriptTestCase):
         s = self.routed()
         self.assertEqual(decision(s.call("Bash", {"command": command})), "pass")
         # It is still a shell write there, so routing judges it.
-        self.assertEqual(shell.analyze(command).write_targets, ["~/.claude/goated-notes/notes.md"])
+        self.assertEqual(shell.analyze(command, shell.POSIX).write_targets,
+                         ["~/.claude/goated-notes/notes.md"])
         piped = self.routed("goated-route: standard | requires: tdd")
         self.assertEqual(hold_line(piped.call("Bash", {"command": command})),
                          "goated-hold: pipeline | strict")
