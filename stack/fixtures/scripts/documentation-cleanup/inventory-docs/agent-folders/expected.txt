@@ -1,0 +1,8 @@
+# Documentation Inventory
+
+Repo: `.`
+
+| Path | Roles | Lines | Headings | Links | Last updated | Risk hints |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| docs/guide.md | unknown | 1 | 1 | 0 | - | no-last-updated-marker |
+| README.md | human guide | 1 | 1 | 0 | - | no-last-updated-marker |

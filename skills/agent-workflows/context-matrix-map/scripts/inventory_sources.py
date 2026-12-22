@@ -33,9 +33,20 @@ Reading limits, all from placing files by name alone:
   counted, a `.m` file counts whether it is Objective-C or MATLAB, and a
   build file written in its own language, such as `build.zig`, counts as
   code.
+- An agent's folder is known by its name, so one missing from
+  `AGENT_DIR_NAMES` counts as the project's. `.github/` counts in full, with
+  any agent files in it.
+- A second working copy is known by the link `git worktree add` leaves in it.
+  A separate clone counts, and so does a worktree of a submodule or a folder
+  whose `.git` file cannot be read.
+
+When it leaves out second working copies that are not in an agent's folder,
+it says how many: in a line after the table, or in JSON as a last item,
+`{"linked_worktrees_left_out": <count>}`.
 
 It never writes files, follows no symlinks or junctions, and skips
-dependency, build and private folders. Output is stable across machines:
+dependency, build and private folders, agents' folders and second working
+copies of the project. Output is stable across machines:
 paths relative to the repo, sorted, UTF-8 with LF line endings. Exit codes:
 0 for an inventory, even an empty one; 2 for misuse, such as a repo path
 that is not a folder.
@@ -53,12 +64,24 @@ import sys
 import tomllib
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
+from typing import NamedTuple
 
 SKIPPED_DIR_NAMES = {
     ".git", ".hg", ".svn", ".venv", "venv", "env", "node_modules", "vendor",
     "build", "dist", "target", ".dart_tool", ".pytest_cache", ".ruff_cache",
     ".mypy_cache", ".tox", ".local", ".scratch", "tmp", "temp", "__pycache__",
 }
+# Where coding agents keep their own skills, settings and working copies.
+AGENT_DIR_NAMES = {
+    ".agents", ".amazonq", ".claude", ".cline", ".clinerules", ".codex", ".continue", ".cursor",
+    ".devin", ".gemini", ".grok", ".junie", ".kiro", ".opencode", ".roo", ".windsurf",
+}
+# The text of the `.git` file in a linked worktree. A submodule has such a
+# file too, but its path, relative unless it crosses drives, leads through
+# the `modules` folder of the project's Git folder.
+WORKTREE_LINK_RE = re.compile(
+    r"gitdir: (?!\.\./.*/modules/|.*\.git/(?:worktrees/[^/]+/)?modules/).*/worktrees/[^/]+"
+)
 CODE_EXTENSIONS = {
     ".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".go", ".rs", ".java",
     ".kt", ".rb", ".php", ".cs", ".c", ".cc", ".cpp", ".h", ".hpp", ".swift",
@@ -149,18 +172,48 @@ def is_link(path: Path) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(reparse)
 
 
-def iter_files(repo: Path) -> list[PurePosixPath]:
+def is_linked_worktree(folder: Path) -> bool:
+    """True for a second working copy that `git worktree add` made; False for
+    a submodule, which is part of the project, and for a folder whose `.git`
+    is a symlink or cannot be read."""
+
+    link = folder / ".git"
+    try:
+        if link.is_symlink() or not link.is_file():
+            return False
+        text = link.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return WORKTREE_LINK_RE.fullmatch(text.strip()) is not None
+
+
+class ProjectFiles(NamedTuple):
+    """The files that belong to the project, relative to the repo, and how
+    many linked worktrees outside agents' folders were left out."""
+
+    paths: list[PurePosixPath]
+    worktrees_left_out: int
+
+
+def find_files(repo: Path) -> ProjectFiles:
     paths: list[PurePosixPath] = []
+    worktrees_left_out = 0
     for dirpath, dirnames, filenames in os.walk(repo):
-        dirnames[:] = sorted(
-            name for name in dirnames
-            if name not in SKIPPED_DIR_NAMES and not is_link(Path(dirpath) / name)
-        )
+        kept = []
+        for name in sorted(dirnames):
+            folder = Path(dirpath) / name
+            if name in SKIPPED_DIR_NAMES | AGENT_DIR_NAMES or is_link(folder):
+                continue
+            if is_linked_worktree(folder):
+                worktrees_left_out += 1
+            else:
+                kept.append(name)
+        dirnames[:] = kept
         for filename in sorted(filenames):
             path = Path(dirpath) / filename
             if not is_link(path):
                 paths.append(PurePosixPath(path.relative_to(repo).as_posix()))
-    return paths
+    return ProjectFiles(paths, worktrees_left_out)
 
 
 def config_role(path: PurePosixPath) -> str | None:
@@ -297,11 +350,10 @@ def declared_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
     return [(str(PurePosixPath(target)), evidence) for target, evidence in declared]
 
 
-def inventory(repo: Path) -> list[Entry]:
-    """Every inventory row for `repo`, in KIND_ORDER, then by path with case
-    ignored."""
+def inventory(repo: Path, files: list[PurePosixPath]) -> list[Entry]:
+    """Every inventory row for the project `files` of `repo`, in KIND_ORDER,
+    then by path with case ignored."""
 
-    files = iter_files(repo)
     names = {str(path) for path in files}
     rows: list[Entry] = []
     code_counts: dict[str, int] = {}
@@ -363,11 +415,16 @@ def main() -> int:
     if not repo.is_dir():
         print(f"Repo path does not exist or is not a directory: {args.repo}", file=sys.stderr)
         return 2
-    rows = inventory(repo)
+    files = find_files(repo)
+    rows = inventory(repo, files.paths)
+    left_out = files.worktrees_left_out
     if args.json:
-        print(json.dumps([asdict(row) for row in rows], indent=2))
+        note = [{"linked_worktrees_left_out": left_out}] if left_out else []
+        print(json.dumps([asdict(row) for row in rows] + note, indent=2))
     else:
         emit_markdown(rows, args.repo)
+        if left_out:
+            print(f"\nLeft out {plural(left_out, 'linked worktree')}. To read one, name it as the repo.")
     return 0
 
 

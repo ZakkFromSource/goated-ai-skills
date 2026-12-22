@@ -56,7 +56,7 @@ Fallback: If companion skills are unavailable, inspect minimal project files and
 
 3. Inspect documented standards before asking questions:
    - Read only the relevant sections of README files, contributor docs, agent instructions, ADRs, style guides, and testing, release, and review docs.
-   - **Script step** (read-only): run `python scripts/detect_commands.py --repo <root>`. It lists each command that manifests, task runners, and CI files declare, with its source line, and runs none. Fallback: read those files; say the fallback was used and why.
+   - **Script step** (read-only): run `python scripts/detect_commands.py --repo <root>`. It lists each command that manifests, task runners, and CI files declare, with its source line, and runs none. Fallback: read those files, except in agents' own folders, such as `.claude/`, and second working copies; say the fallback was used and why.
    - Inspect formatter, linter, typechecker, editor, compiler, schema, migration, and test configuration files.
    - Record each documented standard with a source path and a short evidence note.
 

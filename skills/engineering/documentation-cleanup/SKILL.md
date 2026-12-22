@@ -58,7 +58,7 @@ avoid destructive cleanup claims.
 
 3. Inventory before judging:
    - Script step: run `python scripts/inventory_docs.py --repo <path>` (add `--json` for JSON) when Python is available. It is read-only and lists each likely doc with role and risk hints; exit code 2 means the path was not a folder.
-   - Fallback: if the script cannot run, use manual file discovery such as `rg --files` and targeted reads, and say in the result that the fallback was used and why.
+   - Fallback: if the script cannot run, use manual file discovery such as `rg --files --hidden` and targeted reads, and say in the result that the fallback was used and why. In an agent's own folder, such as `.claude/`, take only its instruction files, and skip any second working copy of the project.
    - Include `docs/`, `docs/agents/`, root README/context files, agent instruction adapters, progress/status docs, and issue/workbench docs only when project conventions put them in scope.
    - Skip generated output, dependency folders, binary assets, ignored scratch files, raw transcripts, private notes, and large archives unless the user explicitly includes them.
 

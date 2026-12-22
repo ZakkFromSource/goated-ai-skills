@@ -1,0 +1,45 @@
+# Documentation Inventory
+
+Repo: `.`
+
+| Path | Roles | Lines | Headings | Links | Last updated | Risk hints |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| .amazonq/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .claude/CLAUDE.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .claude/rules/api/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .cline/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .clinerules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .continue/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .cursor/rules/api/style.mdc | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .cursor/rules/plain.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .cursorrules | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .devin/global_rules.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .devin/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .github/copilot-instructions.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .github/instructions/api/style.instructions.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .github/instructions/notes.md | unknown | 1 | 1 | 0 | - | no-last-updated-marker |
+| .grok/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .hermes.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .junie/AGENTS.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .junie/guidelines.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .junie/guidelines/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .junie/playbook.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .junie/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .kiro/steering/api/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .roo/rules-code/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .roo/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .roorules | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .roorules-code | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .windsurf/global_rules.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .windsurf/rules/style.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| .windsurfrules | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| AGENT.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| AGENTS.local.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| AGENTS.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| AGENTS.override.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| CLAUDE.local.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| CLAUDE.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| GEMINI.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| HERMES.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| packages/web/.cursor/rules/style.mdc | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
+| packages/web/AGENTS.md | ai-facing guide | 1 | 1 | 0 | - | no-last-updated-marker |
