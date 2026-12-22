@@ -1,6 +1,6 @@
-"""What golden cases cannot hold for the two onboarding inventories: linked
-folders (Ticket 156), and manifests built to break either script (Tickets 163
-and 164), which are too large to keep as fixtures.
+"""What golden cases cannot hold for the read-only inventories: linked folders
+(Ticket 156), manifests built to break a script (Tickets 163 and 164), which
+are too large to keep as fixtures, and Git's own working copies (Ticket 176).
 
 `detect_commands.py` (project-standards-calibration) and
 `inventory_sources.py` (context-matrix-map) promise to follow no links, so
@@ -12,6 +12,10 @@ make it.
 Both also promise an `unreadable` entry, not a crash, for a manifest they
 cannot parse. The tests here generate the manifests that break a parser in
 ways a syntax error does not.
+
+Those two and `inventory_docs.py` (documentation-cleanup) leave out agents'
+folders and second working copies of the project, but not submodules. Git
+tracks no `.git` file, so the tests here have Git make both.
 """
 
 from __future__ import annotations
@@ -32,6 +36,15 @@ SCRIPTS = {
     "inventory_sources": REPO_ROOT / "skills" / "agent-workflows"
     / "context-matrix-map" / "scripts" / "inventory_sources.py",
 }
+INVENTORY_DOCS = (
+    REPO_ROOT / "skills" / "engineering" / "documentation-cleanup" / "scripts" / "inventory_docs.py"
+)
+# Folders the common agents keep in a project. Each script holds its own copy
+# of this list, so this one also catches a copy that was not updated.
+AGENT_FOLDERS = (
+    ".agents", ".amazonq", ".claude", ".cline", ".clinerules", ".codex", ".continue", ".cursor",
+    ".devin", ".gemini", ".grok", ".junie", ".kiro", ".opencode", ".roo", ".windsurf",
+)
 PACKAGE = {"main": "index.js", "scripts": {"outside": "echo outside"}}
 # Python 3.14 limits JSON nesting by the stack it has, not by a count, so a
 # large stack reads 100,000 levels. This many need far more than any default.
@@ -177,6 +190,105 @@ class HostileInventoryManifestTests(unittest.TestCase):
                             ("config", manifest, "manifest"),
                         ],
                     )
+
+
+class SecondCopyTests(unittest.TestCase):
+    """What belongs to an agent, or to another working copy of the project,
+    stays out of all three inventories; a submodule stays in."""
+
+    ONLY_THE_PROJECT = {
+        "detect_commands": {"Makefile"},
+        "inventory_sources": {".", "Makefile", "README.md", "main.py"},
+        "inventory_docs": {"README.md"},
+    }
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def git(self, folder: Path, *args: str) -> None:
+        settings = (
+            "user.name=Test", "user.email=test@example.com", "commit.gpgsign=false",
+            "core.hooksPath=", "protocol.file.allow=always",
+        )
+        options = [part for setting in settings for part in ("-c", setting)]
+        result = subprocess.run(
+            ["git", *options, *args], cwd=folder, capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def add_project_files(self, folder: Path) -> None:
+        """Source, a command and a doc, so every inventory has a row to show."""
+
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "main.py").write_text("\n", encoding="utf-8")
+        (folder / "Makefile").write_text("test:\n\tpytest\n", encoding="utf-8")
+        (folder / "README.md").write_text("# Demo\n", encoding="utf-8")
+
+    def make_repo(self, name: str) -> Path:
+        repo = self.root / name
+        self.add_project_files(repo)
+        self.git(repo, "init", "--quiet")
+        self.git(repo, "add", ".")
+        self.git(repo, "commit", "--quiet", "-m", "Add demo")
+        return repo
+
+    def listed_paths(self, repo: Path) -> dict[str, set[str]]:
+        """Script name -> every path its inventory of `repo` names, without
+        line numbers."""
+
+        found = {}
+        for script in (*SCRIPTS.values(), INVENTORY_DOCS):
+            result = subprocess.run(
+                [sys.executable, str(script), "--repo", str(repo), "--json"],
+                capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = json.loads(result.stdout)
+            found[script.stem] = {
+                row["path"] if "path" in row else row["source"].rpartition(":")[0] for row in rows
+            }
+        return found
+
+    def test_no_agent_folder_counts_as_the_project(self) -> None:
+        repo = self.root / "repo"
+        self.add_project_files(repo)
+        for folder in AGENT_FOLDERS:
+            # `.clinerules` holds rules alone, so any `.md` file there is one.
+            self.add_project_files(repo / folder / "tool")
+            if folder == ".clinerules":
+                (repo / folder / "tool" / "README.md").unlink()
+        self.assertEqual(self.listed_paths(repo), self.ONLY_THE_PROJECT)
+
+    def test_a_linked_working_copy_outside_an_agent_folder_is_left_out(self) -> None:
+        repo = self.make_repo("repo")
+        self.git(repo, "worktree", "add", "--quiet", "copies/feature")
+        self.assertEqual(self.listed_paths(repo), self.ONLY_THE_PROJECT)
+
+    def test_a_working_copy_is_read_when_it_is_the_project_asked_about(self) -> None:
+        repo = self.make_repo("repo")
+        self.git(repo, "worktree", "add", "--quiet", ".claude/worktrees/feature")
+        copy = repo / ".claude" / "worktrees" / "feature"
+        self.assertEqual(self.listed_paths(copy), self.ONLY_THE_PROJECT)
+
+    def test_a_submodule_counts_even_in_a_folder_named_worktrees(self) -> None:
+        library = self.make_repo("library")
+        repo = self.make_repo("repo")
+        for path in ("libs/shared", "worktrees/shared"):
+            self.git(repo, "submodule", "--quiet", "add", library.as_uri(), path)
+        self.git(repo, "commit", "--quiet", "-m", "Add submodules")
+        # A submodule's Git folder sits elsewhere when its project is a worktree.
+        copy = self.root / "copy"
+        self.git(repo, "worktree", "add", "--quiet", str(copy))
+        self.git(copy, "submodule", "--quiet", "update", "--init")
+        for project in (repo, copy):
+            listed = self.listed_paths(project)
+            for path in ("libs/shared", "worktrees/shared"):
+                with self.subTest(project=project.name, submodule=path):
+                    self.assertIn(f"{path}/Makefile", listed["detect_commands"])
+                    self.assertIn(f"{path}/Makefile", listed["inventory_sources"])
+                    self.assertIn(f"{path}/README.md", listed["inventory_docs"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4 @@
+jobs:
+  copy:
+    steps:
+      - run: make copied

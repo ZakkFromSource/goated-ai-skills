@@ -33,9 +33,16 @@ Reading limits, all from placing files by name alone:
   counted, a `.m` file counts whether it is Objective-C or MATLAB, and a
   build file written in its own language, such as `build.zig`, counts as
   code.
+- An agent's folder is known by its name, so one missing from
+  `AGENT_DIR_NAMES` counts as the project's. `.github/` counts in full, with
+  any agent files in it.
+- A second working copy is known by the link `git worktree add` leaves in it.
+  A separate clone counts, and so does a worktree of a submodule. A folder
+  that holds only worktrees lists none: name one of them as the repo.
 
 It never writes files, follows no symlinks or junctions, and skips
-dependency, build and private folders. Output is stable across machines:
+dependency, build and private folders, agents' folders and second working
+copies of the project. Output is stable across machines:
 paths relative to the repo, sorted, UTF-8 with LF line endings. Exit codes:
 0 for an inventory, even an empty one; 2 for misuse, such as a repo path
 that is not a folder.
@@ -59,6 +66,16 @@ SKIPPED_DIR_NAMES = {
     "build", "dist", "target", ".dart_tool", ".pytest_cache", ".ruff_cache",
     ".mypy_cache", ".tox", ".local", ".scratch", "tmp", "temp", "__pycache__",
 }
+# Where coding agents keep their own skills, settings and working copies.
+AGENT_DIR_NAMES = {
+    ".agents", ".amazonq", ".claude", ".cline", ".clinerules", ".codex", ".continue", ".cursor",
+    ".devin", ".gemini", ".grok", ".junie", ".kiro", ".opencode", ".roo", ".windsurf",
+}
+# The text of the `.git` file in a linked worktree. A submodule has such a
+# file too, but its path leads into the project's `modules` folder.
+WORKTREE_LINK_RE = re.compile(
+    r"gitdir: (?!.*/\.git/(?:worktrees/[^/]+/)?modules/).*/worktrees/[^/]+"
+)
 CODE_EXTENSIONS = {
     ".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".go", ".rs", ".java",
     ".kt", ".rb", ".php", ".cs", ".c", ".cc", ".cpp", ".h", ".hpp", ".swift",
@@ -149,12 +166,27 @@ def is_link(path: Path) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(reparse)
 
 
+def is_linked_worktree(folder: Path) -> bool:
+    """True for a second working copy that `git worktree add` made; False for
+    a submodule, which is part of the project."""
+
+    link = folder / ".git"
+    if not link.is_file():
+        return False
+    text = link.read_text(encoding="utf-8", errors="replace")
+    return WORKTREE_LINK_RE.fullmatch(text.strip()) is not None
+
+
 def iter_files(repo: Path) -> list[PurePosixPath]:
+    """Every file that belongs to the project, relative to `repo`."""
+
     paths: list[PurePosixPath] = []
     for dirpath, dirnames, filenames in os.walk(repo):
         dirnames[:] = sorted(
             name for name in dirnames
-            if name not in SKIPPED_DIR_NAMES and not is_link(Path(dirpath) / name)
+            if name not in SKIPPED_DIR_NAMES | AGENT_DIR_NAMES
+            and not is_link(Path(dirpath) / name)
+            and not is_linked_worktree(Path(dirpath) / name)
         )
         for filename in sorted(filenames):
             path = Path(dirpath) / filename

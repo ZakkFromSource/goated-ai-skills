@@ -55,7 +55,7 @@ Fallback: If companion skills are unavailable, inspect minimal project files and
      updates for other selected onboarding artifacts to reuse.
 
 3. Discover remaining candidate sources without bulk-reading:
-   - **Script step** (read-only): run `python scripts/inventory_sources.py --repo <root>` (add `--json` for JSON). It lists source roots, entry points, test folders, docs, and config, each with the file name, folder layout, or manifest field that placed it, and reads no source code. Fallback: list top-level files and directories and search by name as below; say the fallback was used and why.
+   - **Script step** (read-only): run `python scripts/inventory_sources.py --repo <root>` (add `--json` for JSON). It lists source roots, entry points, test folders, docs, and config, each with the file name, folder layout, or manifest field that placed it, and reads no source code. Fallback: list top-level files and directories and search by name as below, leaving out agents' own folders, such as `.claude/`, and second working copies of the project; say the fallback was used and why.
    - List top-level files and directories.
    - Search for likely instruction files, README files, docs indexes, ADRs, issue folders, PRDs, context packs, optional `docs/agents/external-docs/` lookup notes, package manifests, build scripts, test folders, and config files.
    - Prefer fast file discovery commands and targeted file opens over recursive reading.

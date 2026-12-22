@@ -1,0 +1,16 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | packages | 1 code file |
+| source root | src | 1 code file |
+| entry point | src/main.py | file name |
+| tests | tests | 1 test file |
+| docs | docs | 1 doc file |
+| docs | README.md | top-level doc |
+| config | .github/workflows/ci.yml | ci |
+| config | Makefile | task runner |

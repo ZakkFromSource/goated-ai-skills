@@ -1,0 +1,10 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| make test | ci step | - | .github/workflows/ci.yml:4 |
+| make test | make target | pytest | Makefile:1 |
