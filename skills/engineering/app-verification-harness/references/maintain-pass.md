@@ -4,16 +4,53 @@ Read this for maintain mode. The unit of coverage is the feature: every mapped
 feature gets a source read and at least one live drive. Not every sentence
 needs its own proof.
 
+## Contents
+
+- [1. Find The Harness](#1-find-the-harness)
+- [2. Check The Index](#2-check-the-index)
+- [3. Read Source, One Reader Per Feature](#3-read-source-one-reader-per-feature)
+- [4. Drive Every Feature Live](#4-drive-every-feature-live)
+- [5. Sort Each Mismatch](#5-sort-each-mismatch)
+- [6. Ship Or Stop](#6-ship-or-stop)
+
 ## 1. Find The Harness
 
-Look in the project's skill location for a skill with launch and drive
-sections and a feature map. If there are several, ask which. If there is none,
-stop and offer create mode.
+Look for a skill with launch and drive sections and a feature map in
+`.agents/skills/`, in any place the project names for its skills, and in
+agents' own project folders, such as `.claude/skills/`, `.cursor/skills/`,
+`.gemini/skills/`, `.github/skills/`, or `.opencode/skills/`. A skill that only
+sends you to another `SKILL.md` is a pointer: follow it to the harness.
+
+- **None:** stop and offer create mode.
+- **Several:** ask which one is right. Do not merge or delete one unasked.
+- **In the shared folder, or a place the user or project chose:** continue. If
+  the agent in use does not look there and has no pointer, add the one in
+  [Where It Goes](harness-template.md#where-it-goes).
+- **Only in one agent's own folder:** offer to move it, as below. Ask before
+  the live pass, so that one pass proves the move too; if nobody can answer,
+  put the offer at the top of the report. If the user says no, maintain it
+  where it is; never write a second harness.
+
+### Move It To The Shared Folder
+
+1. Check that the new place will be tracked, as in
+   [Where It Goes](harness-template.md#where-it-goes), and holds nothing yet.
+2. Move the whole folder to `.agents/skills/`, with `git mv` when Git tracks
+   it, so that no copy stays behind.
+3. Fix the old path inside the harness: commands, feature files, helper
+   scripts, and any helper that finds the project root by its own depth.
+   Replace frontmatter, variables, and tool names that only one agent knows.
+4. Put a pointer in the old folder if its agent does not read the shared one.
+5. Search the rest of the project for the old path, such as instructions,
+   docs, and CI. List what you find, and change it only if the user agrees.
+6. Do the rest of this pass from the new place. The move is proven when the
+   live pass has run from the new paths; until then, report it as unproven.
 
 ## 2. Check The Index
 
 Compare the index with the feature files. Fix missing, extra, duplicate, or
-dead entries.
+dead entries. If there is a pointer, check that its `name` and `description`
+match the harness's and that it holds no steps of its own.
 
 ## 3. Read Source, One Reader Per Feature
 

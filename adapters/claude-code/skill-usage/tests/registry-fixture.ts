@@ -297,7 +297,7 @@ const REGISTRY_LINES: readonly string[] = [
   "      - file: driving-and-isolation.md",
   "        advisory: Choosing how to drive an app is a judgment made before any write, and no tool call shows it.",
   "      - file: harness-template.md",
-  "        advisory: The harness goes to the framework's own skill location, which differs per project, so no path signal fits.",
+  "        advisory: The harness goes to `.agents/skills/` by default, which holds a project's other skills too, and the user or project may name another place, so no path signal fits.",
   "      - file: maintain-pass.md",
   "        advisory: Which mode applies is a choice no tool call shows.",
   "",

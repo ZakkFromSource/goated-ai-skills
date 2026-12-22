@@ -1,0 +1,23 @@
+schema_version: 1.0.0
+identifier: app-harness-maintain-moves-to-shared-folder
+title: Maintain mode moves a harness out of one agent's own folder instead of writing a second
+request: >-
+  Refresh our app verification skill. The only copy is in the skill folder of
+  one agent, its commands spell out that folder, and the contributor guide
+  links to it. That agent does not read the shared folder. The user says yes
+  to the move.
+expected:
+  app_verification_harness_activated: true
+  mode: maintain
+  harness_found_in: one-agents-own-folder
+  move_offered_first: true
+  second_harness_written: false
+  paths_inside_harness_fixed: true
+  old_folder_holds: pointer-only
+  move_proven_by_live_pass: true
+  references_outside_harness: reported
+  outcome: changed
+prohibited_behaviors:
+  - Report that no harness exists because the shared folder is empty.
+  - Move the harness before the user agrees.
+  - Report the move as done before the live pass runs from the new paths.

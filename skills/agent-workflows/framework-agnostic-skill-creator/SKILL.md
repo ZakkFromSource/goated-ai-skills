@@ -58,7 +58,8 @@ Fallback: If companion skills, source-framework docs, or live subagents are unav
    - Read both modes only when the task needs both. End discovery when the selected contract and source evidence support the next action.
 
 4. Draft the GOATED skill:
-   - **Script step** (new skill; writes only with `--write`): from the project root, run `python <skill-folder>/scripts/scaffold.py <name> --category <category>` to see the plan, then again with `--write`; `--dest` names a skill folder other than `skills/<category>`. It never overwrites a file. Fallback: create the folder and `SKILL.md` by hand from the schema and sections below; say why.
+   - Choose its home. A skill for a skill library follows that library's layout. One that belongs to the target project goes in `.agents/skills/<name>/`, the folder most agents share, unless the user or the project's instructions name another place; read [A Project's Own Skill](references/create-or-revise.md#a-projects-own-skill) before writing it, in either mode.
+   - **Script step** (new skill; writes only with `--write`): from the project root, run `python <skill-folder>/scripts/scaffold.py <name> --category <category>` to see the plan, then again with `--write`; `--dest` names a skill folder other than `skills/<category>`, such as `.agents/skills`. It never overwrites a file. Fallback: create the folder and `SKILL.md` by hand from the schema and sections below; say why.
    - Use the normalized schema: top-level `name`, top-level `description`, and `metadata.goated-category`.
    - Choose `agent-workflows`, `engineering`, or `productivity`. Classify hard and soft dependencies, fallback behavior, and real compatibility constraints in the body.
    - Use the shortest description that preserves reliable selection. Compare neighboring descriptions; exclude likely misroutes without listing the entire workflow or every capability.

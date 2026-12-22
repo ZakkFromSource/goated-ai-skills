@@ -1,2 +1,2 @@
-args: [demo-skill, --category, productivity, --dest, .claude/skills]
+args: [demo-skill, --category, productivity, --dest, .agents/skills]
 dry_run: true
