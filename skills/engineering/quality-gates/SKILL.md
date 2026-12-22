@@ -92,8 +92,12 @@ say which script step ran as its fallback, and state what was not checked.
 6. **Write the checks.** Read [Writing Checks And CI](references/writing-checks-and-ci.md)
    before the first write. Install the checkers, add one script per check,
    and list each command once in the profile's Commands And Checks table. CI
-   runs the same commands, never a second copy. Done when every check runs
-   locally from its listed command.
+   runs the same commands, never a second copy. In that table, a `Command`
+   cell holding only a code span marks a check, and an enforcement adapter may
+   count running it as proof. Keep a command that checks nothing (a setup
+   step, a formatter that rewrites files, a dry run) out of the table, or put
+   words beside its code span, such as "(dry run, not a check)". Done when
+   every check runs locally from its listed command.
 
 7. **Prove each gate.** Read [Proving A Gate](references/proving-a-gate.md)
    before the first proof. Plant a known violation, run the gate, and see it

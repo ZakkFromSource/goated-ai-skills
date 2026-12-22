@@ -481,7 +481,6 @@ EXPECTED_SUCCESS_OUTPUT = "\n".join(
         ),
         (
             "Skills within 25 words of the 1,500-word threshold: "
-            "skills/agent-workflows/project-standards-calibration/SKILL.md, "
             "skills/engineering/app-verification-harness/SKILL.md, "
             "skills/engineering/change-impact-review/SKILL.md, "
             "skills/engineering/review-codebase-architecture/SKILL.md, "
