@@ -1013,6 +1013,29 @@ class SecurityChecklist(ReferenceReadsTestCase):
         self.assertPasses(s.call("Edit", edit("src/auth/login.py", "check()")))
         self.assertPasses(s.call("Edit", edit("src/auth/session.py", "renew()")))
 
+    def test_a_folder_above_the_files_checkout_adds_no_category(self) -> None:
+        """Ticket 181 (R2). The near miss, the same word below the root, counts."""
+
+        copy = "trees/12-tokens-per-second"
+        s = self.first_turn("code-security-review")
+        checkout = s.project / copy
+        checkout.mkdir(parents=True)
+        (checkout / ".git").write_text("gitdir: /x/.git/worktrees/copy\n", encoding="utf-8")
+        self.assertPasses(s.call("Edit", edit("package.json", '"a": "1"')))
+        self.assertPasses(s.call("Edit", edit(f"{copy}/src/render.py", "total = 1")))
+        self.assertOwes(s.call("Edit", edit(f"{copy}/src/tokens.py", "total = 1")),
+                        "code-security-review/references/security-review-checklist.md")
+
+    def test_a_write_after_a_cd_that_cannot_be_followed_adds_its_category(self) -> None:
+        """Ticket 181's review: a checkout at `k8s/` in the session's folder
+        takes nothing off a path written from another, unknown folder."""
+
+        s = self.first_turn("code-security-review")
+        (s.project / "k8s" / ".git").mkdir(parents=True)
+        self.assertPasses(s.call("Bash", {"command": "cd deploy && cp a.yaml k8s/a.yaml"}))
+        self.assertOwes(s.call("Edit", edit("src/auth/login.py", "check()")),
+                        "code-security-review/references/security-review-checklist.md")
+
     def test_a_write_to_a_file_that_is_not_sensitive_is_not_held(self) -> None:
         s = self.first_turn("code-security-review")
         s.call("Edit", edit("src/auth/login.py", "check()"))

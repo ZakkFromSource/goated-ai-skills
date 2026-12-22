@@ -93,6 +93,11 @@ WIDER_READS = [
     ("Bash", "grep -rn x src 2>/dev/null | wc -l"),
     ("Bash", "cat a 2> /dev/null"),
     ("Bash", "cd sub 2>/dev/null && ls"),
+    # `sed -n` printing line ranges (Ticket 181); every other form is in
+    # `test_core_line_range_reads`.
+    ("Bash", "sed -n 10,40p a.py"),
+    ("Bash", "sed -n '1,5p;9p' a.py b.py"),
+    ("Bash", "sed -n '1,40p' a.py | head"),
 ]
 
 # Each is held before the router loads: a near miss of a form above.
@@ -252,6 +257,16 @@ WIDER_HELD = [
     ("Bash", "true && make-it"),
     ("Bash", "git rev-parse HEAD && git commit -m x"),
     ("Bash", "diff a b | tee out.txt"),
+    # `sed` in any form but a printed line range (Ticket 181).
+    ("Bash", "sed -i 1,5p a.py"),
+    ("Bash", "sed 1,5p a.py"),
+    ("Bash", "sed -n '/x/p' a.py"),
+    ("Bash", "sed -n '1,5w out' a.py"),
+    ("Bash", "sed -n '1e ls' a.py"),
+    ("Bash", "sed -n 1,5p a.py -i"),
+    ("Bash", "sed -n -f s.sed a.py"),
+    ("Bash", "sed -n 1,5p a.py > b.py"),
+    ("PowerShell", "sed -n 10,40p a.py"),
 ]
 
 

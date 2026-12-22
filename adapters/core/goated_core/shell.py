@@ -400,7 +400,7 @@ class ShellCommand:
     starting folder, a path after a followed `cd`, or None when that cannot
     be named (spec R14).
     `read_only` says every simple command in it is a plain read (see
-    `READ_ONLY_COMMANDS`), perhaps after a leading `cd` to a plain path,
+    `_reads_only`), perhaps after a leading `cd` to a plain path,
     joined only by pipes or list separators, with no wrapper, redirect into
     a file (a Bash `2>/dev/null` aside), heredoc, group, substitution, or
     background job, and with none of the text in `NOT_PLAINLY_SPELLED_RE`
@@ -415,10 +415,9 @@ class ShellCommand:
     `nul` (any case), which there writes a file named `nul` rather than
     discarding the output (Ticket 104); that file is in the facts above.
     `write_part` is, for a command that looks like a plain read, since each
-    simple command in it is named as one (`READ_ONLY_COMMANDS`, `cd`, or
-    `git`), but is not one, the first part that made it no plain read, in
-    words a hold can quote, such as `the redirect into "b.txt"` (round 6,
-    R11); else None.
+    simple command in it is named as one (`READ_COMMAND_NAMES`), but is not
+    one, the first part that made it no plain read, in words a hold can
+    quote, such as `the redirect into "b.txt"` (round 6, R11); else None.
     """
 
     __slots__ = (
@@ -827,6 +826,14 @@ READ_ONLY_REFUSED_OPTIONS = {
 UNIQ_VALUE_OPTIONS = frozenset(
     {"-f", "-s", "-w", "--skip-fields", "--skip-chars", "--check-chars"}
 )
+# The one script `sed -n` may run as a plain read: line numbers and number
+# ranges, each printed with `p`, separated by `;` (`_sed_prints_line_ranges`).
+SED_LINE_RANGES_RE = re.compile(r"[0-9]+(?:,[0-9]+)?p(?:;[0-9]+(?:,[0-9]+)?p)*")
+# How a file named to that `sed` may open. GNU sed takes options after its
+# files too, so the word must not be an option, nor open with a character the
+# shell may expand into one (`*`, `?`, `[`, `{`, `@(`), quoted or not, since
+# this reading keeps no record of the quotes.
+SED_FILE_START_RE = re.compile(r"[A-Za-z0-9_./~]")
 # git subcommands that print the repository's state or history, with any
 # arguments but those in GIT_READ_REFUSED_ARGS.
 GIT_READ_SUBCOMMANDS = frozenset({"status", "diff", "log", "show", "rev-parse", "ls-files", "blame"})
@@ -1033,6 +1040,8 @@ def _reads_only(segment: "_Segment", first: bool, shell: str, writes_output: boo
         return first and path is not None and _plain(path)
     if name == "git":
         return _git_reads_only(args)
+    if name == "sed":
+        return shell == POSIX and _sed_prints_line_ranges(args)
     if name not in READ_ONLY_COMMANDS:
         return False
     if name == "uniq" and (
@@ -1043,8 +1052,20 @@ def _reads_only(segment: "_Segment", first: bool, shell: str, writes_output: boo
     return not any(_refused_argument(name, arg) for arg in args)
 
 
+def _sed_prints_line_ranges(args: list[str]) -> bool:
+    """True when `sed args` only prints lines picked by number (`sed -n
+    '10,40p;80p' a.py`): `-n` alone and first, a `SED_LINE_RANGES_RE` script,
+    then only words that name files. `sed` can also edit in place, write
+    files, and run programs, so every other form is refused, even one that
+    would only print."""
+
+    return (args[:1] == ["-n"] and len(args) > 1
+            and SED_LINE_RANGES_RE.fullmatch(args[1]) is not None
+            and all(SED_FILE_START_RE.match(arg) for arg in args[2:]))
+
+
 # The command names a plain read may have, for `ShellCommand.write_part`.
-READ_COMMAND_NAMES = READ_ONLY_COMMANDS | {"cd", "git"}
+READ_COMMAND_NAMES = READ_ONLY_COMMANDS | {"cd", "git", "sed"}
 
 
 def _write_part(command: str, segments: list["_Segment"], shell: str) -> str | None:
@@ -1079,6 +1100,9 @@ def _write_part(command: str, segments: list["_Segment"], shell: str) -> str | N
             return "a cd after the first command" if index else "a cd to a path it cannot read"
         if name == "git":
             return f'"{" ".join(["git", *args])}"'
+        if name == "sed":
+            return ('sed in a form other than "sed -n 1,40p a.py"' if shell == POSIX
+                    else "sed, which is a plain read only in a posix shell")
         if name == "uniq":
             return "a second file named to uniq, which it writes"
         refused = next((arg for arg in args if _refused_argument(name, arg)), None)

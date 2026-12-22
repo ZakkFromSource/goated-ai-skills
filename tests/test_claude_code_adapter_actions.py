@@ -3449,6 +3449,8 @@ class SetupCloseoutTests(AdapterTestCase):
             (".env.example", "# The API's address.", "# The API's address.\nAPI_URL=", True),
             (".env.example", "KEY=1", "KEY=2", True),
             (".env.example", "# KEY=1", "KEY=1", True),
+            # The rest of the line is not shown: `KEY=1` may follow (Ticket 181).
+            (".env.example", "# ", "", True),
             (".env", "# The API's address.", "# The API's address, with no slash.", True),
             (".env.local", "# a", "# b", True),
             (".env.example", None, "# The API's address.", True),
@@ -3464,6 +3466,64 @@ class SetupCloseoutTests(AdapterTestCase):
                 else:
                     s.call("Edit", {"file_path": path, "old_string": old, "new_string": new})
                 self.assertEqual("- Setup:" in stop(s).get("reason", ""), counts)
+
+    def test_comments_alone_in_an_example_env_file_need_no_security_review(self) -> None:
+        """Ticket 181 (R3), for the agent's own edit and a subagent's: no
+        `security` hold, and no Security or Verification item for it. A
+        subagent's change is judged at the parent's turn end."""
+
+        for path, old, new, sensitive in (
+            (".env.example", "# The API's key.", "# The API's key, from the team.", False),
+            (".env.example", "# API_KEY=", "API_KEY=", True),
+            (".env", "# The API's key.", "# The API's key, from the team.", True),
+        ):
+            edit = {"file_path": path, "old_string": old, "new_string": new}
+            for by_subagent in (False, True):
+                with self.subTest(path=path, new=new, by_subagent=by_subagent):
+                    s = self.fresh()
+                    s.prompt("Document the key.")
+                    s.load(ROUTER)
+                    s.say("goated-route: direct")
+                    if by_subagent:
+                        s.load("code-security-review")
+                        s.brief_with_handoff()
+                        agent = s.subagent("e1")
+                        agent.prompt("Document the key.", hook=False)
+                        agent.load("code-security-review")
+                        agent.call("Edit", edit, agent_id="e1", agent_type="general-purpose")
+                        s.spawn("e1", BRIEF)
+                    else:
+                        self.assertEqual("goated-hold: security" in reason(s.call("Edit", edit)),
+                                         sensitive)
+                        s.load("code-security-review")
+                        s.call("Edit", edit)
+                    asked = stop(s).get("reason", "")
+                    self.assertEqual("- Security:" in asked, sensitive)
+                    self.assertEqual("- Verification:" in asked, sensitive)
+
+    def test_a_subagents_write_after_a_cd_that_cannot_be_followed(self) -> None:
+        """Ticket 181's review: a checkout at `k8s/` in the session's folder
+        takes nothing off a path written from another, unknown folder."""
+
+        for command, sensitive in (("cd deploy && cp a.yaml k8s/a.yaml", True),
+                                   ("cd deploy && cp a.yaml b.yaml", False)):
+            with self.subTest(command=command):
+                s = self.fresh()
+                (s.project / "k8s" / ".git").mkdir(parents=True)
+                s.prompt("Update the deployment.")
+                s.load(ROUTER)
+                s.say("goated-route: direct")
+                s.load("code-security-review")
+                s.brief_with_handoff()
+                agent = s.subagent("e1")
+                agent.prompt("Update the deployment.", hook=False)
+                agent.load("code-security-review")
+                agent.call("Bash", {"command": command}, agent_id="e1",
+                           agent_type="general-purpose")
+                s.spawn("e1", BRIEF)
+                asked = stop(s).get("reason", "")
+                self.assertEqual("- Security:" in asked, sensitive)
+                self.assertEqual("- Verification:" in asked, sensitive)
 
     def test_a_settings_file_outside_the_project_does_not_count(self) -> None:
         """Ticket 058 (spec R9): a scratch live-check folder's settings are not

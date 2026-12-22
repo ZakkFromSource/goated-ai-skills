@@ -269,7 +269,7 @@ file (see [Holds](#holds)).
 | `design-reads` | justified-skip | A later file write to a code file, or to a configuration file that is not test data, inside the project, once `software-design-principles` counts as loaded, whose signals select a reference not read whole since the last compaction. A shell write counts as for `design`; its text is not read for signals, so only its path selects (a configuration file, the third code file), and a test file it writes selects nothing. A comment-only edit adding fewer than twenty lines is small, so its comment selects no `readability.md`. A file edit that shows its text, or a shell write adding thirty or more counted lines, [lands and reads after](#holds) | Each selected reference is read whole, or a lasting skip covers it | `proof`, `skip-line`, `lasting-skip`, `override` | `software-design-principles`'s Read now lists |
 | `reference-reads` | justified-skip | A write inside the project (or anywhere, for a `gate-fires` or `test-passes-first-run` signal) that fires a signal the installed registry declares for a reference of a skill that counts as loaded. A named pattern matches as [Registry Reference Signals](#registry-reference-signals) states: `mock-or-patch` takes `patch` only as a call or decorator, `monkeypatch` only as a patch of code, and no word inside a quoted string the line shows for certain or a multi-line string the edit shows opening. A file edit that shows its text, or a shell write adding thirty or more counted lines, [lands and reads after](#holds) | Each named reference is read whole, or a lasting skip covers it | `proof`, `skip-line`, `lasting-skip`, `override` | The registry's `references` signals (`stack/goated-stack.yaml`, `skills/README.md`) |
 | `review-intake` | justified-skip | A write to a code file inside the project once a reviewer agent has reported in the turn: an agent started now by a spawn whose brief followed `subagent-driven-development`'s reviewer template or `adversarial-review`'s reviewer brief, whose result arrived or, started in the background, whose completion did. Any other brief, and a held or failed spawn, trigger nothing | `receiving-code-review` counts as loaded | `proof`, `skip-line`, `override` | `receiving-code-review` |
-| `security` | justified-skip | A write to a security-sensitive path inside the project (test code meets no category a word in its name selects; see [Security-Sensitive Paths](#security-sensitive-paths)): dependency manifests and lockfiles, env and key files, files named for secrets, credentials, or tokens, auth and permission code (session code only beside an auth word), migrations and schemas, CI, container, and deployment files | `code-security-review` counts as loaded | `proof`, `skip-line`, `override` | `code-security-review` |
+| `security` | justified-skip | A write to a security-sensitive path inside the project (matched from the root of the file's own checkout or project; test code meets no category a word in its name selects, and a change to only the comments of an example env file is none; see [Security-Sensitive Paths](#security-sensitive-paths)): dependency manifests and lockfiles, env and key files, files named for secrets, credentials, or tokens, auth and permission code (session code only beside an auth word), migrations and schemas, CI, container, and deployment files | `code-security-review` counts as loaded | `proof`, `skip-line`, `override` | `code-security-review` |
 | `scripted-edit` | justified-skip | A shell command whose inline script writes a code file inside the project, or a file it names only at run time. It follows `security` and `review-intake` for the same file | A skip line naming `software-design-principles`; loading the skill does not clear it | `skip-line`, `override` | `software-design-principles`: change code with the file edit tools |
 | `bar-guard` | justified-skip | A file write to a code file inside the project that adds a suppression comment, or adds a skip marker to a test file (see [Bar Guard](#bar-guard)): its text holds more of a marker than the text it replaces does, a whole-file write's replaced text being the file on disk. A shell write is not judged | A skip line naming the gate, `goated-skip: bar-guard: <reason>`, which waives no review; a skip line naming `standards-and-spec-review` does not clear it, nor does loading the skill. A person's `skip standards-and-spec-review` does | `skip-line`, `override` | `standards-and-spec-review`'s bar guard: the two of its five patterns one write shows plainly (agent-skills spec R4 and R7; Ticket 145) |
 | `conflict-resolution` | justified-skip | A write while a merge conflict is open in the turn: an edit whose removed text has a conflict marker at a line start, a write to a file a read, a file printer, or `git diff` showed with one, or any write after a merge, rebase, cherry-pick, revert, or pull reported a conflict, until it finishes or is aborted | `resolving-merge-conflicts` counts as loaded | `proof`, `skip-line`, `override` | `resolving-merge-conflicts` |
@@ -875,6 +875,40 @@ The first matching category is named (`SECURITY_CATEGORIES` in
 | persistence | a `migration/` or `migrations/` folder, `schema.sql`, `schema.prisma`, any `.sql` file |
 | deploy-and-ci | `Dockerfile`, `docker-compose`, `.github/workflows/`, `.gitlab-ci`, a `terraform/` folder or `.tf` file, a `k8s/` or `helm/` folder, `serverless.yml` or `.yaml` |
 
+A file is matched by its place in its project (round 8, R2;
+`sensitive_category` in `actions.py`): its path from the root of its nearest
+checkout, the closest folder above it that holds a `.git` entry, or, in no
+checkout, from the project folder, the outermost one where several hold it.
+A folder above that root never counts, so `src/render.py` is not sensitive in
+a worktree folder named `12-tokens-per-second` or in a project under
+`auth-service/`, while `src/auth/render.py` in either is. A few consequences:
+
+- A clone, worktree, or submodule inside the project is matched from its own
+  root, so its folder's name does not count.
+- A project folder inside a larger checkout is matched from that checkout's
+  root, so the folders between them count.
+- A relative path is placed from the session's folder first, so `render.py`
+  written from `src/auth/` is `src/auth/render.py`. The event model gives one
+  session folder, not one per call. So once a session changes folder in a
+  turn, the turn's end places the turn's earlier relative paths from the new
+  folder, and may judge one differently from the gate (a known limit).
+- When no root can be found, the whole path is used as written: a path
+  holding a variable, or a relative shell target after a `cd` the core cannot
+  follow ([Folder Changes](#folder-changes)). So in a workspace holding the
+  clones `auth/` and `web/`, `cd web && cp a.json auth/a.json` is sensitive,
+  and from `src/auth/`, `cd other && cp a.json b.json` is not. The closeout
+  places such a target where
+  [its own checkout rule](#the-closeouts-own-checkout) can, in a folder that
+  exists, and then matches it there.
+
+A file write that changes only the comments of `.env.example`, `.env.sample`,
+or `.env.template` is not a security-sensitive change (round 8, R3). It is
+the change that [records no setup](#package-installs-and-setup-files), read
+by the same check, so a setting line changed there, a whole-file write, a
+shell write, and any change to another env file stay sensitive. The text of a
+comment is not judged: a real key pasted into one meets no `security` hold
+(the maintainer's choice D2, 2026-12-22).
+
 A session is often a program's run, not a login, so `session` is no auth
 word of its own (round 7, R5): `src/runtime/session.py` meets no `security`
 hold, while `src/auth/session.py` and `src/login_session.py` do, through
@@ -891,8 +925,9 @@ persistence. A test file that is not code meets every category, as
 `tests/.env`, `tests/requirements.txt`, `docker-compose.test.yml`,
 `.github/workflows/run_test.yml`, `test/fixtures/server.key`, and
 `tests/secrets.json` do, and a folder such as `src/testing/` is no test
-path. The Security closeout item and the `reference-reads` gate's
-`sensitive-category-count` signal use the same categories.
+path. The `security` gate, the Security and Verification closeout items, and
+the `reference-reads` gate's `sensitive-category-count` signal all take this
+section's answer from that one function.
 
 ### Checks
 
@@ -1793,6 +1828,10 @@ routes. Each simple command must be one of:
   several words and one left over is a branch to create
   (`git branch --format *`), while `--format=*` passes;
 - `git worktree list`, and `git remote` bare, with `-v`, or as `get-url`;
+- in a `posix` command, `sed` printing line ranges (round 8, R1): `-n` on its
+  own right after `sed`, then a script holding only line numbers or number
+  ranges, each followed by `p` and separated by `;`, then any files
+  (`sed -n 10,40p a.py`, `sed -n '1,5p;9p' a.py b.py`);
 - `Get-Content`, `Get-ChildItem`, or `Select-String`, or their aliases `gc`,
   `gci`, and `sls`.
 
@@ -1804,6 +1843,15 @@ held as `--output` and `-o` are; `git branch` takes prefixes too, so only
 its listing options written in full pass (`--edit` would open an editor as
 `--edit-description`). `git remote show` is held: it contacts each remote,
 which runs ssh or a credential helper.
+
+Every other form of `sed` is held, since it can edit files in place, write
+them, and run programs: another option, one run together with `-n` or given
+after the script or a file (`sed -n 1,5p a.py -i`), a second script, one read
+from a file (`-f`), any other address or command (`/x/p`, `$p`, `1,5w out`,
+`1e ls`), and a space or newline in the script. So is a file word that does
+not open with a letter, a digit, `_`, `.`, `/`, or `~`, quoted or not: a shell
+may expand `*` into a file named `-i`, while `src/*.py` can only name files.
+`awk` and `jq` are held in every form.
 
 The command's first part may be a `cd` to one plain path, with no `$`,
 wildcard, or option (`cd sub && ls`): it moves the reads after it and writes
@@ -1860,8 +1908,9 @@ backslashes, such as `Get-Content src\a.py`, is held;
 `Get-Content 'src\a.py'`, a file read, or a forward-slash path passes. When
 the analysis cannot tell, the call is held. The lists are
 `READ_ONLY_COMMANDS`, `READ_ONLY_REFUSED_ARGS`, `READ_ONLY_REFUSED_OPTIONS`,
-the `GIT_READ_*` and `GIT_BRANCH_*` tables, and `NOT_PLAINLY_SPELLED_RE` in
-`shell.py`. Once the router loads, commands are judged as before.
+`SED_LINE_RANGES_RE`, `SED_FILE_START_RE`, the `GIT_READ_*` and
+`GIT_BRANCH_*` tables, and `NOT_PLAINLY_SPELLED_RE` in `shell.py`. Once the
+router loads, commands are judged as before.
 
 #### Whole Prints
 
@@ -2084,6 +2133,27 @@ trailing space aside, as the text it writes. A setting line added,
 removed, or changed there, a commented-out setting turned on, a whole-file
 write, an edit that does not show its text, and a shell write still count,
 and so does any change to `.env` itself or another `.env.*` file.
+
+An edit may start or stop inside a line, and the core does not see the rest
+of it: removing `# ` from `# DEBUG=1` turns a setting on, though neither text
+holds one. So the edit also counts unless replaced text that starts with a
+line break still does, and replaced text that ends in a comment or a line
+break still ends in the same one (Ticket 181). Deleting a comment line passes
+when the edit takes its line break too. Replaced text of spaces alone, and any
+text holding a line break other than `\n` or `\r\n` (a lone `\r`, `\x0b`,
+`\x85`, U+2028, and the like, `UNSURE_LINE_BREAK_RE`), always count.
+
+A setting line the edit shows is taken for a whole line, and a comment it
+starts with for the start of one. An edit where either is untrue still reads
+as comments only, which is an accepted gap:
+
+- one inside a value after its `#`;
+- one that shows part of a setting line, such as putting a comment above
+  `DEBUG=1` where the file holds only `# DEBUG=1`, or a new line after
+  `API_KEY=` where the file holds `API_KEY=abc`;
+- one that removes a comment at the end of a setting line with its line
+  break, such as `# a` and the break after it where the file holds `X=1 # a`
+  above `Y=2`, which joins the two lines.
 
 Two limits: an install in text the core can't read is not seen
 ([Commands Inside Text](#commands-inside-text)); and an install whose
@@ -2478,10 +2548,10 @@ The [Hold Messages](#hold-messages) rules, as the core's text meets them
   is "nothing may follow the line", and with only punctuation after it "no
   trailing punctuation".
 - A routing hold on a shell command whose every simple command is named as
-  a [plain read](#plain-reads) (a read command, `cd`, or `git`) but which is
-  none names the first part that made it none, such as the redirect into a
-  file, a background job, a refused argument, or a wrapper before the
-  command (`shell.ShellCommand.write_part`). A posix redirect into `nul`
+  a [plain read](#plain-reads) (a read command, `cd`, `git`, or `sed`) but
+  which is none names the first part that made it none, such as the redirect
+  into a file, a background job, a refused argument, or a wrapper before
+  the command (`shell.ShellCommand.write_part`). A posix redirect into `nul`
   gives its own note instead.
 - When a write of the turn landed owing reads, the `commit` hold's change
   read asks for the owed references first and the change after them, since
