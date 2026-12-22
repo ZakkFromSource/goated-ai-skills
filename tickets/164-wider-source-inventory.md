@@ -58,29 +58,70 @@ Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
 
 ## Acceptance Criteria
 
-- [ ] Files in each language named in What To Build count toward a source
+- [x] Files in each language named in What To Build count toward a source
       root.
-- [ ] Test files named in each listed form are counted as tests, in or out
+- [x] Test files named in each listed form are counted as tests, in or out
       of a test folder.
-- [ ] Entry points declared by Cargo and the Go `cmd/` layout are listed
+- [x] Entry points declared by Cargo and the Go `cmd/` layout are listed
       with the field or layout that placed them, and a declared one that
       does not exist says so.
-- [ ] New golden cases cover at least a Rust project with a `[[bin]]`, a
+- [x] New golden cases cover at least a Rust project with a `[[bin]]`, a
       Go project with a `cmd/` layout, a .NET or JVM project for the new
       test names, and a project in one of the newly counted languages; a
       manifest that does not parse still gives an `unreadable` entry and
       exit 0.
-- [ ] Existing golden cases are unchanged, or each change is explained in
+- [x] Existing golden cases are unchanged, or each change is explained in
       this ticket; expected outputs change only through
       `uv run python scripts/update_golden.py`.
-- [ ] The script still writes nothing, uses only the standard library, and
+- [x] The script still writes nothing, uses only the standard library, and
       parses on Python 3.11.
-- [ ] Any reading limits are recorded in the script's docstring and in
+- [x] Any reading limits are recorded in the script's docstring and in
       this ticket.
-- [ ] `context-matrix-map/SKILL.md` stays under 1,500 words.
-- [ ] The enforcement decision is recorded; the changelog line follows the
+- [x] `context-matrix-map/SKILL.md` stays under 1,500 words.
+- [x] The enforcement decision is recorded; the changelog line follows the
       `AGENTS.md` rule in force when this ticket lands; the three repo
       checks pass.
+
+## Implementation Record
+
+Recorded at implementation (2026-12-22).
+
+- **Enforcement: advisory (R7),** as Ticket 156 recorded it: no gate,
+  notice, closeout item, hold text, or enforcement-contract line. The
+  skill's registry entry is unchanged, since the script's path, tier and
+  golden folder are the same.
+- **Changelog:** no line, since no version exists before `v2.0.0`.
+- **One existing golden case changed.** In `json`, the evidence for
+  `cmd/demo/main.go` went from `file name` to
+  `file name; Go layout: cmd/demo/`, because the criteria ask for the layout
+  that placed an entry point. Two sources of evidence are joined the way the
+  `python` case already joins them.
+- **Go commands without a `main.go`** are listed as their folder, such as
+  `cmd/serve`: which file holds the main function shows only in the code.
+- **A `[[bin]]` with no `path`** resolves to the places Cargo looks:
+  `src/bin/<name>.rs`, `src/bin/<name>/main.rs`, or `src/main.rs` when the
+  name is the package's. Files Cargo finds under `src/bin/` are listed too,
+  unless `autobins = false`.
+- **Test names** also cover close siblings of the listed forms:
+  `*Test.cs`, `*Tests.kt`, `*Tests.java`, `*Tests.fs` and `*.Tests.ps1`.
+- **Full test suite:** deferred to the merge, as `AGENTS.md` asks of a
+  ticket in a parallel wave.
+
+## Known Limits
+
+The script's docstring records the same limits.
+
+- Only manifests at the repo root are read, so `[[bin]]`, `src/bin/` and
+  `cmd/` inside a Cargo workspace member or nested Go module are not looked
+  for.
+- Every folder directly under `cmd/` with a non-test Go file counts as a
+  command, except `internal`, though it may hold a library package.
+- The 2015 Cargo edition, which stops finding `src/bin/` files once a
+  `[[bin]]` is declared, is not told apart.
+- A language is its file extension: a script with only a shebang line is not
+  counted, a `.m` file counts whether it is Objective-C or MATLAB, and a
+  build file written in its own language, such as `build.zig`, counts as
+  code.
 
 ## Expected Proof
 

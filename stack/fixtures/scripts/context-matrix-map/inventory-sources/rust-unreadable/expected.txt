@@ -1,0 +1,12 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | src | 1 code file |
+| entry point | Cargo.toml | Cargo.toml: unreadable, entry fields not read |
+| entry point | src/bin/tool.rs | Cargo layout: src/bin/ |
+| config | Cargo.toml | manifest |

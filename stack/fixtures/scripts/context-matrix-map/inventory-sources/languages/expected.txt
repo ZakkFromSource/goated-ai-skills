@@ -1,0 +1,24 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | clojure | 3 code files |
+| source root | fsharp | 3 code files |
+| source root | groovy | 1 code file |
+| source root | haskell | 2 code files |
+| source root | julia | 1 code file |
+| source root | objective-c | 2 code files |
+| source root | ocaml | 2 code files |
+| source root | perl | 2 code files |
+| source root | powershell | 2 code files |
+| source root | r | 2 code files |
+| source root | scripts | 1 code file |
+| source root | shell | 5 code files |
+| source root | svelte | 1 code file |
+| source root | vue | 1 code file |
+| source root | zig | 1 code file |
+| entry point | scripts/main.sh | file name |

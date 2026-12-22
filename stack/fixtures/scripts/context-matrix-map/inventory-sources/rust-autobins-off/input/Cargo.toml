@@ -1,0 +1,6 @@
+[package]
+name = "demo"
+autobins = false
+
+[[bin]]
+name = "chosen"

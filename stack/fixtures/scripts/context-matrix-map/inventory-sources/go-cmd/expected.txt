@@ -1,0 +1,13 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | cmd | 5 code files |
+| entry point | cmd/demo/main.go | file name; Go layout: cmd/demo/ |
+| entry point | cmd/serve | Go layout: cmd/serve/ |
+| tests | cmd/checks | 1 test file |
+| config | go.mod | manifest |

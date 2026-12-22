@@ -12,7 +12,7 @@
   {
     "kind": "entry point",
     "path": "cmd/demo/main.go",
-    "evidence": "file name"
+    "evidence": "file name; Go layout: cmd/demo/"
   },
   {
     "kind": "tests",
