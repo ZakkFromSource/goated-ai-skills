@@ -61,7 +61,7 @@ script steps, which then follow that spec's R1 to R3.
 
 - [x] `app-verification-harness` is implemented, registered, documented and
       listed under `engineering`, with fixtures for both modes.
-- [ ] A maintainer-approved trial on one real target project generates a
+- [x] A maintainer-approved trial on one real target project generates a
       harness skill that launches, drives one mapped feature, keeps its
       evidence after cleanup, and passes its own maintain mode.
 - [x] The R7 decision is recorded, with contract rows and scenarios for any
@@ -176,10 +176,12 @@ uncommitted in that project, for its owner to review.
   a file before it was written, and one trusted an accessibility flag the app
   does not set. Both were corrected and driven again. No broken app behavior
   was found.
-- **Still open:** the last correction guards every mouse action, so the mouse
-  journeys must be driven once more with the final helper. In the pass before
-  it, one drag, one resize, and one click were disturbed while the owner was
-  using the PC. The rerun waits until the PC is idle.
+- **Final helper: passed.** The last correction guards every mouse action, so
+  every mouse journey was driven again on 2026-12-22, with the owner's go-ahead
+  and hands off the mouse: move, resize, reopen, click-through, pause buttons,
+  scrolling, and eight repeated resizes. All steps passed, and nothing was left
+  running. In the pass before it, one drag, one resize, and one click had failed
+  while the owner was using the PC. Outcome of the maintain pass: `changed`.
 
 What the trial changed in the skill's references:
 
