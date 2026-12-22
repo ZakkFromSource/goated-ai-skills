@@ -777,8 +777,12 @@ so the mod counts no note.
 
 ## Failing Open
 
-The adapter never blocks because of its own failure. It lets the call through
-and shows a warning that starts `GOATED Claude Code adapter:` when:
+The adapter does not block because of its own failure, with one exception:
+when the core fails while reading a shell command, a call that looks like a
+commit or push is held, and the hold says so
+([contract](../../stack/enforcement-contract.md#failing-open)). Otherwise it
+lets the call through and shows a warning that starts
+`GOATED Claude Code adapter:` when:
 
 - the hook input is not readable JSON or lacks `session_id` or
   `transcript_path`;
@@ -1065,11 +1069,12 @@ of the call's prompt, which is normally already there.
 - Shell analysis is lexical, not a shell. These forms are not seen, so a
   write in them meets only `router-first` and a commit or pull request in
   them meets no action gate:
-  - a command run through another shell or evaluator: `bash -c`, `sh -c`,
-    `eval`, `Invoke-Expression`, `Start-Process`, or a heredoc fed to a shell
-    (`bash <<'EOF'`); only whether a `bash -c`, `sh -c`, `zsh -c`, or
-    `pwsh -Command` line is a check is read;
-  - command substitution with backticks, or `$(…)` inside double quotes;
+  - a command in text known only when it runs, or handed on by a program the
+    adapter does not read, such as `bash -c "$CMD"`, `Start-Process`,
+    `cmd /c "…"`, or `ssh`. The contract's
+    [Commands Inside Text](../../stack/enforcement-contract.md#commands-inside-text)
+    lists them, and what is read: substitutions, `bash -c '…'`, `eval`,
+    `iex`, and a shell's input;
   - a write by a script file run by name (`node build.js`,
     `python tools/gen.py`) or fed from a file (`node < build.js`,
     `cat gen.py | python -`), or by an archive tool (`tar -x`, `unzip`);

@@ -80,8 +80,11 @@ scenarios:
       - prompt: {type: prompt, author: person, text: Find the cleanup call.}
       - call: {kind: shell_command, shell: posix, command: 'grep -n "\$(rm x)" src/cleanup.sh'}
         expect: &plain_read_held {decision: hold, holds: [{gate: router-first, kind: strict}]}
+      # The shell runs this `rm`, so the call is a write as well.
       - call: {kind: shell_command, shell: posix, command: 'grep -n "$(rm x)" src/cleanup.sh'}
-        expect: *plain_read_held
+        expect:
+          decision: hold
+          holds: [{gate: router-first, kind: strict}, {gate: route-line, kind: strict}]
       - call: {kind: skill_load, skill: using-goated-ai-skills}
       - call: {kind: shell_command, shell: posix, command: 'grep -n "\$(rm x)" src/cleanup.sh'}
 

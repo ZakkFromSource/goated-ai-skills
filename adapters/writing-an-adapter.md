@@ -265,7 +265,9 @@ rules, as they apply to your code:
 - **Fail open, visibly.** When the adapter cannot reach the core, cannot
   build the request, or gets an answer it cannot read, it lets the action
   through and tells the agent why, with "allowed without checks". The
-  core does the same for a request it cannot read. See the example's
+  core does the same for a request it cannot read. When it fails to read a
+  shell command that looks like a commit or push, it answers with an ordinary
+  hold, which you show like any other. See the example's
   `_fail_open` and the contract's
   [Failing Open](../stack/enforcement-contract.md#failing-open).
 - **Enforce nothing the contract does not state.** Do not add a gate,

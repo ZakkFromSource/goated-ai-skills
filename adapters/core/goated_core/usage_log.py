@@ -36,7 +36,7 @@ import os
 import posixpath
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -713,29 +713,35 @@ def scripts_run(command: str, kind: str,
     folder change before it in the command (`cd <skill folder> && python
     ./scripts/x.py`), where a relative change joins the folder it was made
     from. `popd`, `cd -` or a bare `cd` leaves the folder unknown, so a
-    relative path after it names no skill's. Printing, importing or naming a
-    script runs none, nor does code given inline (`python -c`, `bash -c`)."""
+    relative path after it names no skill's. A substitution (`X="$(./x.py)"`)
+    runs its commands too. Printing, importing or naming a script runs none,
+    nor does code given inline (`python -c`, `bash -c`)."""
 
     found: dict[tuple[str, str], None] = {}
-    folder = ""  # Where later commands run, as written; "" when unknown.
-    for segment in shell._segments(command, kind):
-        name, word, args = shell._resolve(segment.words)
-        if name in _FOLDER_RETURNS:
-            folder = folder if segment.in_target else ""
-            continue
-        if name in _FOLDER_CHANGES:
-            # `cd -` and a bare `cd` go where this reading cannot follow.
-            target = next((a for a in args if not a.startswith("-")), "")
-            if not segment.in_target:  # A redirect's target runs in a shell of its own.
-                folder = _joined(folder, target) if target else ""
-            continue
-        program = _program(name, word, args)
-        if not program:
-            continue
-        for skill, below in _skill_paths(_joined(folder, program)):
+    for program in _programs(shell._segments(command, kind), ""):
+        for skill, below in _skill_paths(program):
             if (skill, "/".join(below)) in registered:
                 found[(skill, "/".join(below))] = None
     return list(found)
+
+
+def _programs(segments: list[shell._Segment], folder: str) -> Iterator[str]:
+    """The path of each program `segments` run, in order, seen from `folder`,
+    the folder they start in as written ("" when unknown)."""
+
+    for segment in segments:
+        for inner in segment.inner:
+            if inner.origin != shell.HANDED:  # A substitution's own `cd` moves nothing out here.
+                yield from _programs(inner.segments, folder)
+        name, word, args = shell._resolve(segment.words)
+        if name in _FOLDER_RETURNS:
+            folder = ""
+        elif name in _FOLDER_CHANGES:
+            # `cd -` and a bare `cd` go where this reading cannot follow.
+            target = next((a for a in args if not a.startswith("-")), "")
+            folder = _joined(folder, target) if target else ""
+        elif program := _program(name, word, args):
+            yield _joined(folder, program)
 
 
 def _joined(folder: str, path: str) -> str:

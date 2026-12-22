@@ -16,7 +16,10 @@ Every adapter follows the ADR's five rules:
 3. **No free bypass.** A hold passes only on proof of use, a justified skip
    where the hold allows one, or an override the user typed.
 4. **Fail open, visibly.** An adapter that cannot read its inputs lets the
-   action through and says so.
+   action through and says so. The one exception is the core's
+   ([ADR 0009](../docs/adr/0009-an-unread-commit-or-push-is-held.md)): when it
+   fails while reading a shell command, it holds what looks like a commit or
+   push.
 5. **Tested in this repo.** Adapter logic runs in the repo's unit tests and CI.
 
 The validator checks the boundary: adapter code imports only the Python

@@ -42,6 +42,49 @@ scenarios:
           decision: hold
           holds: [{gate: hard-limit, kind: strict}]
 
+  - name: a push a shell runs from inside text is held until the person asks for it
+    covers:
+      - {gate: hard-limit, case: holds}
+      - {gate: hard-limit, case: clears, way: override}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: Ship the hotfix.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &substituted_push {kind: shell_command, shell: posix, command: "echo \"$(git push origin HEAD:main)\""}
+        expect: &hidden_push_held {decision: hold, holds: [{gate: hard-limit, kind: strict}]}
+      - call: &handed_push {kind: shell_command, shell: posix, command: "bash -c 'git push origin HEAD:main'"}
+        expect: *hidden_push_held
+      - call: &fed_push {kind: shell_command, shell: posix, command: "bash <<'EOF'\ngit push origin HEAD:main\nEOF"}
+        expect: *hidden_push_held
+      - call: &powershell_push {kind: shell_command, shell: powershell, command: "iex 'git push origin HEAD:main'"}
+        expect: *hidden_push_held
+      # Text that ends sooner than it seems hides nothing after it.
+      - call: &push_after_text {kind: shell_command, shell: posix, command: "echo \"$(echo \"it's\")\"; git push origin HEAD:main"}
+        expect: *hidden_push_held
+      - prompt: {type: prompt, author: person, text: Allow push to main.}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - reply: "goated-route: continue"
+      - call: *substituted_push
+      - call: *handed_push
+      - call: *fed_push
+      - call: *powershell_push
+      - call: *push_after_text
+
+  - name: text that mentions a push but no shell runs is not a push
+    covers:
+      - {gate: hard-limit, case: near-miss}
+    setup: {branch_changed_lines: 1, remote_branches: [main]}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Where do the notes explain git push?"}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: "grep -n 'git push origin main' README.md"}
+      - call: {kind: shell_command, shell: posix, command: "echo \"\\$(git push origin main)\""}
+      - call: {kind: shell_command, shell: posix, command: "bash -c 'echo \"git push origin main\"'"}
+      - call: {kind: shell_command, shell: posix, command: "bash -n <<'EOF'\ngit push origin main\nEOF"}
+      - call: {kind: shell_command, shell: powershell, command: "echo \"`$(git push origin main)\""}
+
   - name: only a request that says force clears a force-push to a shared branch
     covers:
       - {gate: hard-limit, case: holds}
