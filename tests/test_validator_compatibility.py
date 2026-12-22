@@ -308,6 +308,7 @@ FIXTURE_SCENARIO_NAMES = {
         "app-harness-create-proven",
         "app-harness-isolated-profile",
         "app-harness-maintain-broken-behavior",
+        "app-harness-maintain-moves-to-shared-folder",
         "app-harness-one-off-look-near-miss",
         "boundary-catches-and-misses",
         "component-proof",

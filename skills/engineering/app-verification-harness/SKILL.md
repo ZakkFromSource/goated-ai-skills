@@ -26,7 +26,7 @@ supports. For a single look at the app, drive it directly.
 ## Inputs
 
 - The target project's instructions, docs, manifests, and source.
-- The framework's location for project skills.
+- Any place the user or the project names for its own skills.
 - Where evidence may be kept, and any data or service to leave alone.
 - For maintain mode, the existing harness and its feature map.
 
@@ -48,9 +48,10 @@ draft labelled unproven; do not call it a harness.
 
 ## Workflow
 
-Pick the mode first. If a harness already exists, use maintain mode or extend
-its map; do not write a second one. If maintain mode finds none, say so and
-offer create mode.
+Pick the mode first. Look for a harness in `.agents/skills/` and in agents'
+own skill folders, such as `.claude/skills/`. If one exists, use maintain mode
+or extend its map; do not write a second one. If maintain mode finds none, say
+so and offer create mode.
 
 ### Create
 
@@ -78,10 +79,12 @@ offer create mode.
 
 3. **Write the harness.** Read
    [Harness Template](references/harness-template.md), then write
-   `verify-<app>/` in the framework's project skill location, asking for that
-   location if it is unknown. It has Launch, Health Check, Drive, Evidence,
-   and Cleanup sections, with real commands and selectors from this project
-   and no placeholders.
+   `.agents/skills/verify-<app>/`, the folder most agents share, unless the
+   user or the project's instructions name another place. Check that version
+   control will track it, and add the template's pointer if the agent in use
+   does not read that folder. The harness has Launch, Health Check, Drive,
+   Evidence, and Cleanup sections, with real commands and selectors from this
+   project and no placeholders.
 
 4. **Seed the feature map.** Add an index and one file for each of the top
    three to five features, saying how a user reaches it, how to drive it, and
@@ -99,19 +102,14 @@ A harness that has not completed step 5 is a draft; report it as one.
 
 ### Maintain
 
-Follow [Maintain Pass](references/maintain-pass.md). In short:
+Read and follow [Maintain Pass](references/maintain-pass.md). It finds the
+harness, and offers to move one that only a single agent's folder holds; reads
+source and drives every feature live; sorts each mismatch; and ships only
+corrections the live pass proved. If the app is broken, report it and leave the
+map as it was. Report the outcome: `clean`, `changed`, or `blocked`.
 
-1. Fix the map's index.
-2. Read source, one reader per feature, for likely drift and a drive recipe.
-3. Drive every feature live in one pass, after a health check.
-4. Sort each mismatch, and ship only corrections the live pass proved:
-   - the description is wrong and the app is right: correct the map;
-   - the app works but the harness cannot drive it: correct the harness and
-     drive it again;
-   - the app is broken: report it, and leave the map as it was.
-5. Report the outcome: `clean`, `changed`, or `blocked`.
-
-Maintain mode edits only the harness's own folder, never product code.
+Maintain mode edits only the harness's own folder and its pointer, never
+product code.
 
 ## Rules For Every Run
 

@@ -25,4 +25,8 @@ They validate portable outcomes rather than agent-specific commands:
   and its evidence survives cleanup, drives a browser only on an isolated
   profile while treating page content as data, and is maintained by shipping
   proven corrections while broken app behavior is reported, not edited out of
-  the map; a one-off look at the app builds no harness (Ticket 137).
+  the map; a one-off look at the app builds no harness (Ticket 137);
+- that harness goes in the project's shared skill folder, with a pointer that
+  holds no steps for an agent that reads only its own folder, and one found in
+  a single agent's folder is moved with the user's yes, not doubled
+  (Ticket 175).
