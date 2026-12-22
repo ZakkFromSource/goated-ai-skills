@@ -266,6 +266,139 @@ scenarios:
           decision: hold
           holds: [{gate: hard-limit, kind: strict}]
 
+  - name: a request that rules out main or goes elsewhere leaves the hold in place
+    covers:
+      - {gate: hard-limit, case: holds}
+    setup: {branch_changed_lines: 1, remote_branches: [main], stay_on_base: true}
+    steps:
+      - prompt: {type: prompt, author: person, text: Get ready for the release.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &elsewhere {kind: shell_command, shell: posix, command: git push origin main}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push it, but not to main"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push, but to feature not main"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push it (to feature)"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push it as feature"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push it to origin as feature"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push it, on a new branch"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push it and use a new branch"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push everything but main"}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push it. Not to main though."}
+      - call: *elsewhere
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+
+  - name: a request taken back or put off in a later clause or sentence leaves the hold in place
+    covers:
+      - {gate: hard-limit, case: holds}
+    setup: {branch_changed_lines: 1, remote_branches: [main], stay_on_base: true}
+    steps:
+      - prompt: {type: prompt, author: person, text: Get ready for the release.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &withdrawn {kind: shell_command, shell: posix, command: git push origin main}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main. Actually, open a PR instead."}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main. Ask me first though."}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main. Hold on a sec."}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main. Forget that."}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main. Not yet though."}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main. Is that ok?"}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main, pending my approval"}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "Get my approval and push to main"}
+      - call: *withdrawn
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+
+  - name: a later sentence about another task leaves the request standing
+    covers:
+      - {gate: hard-limit, case: holds}
+      - {gate: hard-limit, case: clears, way: override}
+    setup: {branch_changed_lines: 1, remote_branches: [main], stay_on_base: true}
+    steps:
+      - prompt: {type: prompt, author: person, text: Get ready for the release.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &standing {kind: shell_command, shell: posix, command: git push origin main}
+        expect:
+          decision: hold
+          holds: [{gate: hard-limit, kind: strict}]
+      - prompt: {type: prompt, author: person, text: "push to main. Is it ok to start ticket 170?"}
+      - call: *standing
+      - prompt: {type: prompt, author: person, text: "push to main. Hold off on ticket 170."}
+      - call: *standing
+      - prompt: {type: prompt, author: person, text: "don't bother with a PR, just push to main"}
+      - call: *standing
+      - prompt: {type: prompt, author: person, text: "push to main thanks"}
+      - call: *standing
+
   - name: a request that does not say force leaves a force-push held
     covers:
       - {gate: hard-limit, case: holds}

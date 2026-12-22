@@ -562,8 +562,8 @@ whitespace aside; a commit with another message, or with none inline, is
 still held, and the skill name `commit-message` is not such a phrase. Your
 own request for the push is the only way past a `hard-limit` hold. It needs
 no set phrase, and a question about something else in the same sentence does
-not cancel it; a question about the push, a push you put off, and a bare
-"yes" clear nothing. The contract's
+not cancel it; a question about the push, a push you put off, take back or
+send elsewhere, and a bare "yes" clear nothing. The contract's
 [Overrides](../../stack/enforcement-contract.md#overrides) say how it is read.
 
 Claude Code also submits prompts nobody typed in this session:

@@ -7,7 +7,8 @@ hold, and wording the rules cannot place is no request:
 - the person wrote it as their own words, not as text they show (`_typed`);
 - the words before it ask for it (`_is_asked`);
 - the words after it end the request or go on to something else, and do not
-  take it back, put it off, or ask about it (`_stands`).
+  narrow it, put it off, or ask about it (`_stands`);
+- nothing later in the prompt takes it back (`WITHDRAWS_RE`).
 
 It knows no checkout, so it cannot tell a remote's name from a branch's: it
 returns the words, and `pushes.check` settles what they name. The enforcement
@@ -27,14 +28,17 @@ MAX_SENTENCE = 1500
 
 # Text the person shows: fenced code (an unclosed fence runs to the end),
 # blockquote lines, indented code, and quoted spans that hold "push" (a
-# quoted branch name alone stays).
+# quoted branch name alone stays). A curly quote left open runs to the end of
+# its line, which also keeps many open ones from being read over and over.
 SHOWN_RES = (
     re.compile(r"(```|~~~).*?(?:\1|\Z)", re.DOTALL),
     re.compile(r"^[ \t]*>.*$", re.MULTILINE),
     re.compile(r"^(?: {4}|\t)(?![ \t]*(?:[-*+•]|\d+[.)])[ \t]).*$", re.MULTILINE),
 )
 QUOTED_SPAN_RE = re.compile(
-    r"\"[^\"\n]*\"|“[^”\n]*”|`[^`\n]*`|‘[^’\n]*’(?!\w)|(?<!\w)'[^'\n]*'(?!\w)")
+    r"\"[^\"\n]*\"|“[^”\n]*”?|`[^`\n]*`|‘(?:[^’\n]|’(?=\w))*’?|(?<!\w)'[^'\n]*'(?!\w)")
+# "don`t" and "don´t", typed for "don't".
+MISTYPED_APOSTROPHE_RE = re.compile(r"(?<=n)[`´](?=t\b)", ANY_CASE)
 # A line that breaks after one of these goes on in the next: "Do not\npush".
 WRAPPED_RE = re.compile(
     r"\b(not|don[’']?t|never|to|before|after|if|when|until|unless|should|we|you|I|the|a|or|and)"
@@ -51,9 +55,9 @@ VERB_RE = re.compile(r"(?<![\w/.-])(?P<force>force[- ]?)?push(?![\w-])", ANY_CAS
 
 # Words that may follow a complete request, and so are never read as a name.
 CLOSERS = (r"now|please|up|too|again|first|directly|immediately|asap|today|right now|right away|"
-           r"straight away|for me|as well|already")
-CONNECTIVES = (r"and|then|so|with|for|as(?![ \t]+an?\b)|because|since|before|after|once|when|if|unless|"
-               r"until|but|while|using|via")
+           r"straight away|for me|as well|already|pls|plz|thanks|thank you|thx|ty|cheers|lol")
+CONNECTIVES = (r"and|then|so|with|without|for|as(?![ \t]+an?\b)|because|since|before|after|once|when|"
+               r"whenever|if|unless|until|but|while|using|via")
 NAME = (rf"(?:(?!(?:{CLOSERS}|{CONNECTIVES}|to|or)\b)|(?=[`\"']))"
         r"[`\"']?(?P<%s>[A-Za-z0-9](?:[\w./-]*\w)?)[`\"']?(?=[\s.,;:!?()]|$)")
 DETERMINERS = rf"(?:(?:the|our|my|your|local|remote|merged|updated|latest){S})*"
@@ -64,6 +68,7 @@ OTHER_WORD = rf"(?!(?:{CONNECTIVES}|to|or|not)\b)[\w'’`\"./-]+"
 OBJECT = (
     rf"(?:{S}(?:"
     rf"(?P<thing>(?:it|this|that|them|these|those|everything)(?:{S}all)?|all|"
+    rf"what(?:ever)?{S}(?:we|you|I)(?:[’']ve|{S}have)(?:{S}(?:got|done|so{S}far))*|"
     rf"(?:all{S}(?:of{S})?)?(?:(?:the|my|your|our|these|those|this|that){S})?"
     rf"(?:(?:last|latest|new|recent|local|merged|"
     rf"committed|remaining){S})?"
@@ -79,10 +84,11 @@ DESTINATION = (
     rf"(?:{S}(?:branch|remote|repo|repository)\b)?"
     rf"(?:{S}(?:on|at|in){S}{DETERMINERS}{NAME % 'on'})?)?")
 SOURCE = rf"(?:{S}from{S}{DETERMINERS}{NAME}(?:{S}branch\b)?)?"
-# After a complete request comes a break or a connective; any other word
-# ("push to main failed") makes it a report, not a request.
-STOP = (rf"(?=[ \t]*(?:$|[\n.!?,;()—\u2600-\u27bf\U0001f300-\U0001faff]|[-–]{{1,2}}[ \t])|"
-        rf"{S}(?:{CONNECTIVES})\b)")
+# After a complete request comes a break, a smiley, the next number of a list
+# typed on one line, or a connective; any other word ("push to main failed")
+# makes it a report, not a request.
+STOP = (rf"(?=[ \t]*(?:$|[\n.!?,;()—\u2600-\u27bf\U0001f300-\U0001faff]|[-–]{{1,2}}[ \t]|:-?\))|"
+        rf"{S}(?:(?:{CONNECTIVES})\b|\d+[.)]{S}))")
 WORDS_RE = re.compile(
     rf"{OBJECT}{SOURCE % 'source'}{DESTINATION}{SOURCE % 'late_source'}"
     rf"(?:{S}(?:{CLOSERS})\b)*{STOP}", ANY_CASE)
@@ -98,12 +104,23 @@ NEGATION_RE = re.compile(
     r"\b(?:don[’']?t|do\s+not|does\s+not|doesn[’']?t|never|no\s+need|not|"
     r"mustn[’']?t|shouldn[’']?t|can[’']?t|cannot|won[’']?t|avoid|"
     r"failed|unable|couldn[’']?t|could\s+not|rejected|refused|error)\b", ANY_CASE)
+# "don't bother with a PR, just push": one clause rules out something else,
+# and the next is the request. The clause may not name a push, and must say
+# what it rules out, so "do NOT, ever, just push" still forbids.
+JUST_PUSH_RE = re.compile(
+    rf"\b(?:don[’']?t|do{S}not|not|no{S}need|can[’']?t|cannot|won[’']?t){S}(?!(?:ever|please|let|just)\b)"
+    rf"(?:(?!push)[^,;:(—\n])+(?:[,;—]|[ \t][-–]{{1,2}})[ \t]*(?:(?:so|and|please){S})?just{S}$", ANY_CASE)
 # Earlier in its clause: "Before you push to main, run the tests".
 CONDITION_RE = re.compile(
     r"\b(?:before|after|until|till|without|unless|if|when|whether|once)\b", ANY_CASE)
 # A step the person keeps to themself, before ("once I approve, push") or
 # after ("push once I approve") the request.
-OWN_STEP = (r"\b(?:if|when|once|after|until|unless|as\s+soon\s+as)\s+"
+OWN_APPROVAL = (
+    r"\b(?:(?:get|seek|request|await|pending|subject\s+to|with)\s+(?:my\s+)?|(?:needs?|given|without)\s+my\s+)"
+    r"(?:approval|permission|sign[- ]?off|ok|okay|go[- ]?ahead|review|confirmation|say[- ]?so)\b|"
+    r"\b(?:show|send|tell|let)\s+me\b(?!\s+(?:know|wh\w+|how|if)\b)[^.,;\n]{0,60}\bfirst\b")
+OWN_STEP = (rf"{OWN_APPROVAL}|"
+            r"\b(?:if|when|whenever|once|after|until|unless|as\s+soon\s+as)\s+"
             r"(?:(?:I|my|we\s+(?:agree|decide|review|talk|discuss)|"
             r"we[’']?(?:ve|\s+have)\s+(?:agreed|decided|reviewed|talked|discussed))\b|"
             r"you\s+(?:hear|get)\b|(?:asked|told|approved)\b|[^,;]{0,80}?\band\s+I\b)|"
@@ -115,12 +132,16 @@ LATER_RE = re.compile(rf"(?:^|[,;(])\s*(?:(?:and|then|but|so)\s+)?{LATER}\b", AN
 REPORTED_RE = re.compile(r"(?<!\bI )\b(?:says|said|reads|wrote|told\s+(?:me|us|them|him|her))\b", ANY_CASE)
 # A few words or a list mark that may open a clause; bounded, to keep matching fast.
 LEAD = (r"(?:(?:hey|hi|yes|yeah|yep|ok|okay|sure|thanks|alright|now|then|next|also|and|so|but|well|first|"
-        r"finally|lastly|just|please|plus)\b[ \t]*|-[ \t]+){0,6}")
+        r"finally|lastly|just|please|pls|plz|plus|lgtm|awesome|cool|great|perfect|nice|good)\b[ \t]*|"
+        r"-[ \t]+){0,6}")
+# "Nice push!" praises a push; "nice, push it" and "awesome push main" ask.
+PRAISES_RE = re.compile(rf"\b(?:awesome|cool|great|perfect|nice|good){S}$", ANY_CASE)
 ADVERBS = rf"(?:(?:please|just|also|now|then|finally|simply|again){S})*"
-POLITE = rf"(?:(?:can|could){S}you|(?:would|will){S}you{S}please)"
+POLITE = rf"(?:(?:can|could){S}(?:you|u)|(?:would|will){S}you{S}please)"
 # Words that ask, at the start of a clause.
 ASKS = (
     rf"(?:{POLITE}|please|let[’']?s|feel{S}free{S}to|go{S}(?:ahead|on){S}and|"
+    rf"go{S}ahead{S}with{S}(?:the|that|this|your)|make{S}sure{S}(?:to|you)|remember{S}to|"
     rf"you{S}(?:can|may|should)|you(?:[’']re|{S}are){S}(?:ok|okay|free|clear|cleared|allowed){S}to|"
     rf"it(?:[’']?s|{S}is){S}(?:ok|okay|fine){S}to|"
     rf"I(?:[’']d|{S}would)?{S}(?:want|need|like){S}you{S}to|"
@@ -180,9 +201,20 @@ QUESTION_RE = re.compile(rf"[ \t]*{LEAD}{QUESTION}", ANY_CASE)
 
 OR_RE = re.compile(r"[\s,;(—–-]*or\b", ANY_CASE)
 PUT_OFF_RE = re.compile(
-    rf"[\s,;(]*(?:(?:but|only|just|and)\s+)*(?:{OWN_STEP}|not\s+(?:yet|now)\b|"
-    r"wait\s+(?:for\s+(?:me|my)|until\s+I)\b|"
-    rf"{LATER}\b)", ANY_CASE)
+    rf"[\s,;(—–-]*(?:(?:but|only|just|and)\s+)*(?:{OWN_STEP}|wait\s+until\s+I\b|{LATER}\b)", ANY_CASE)
+# The words go on to limit the request or send it elsewhere, so what it names
+# is no longer the whole of it: "push it, but not to main", "push it (to
+# feature)", "push it as feature", "push everything but main".
+NARROWS_RE = re.compile(
+    r"[\s,;:(—–-]*(?:(?:(?:but|and|just|please)\b[\s,]*){0,4}(?:"
+    r"not\b(?!\s+(?:the|an?|any|our|my)\s+(?!main\b|master\b|default\b))|only\b(?!\s+then\b)|"
+    r"(?:to|on|onto|into|under)\s|"
+    r"as\s+(?!(?:well|soon|long|discussed|agreed|planned|usual|requested|before|always|I|we|it|they|you|"
+    r"there)\b|the\s+(?!(?:[\w./-]+\s+){1,2}branch\b))|"
+    r"(?:use|using|via|through|with|by)\s+(?:an?|another)\s[^.;\n]{0,40}?\b(?:branch|fork|PR|pull\s+request)\b|"
+    r"[\w./-]+\s+only[ \t]*(?:$|[.,;!?)\n]))|"
+    r"(?:but|except)\s+(?:(?:the|our|my)\s+)?[\w./-]+(?:\s+branch)?[ \t]*(?:$|[.,;!?)\n])|"
+    r"(?:the|an?|our|my)\s+(?:new\s+)?[\w./-]+\s+branch\b)", ANY_CASE)
 # "push it, they said"
 QUOTED_BEFORE_RE = re.compile(r"[ \t]*,[ \t]*(?!I\b)\w+[ \t]+(?:says|said)\b", ANY_CASE)
 # In a polite question a condition asks what may happen: "Can you push to
@@ -200,11 +232,37 @@ ABOUT_PUSH_RE = re.compile(
     rf"what{S}do{S}you{S}think|\w+[ \t]*\?|\w+{S}(?:I|we|you)[ \t]*\?|"
     rf"(?:should|shall|can|could|may|do){S}(?:I|we)\b[^?]*\b(?:push|wait|hold)\b)", ANY_CASE)
 
-# Taking the request back, anywhere later in the prompt.
-RETRACTION_RE = re.compile(
-    r"(?:\b(?:(?:don[’']?t|do\s+not)(?:\s+do\s+(?:that|it))?|never\s*mind(?:\s+(?:that|it))?|"
-    r"scratch\s+that|cancel\s+that|hold\s+off|on\s+second\s+thoughts?|actually,?\s+no|no,?\s+wait|"
-    r"wait,?\s+no)|[.,;!(—][ \t]*(?:no|not|stop|(?:just\s+)?kidding))[ \t]*(?:[.,;!)\n]|$)", ANY_CASE)
+# A sentence that only asks about the one before it: "push to main. Is that
+# ok?". It must end there, so "Is it ok to start ticket 170?" does not count.
+ASKS_BACK_RE = re.compile(
+    rf"\s*{LEAD}(?:is{S}(?:that|this|it){S}(?:ok|okay|fine|safe|alright|allowed|right|wise|a{S}good{S}idea)"
+    rf"(?:{S}with{S}you)?|ok|okay|right|agreed?|thoughts|good{S}idea|sound{S}good|should{S}(?:I|we)|"
+    rf"what{S}do{S}you{S}think)?[ \t]*\?", ANY_CASE)
+
+# Words that take the request back, or put it off, at the start of any later
+# clause or sentence. Each must be about the push, not about the next task:
+# "Hold off." but not "Hold off on ticket 170."
+CLAUSE_START = r"(?:[.!?,;:(—\n]|[ \t][-–]{1,2}[ \t])\s*"
+ASIDE = r"(?:(?:hmm+|oops|sorry|but|actually|and|no|oh|ok|just|well|please)\b[\s,.]*){0,4}"
+ENDED = r"(?:\s+(?:then|though|please|now|for\s+now|sorry))?[ \t]*(?:[.,;!)\n]|$)"
+WITHDRAWS_RE = re.compile(
+    rf"\b(?:(?:don[’']?t|do\s+not)(?:\s+(?:actually\s+)?do\s+(?:that|it))?|never\s*mind(?:\s+(?:that|it))?){ENDED}|"
+    rf"{CLAUSE_START}{ASIDE}(?:"
+    rf"(?:no|not|wait|stop|(?:just\s+)?kidding|jk|nvm|hold\s+(?:on|off|that|it)|"
+    r"(?:forget|ignore|scrap|scratch|undo|disregard|cancel|leave|skip|drop)(?:\s+(?:that|it|this))?|"
+    rf"hold\s+that\s+thought|(?:use|on|to|into)\s+an?\s+(?:[\w-]+\s+)?branch){ENDED}|"
+    r"correction\b|I[’']ll\s+(?:tell\s+you|say|let\s+you\s+know)\s+when\b|"
+    rf"(?:(?:only|not)\s+(?:{OWN_STEP})|{OWN_APPROVAL}|only\s+(?:to|on)\b)|"
+    r"not\s+(?:yet|now|today|really|until|before|to|on|onto|into)\b|"
+    r"(?:ask|check\s+with)\s+me\s+(?:first|before\s+(?:you|that|doing|pushing))\b|"
+    r"wait\s+(?:(?:for|until)\s+(?:me|my|I)|let\s+me|no|a|one)\b|"
+    r"hold\s+on\s+(?:a|one|let|there|until|while)\b|"
+    r"let[’']?s\s+not\b|on\s+(?:second\s+thoughts?|reflection)\b|do\s+nothing\b|"
+    r"(?:I(?:[’']ve)?\s+)?changed\s+my\s+mind\b|I\s+meant?\b(?!\s+(?:it|that)\b)|"
+    r"wrong\s+(?:window|chat|tab|branch|session|repo)\b|"
+    r"(?:open|make|create|raise|use|send|do)\b[^.,;\n]{0,40}\b(?:PR|pull\s+request|branch|fork)\s+instead\b)|"
+    rf"{CLAUSE_START}(?:but\s+)?actually\b[\s,]*(?:no|not|wait|(?:leave|hold)\s+(?:it|that|on|off)|"
+    r"(?:open|use|make)\s+an?\s+(?:[\w-]+\s+)?(?:PR|pull\s+request|branch|fork))\b", ANY_CASE)
 FORBIDS_RE = re.compile(r"\b(?:don[’']?t|do\s+not|never|not)\s+(?:\w+\s+)?$", ANY_CASE)
 FORBIDS_ANY_RE = re.compile(rf"{S}(?:(?:it|this|that){S})?(?:yet|anything)\b", ANY_CASE)
 CLAUSE_END_RE = re.compile(r"[ \t]*(?:$|[\n.!?,;)])")
@@ -233,10 +291,11 @@ def push_requests(text: str) -> list[tuple[dict, str]]:
                 typed, verb.end(), words and words.end(), request, entry[0])]
         elif (request and (request["branch"] or request["to"]
                            or not UNPLACED_RE.match(typed, words.end()))
+              and not (PRAISES_RE.search(head) and not request["branch"] and not words.group("thing"))
               and _is_asked(head, _introduction(typed, sentence_start))
               and _stands(typed[words.end():sentence_end], typed[words.end():], head)):
             found.append((request, typed[verb.start():words.end()].replace("`", ""), words.end()))
-    taken_back = max((match.start() for match in RETRACTION_RE.finditer(typed)), default=-1)
+    taken_back = max((match.start() for match in WITHDRAWS_RE.finditer(typed)), default=-1)
     requests: list[tuple[dict, str]] = []
     for request, phrase, end in found:
         if end > taken_back and request not in [kept for kept, _ in requests]:
@@ -251,6 +310,7 @@ def _typed(text: str) -> str:
 
     blank = lambda match: re.sub(r"[^\n]", " ", match.group(0))
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ")
+    text = MISTYPED_APOSTROPHE_RE.sub("'", text)
     for shown in SHOWN_RES:
         text = shown.sub(blank, text)
     text = QUOTED_SPAN_RE.sub(
@@ -285,7 +345,11 @@ def _is_asked(head: str, introduction: str) -> bool:
     """Whether `head`, the sentence up to the push, asks for the push, given
     the `introduction` it stands under."""
 
-    if any(told.search(said) for told in (NEGATION_RE, OWN_STEP_RE, LATER_RE, REPORTED_RE)
+    just_push = JUST_PUSH_RE.search(head)
+    if NEGATION_RE.search(introduction) or NEGATION_RE.search(
+            head[:just_push.start()] if just_push else head):
+        return False
+    if any(told.search(said) for told in (OWN_STEP_RE, LATER_RE, REPORTED_RE)
            for said in (introduction, head)):
         return False
     breaks = [match.end() for match in CLAUSE_BREAK_RE.finditer(head)]
@@ -319,7 +383,9 @@ def _stands(rest: str, after: str, head: str) -> bool:
     """Whether the request still stands after the `rest` of its sentence;
     `after` is all the text that follows it, and `head` what came before."""
 
-    if any(undoes.match(after) for undoes in (OR_RE, PUT_OFF_RE, QUOTED_BEFORE_RE)):
+    if any(undoes.match(after) for undoes in (OR_RE, PUT_OFF_RE, NARROWS_RE, QUOTED_BEFORE_RE)):
+        return False
+    if ASKS_BACK_RE.match(after[len(rest):]):
         return False
     if not rest.rstrip().endswith("?"):
         return True

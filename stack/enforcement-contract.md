@@ -426,32 +426,46 @@ and the hold then has the agent ask.
   pushed. A configured remote it names is the only one it clears. A branch
   name may be backticked or quoted. A request that names one branch clears
   no other, and naming something that is no branch ("push the tags to
-  origin") clears none.
+  origin") clears none. Neither does a request whose next words limit it or
+  send it elsewhere: "push it, but not to main", "push it (to feature)",
+  "push it as feature", "push main but only to origin".
 - **It asks.** The push opens its clause ("After the tests pass, push to
   main"), follows words that ask ("please", "go ahead and", "you can", "can
   you"), or continues an instruction ("fix the typo and push"). A colon or
   a list may introduce it only as things to do ("Next steps:"). It does not
-  count after a negation or a failure earlier in its sentence, after a
+  count after a negation or a failure earlier in its sentence (but "don't
+  bother with a PR, just push to main" asks, as the clause before "just
+  push" rules out something other than a push), when the speaker may mean to
+  do it ("I want to push main"), after a
   condition word earlier in its clause ("Before you push to main, run the
   tests"), in a statement ("we commit and push to main"), in someone else's
   words ("Dana said ..."), or as a step of something else ("a script to
   commit and push").
 - **It stands.** A break or a joining word follows it, so "push to main
   failed" is a report. It does not count when the person makes it wait for
-  them ("once I approve it") or for later ("tomorrow"), leaves it open ("or
-  open a PR"), or takes it back later in the prompt ("Actually, don't").
+  them ("once I approve it", "pending my approval") or for later
+  ("tomorrow"), or leaves it open ("or open a PR"). A later clause or
+  sentence takes it back or puts it off when it starts with words that do
+  ("Actually, don't", "Forget that", "Not yet though", "Ask me first"),
+  but not when it is about the next task ("Hold off on ticket 170").
 - **Questions.** A question later in the sentence does not cancel a request
   made before it: "push main to origin, and can you confirm the order?"
   asks for the push. A question about the push asks for nothing: "should we
-  push?", "push to main?", "push to main, is that safe?". "Can you",
+  push?", "push to main?", "push to main, is that safe?", "push to main. Is
+  that ok?". "Can you",
   "could you" and "would you please" ask, unless a condition follows ("can
   you push to main if the tests fail?").
 - **Text shown.** Fenced or indented code, a blockquote line, and a quoted
-  span that holds the word "push" are not read.
+  span that holds the word "push" are not read; a curly quote left open runs
+  to the end of its line. Text pasted with none of these marks reads as the
+  person's own words.
+- **Length.** A push with more than 1,500 characters of its sentence on
+  either side is not read, so it counts as no request.
 
 A bare "yes" to the agent's question, or an option picked in a dialog, names
 no push, so it clears nothing. The hold tells the agent to ask for the push
-in plain words and to require no set phrase.
+in plain words and to require no set phrase and, when a request is held
+again, to say it was not understood and offer an example.
 
 A recorded override brings an `override_recorded` notice.
 

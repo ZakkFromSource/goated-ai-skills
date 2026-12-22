@@ -313,7 +313,8 @@ def _hold(breaches: list[_Breach]) -> Hold:
         clear = (" The person allows it for one turn by asking for it in plain words in their own "
                  "prompt, such as " + " and ".join(examples) + ". Take any wording that asks for "
                  "this push, and never ask them to type a set phrase; a bare yes or a picked "
-                 "option names no push, so it does not count.")
+                 "option names no push, so it does not count. If they did ask and the push is "
+                 "held again, tell them it was not understood, and offer that example wording.")
     if forced:
         clear += f' To force, the request must say "force" and name {" and ".join(forced)}.'
     return Hold(

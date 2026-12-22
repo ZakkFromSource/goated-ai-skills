@@ -439,6 +439,87 @@ class PlainRequestTests(PushTestCase):
             "Tomorrow, push to main", "Later, push it", "push it as a PR", "push for more",
         ), "git push origin main", False)
 
+    def test_a_request_that_rules_out_main_does_not_clear_it(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.assert_each((
+            "push it, but not to main", "push it, just not to main", "push, but to feature not main",
+            "push it (to feature)", "push it as feature", "push it to origin as feature",
+            "push it, but to a new branch", "push it, on a new branch",
+            "push it and use a new branch", "push everything but main",
+            "push everything but the main branch", "push it, but not the main branch",
+            "push it, please, only to feature", "push it - under a new name",
+            "push it, the feature branch", "push to main via a PR", "push it. Not to main though.",
+        ), "git push origin main", False)
+        self.assert_each((
+            "push main, not the feature branch", "push main as we discussed", "push to main as well",
+            "push main to origin, but don't open a PR",
+            "push main, then make a new branch for ticket 170",
+            "push main to origin as soon as the suite passes",
+        ), "git push origin main", True)
+
+    def test_a_request_for_one_remote_only_clears_no_other(self) -> None:
+        self.git("remote", "add", "upstream", "https://example.invalid/up/r.git")
+        self.git("checkout", "-q", "main")
+        self.assert_each(("push main but only to origin", "push it, origin only"),
+                         "git push upstream main", False)
+
+    def test_a_request_taken_back_or_put_off_later_stays_held(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.assert_each((
+            "push to main. Actually, open a PR instead.", "push to main. Ask me first though.",
+            "push to main. Hold on a sec.", "push to main. Forget that.", "push to main. Not yet though.",
+            "push to main. Is that ok?", "push to main, pending my approval",
+            "Get my approval and push to main", "push to main. Hmm, wait.",
+            "push to main. Wait, let me check first.", "push to main. Only once I approve.",
+            "push to main. But not until I've looked.", "push to main. I changed my mind.",
+            "push to main. Sorry, I meant feature.", "push to main - actually no, feature",
+            "push to main. Oops, wrong window.", "push to main\nLet's not.", "push to main, jk",
+            "push to main and then tidy up. Actually, leave it.", "push to main. Ok?",
+            "Show me the diff first, then push to main", "push to main, with my approval",
+            "push to main whenever I say so", "push to main. Correction: feature.",
+            "push to main. I'll tell you when.", "push to main. Don't actually do it.",
+            "push it. Use a branch.", "push it. On a branch, obviously.",
+        ), "git push origin main", False)
+
+    def test_an_unrelated_follow_up_leaves_the_request_standing(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.assert_each((
+            "push to main. Is it ok to start ticket 170?", "push to main. Is ticket 170 ready?",
+            "push to main. Ask me if anything is unclear.", "push to main. Hold off on ticket 170.",
+            "push to main. When I get back I'll read ticket 170.", "push to main, then ask me about 170",
+            "push to main. Wait for CI, then start ticket 170.", "push to main. Don't start 170 yet.",
+            "push to main. Forget the docs ticket.", "push to main. Not sure about 170, what is it?",
+            "push to main. Here is the plan for 170: tests first. What do you think?",
+            "push to main. Actually, can you check ticket 170 too?", "push to main. I mean it.",
+            "push it. Open a PR for the other branch.", "push main. Use a branch for ticket 170.",
+            "push main and tell me which ticket comes first",
+            "push main to origin. For 170, use yaml instead of json.",
+            "push main to origin. Actually, make the tests faster too.",
+        ), "git push origin main", True)
+
+    def test_everyday_wording_clears_the_hold(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.assert_each((
+            "push to main thanks", "push to main pls", "push to main :)", "push to main ty",
+            "push to main lol", "lgtm push to main", "awesome push main to origin", "can u push main",
+            "make sure to push main", "make sure you push to main", "remember to push main when done",
+            "push to main without a PR", "go ahead with the push to main",
+            "1) push main 2) start ticket 170", "push to main whenever you can",
+            "push what we have", "push whatever you have to main",
+            "don't bother with a PR, just push to main", "I can't review today, so just push to main",
+            "push to main if you dare",
+        ), "git push origin main", True)
+
+    def test_everyday_words_do_not_widen_what_asks(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.assert_each((
+            "I want to push main", "don't push, just push a tag", "don't push it, just push to main",
+            "Do NOT, under any circumstances, just push to main", "Never, ever, just push to main",
+            "Don't let the bot, or anyone, just push to main", "Nice push to main!", "Awesome push.",
+            "Did you go ahead with the push to main?", "Can u push to main if the tests fail?",
+            "Don`t push to main", "“Merge it, then push to main", "‘don’t wait, push to main’",
+        ), "git push origin main", False)
+
     def test_the_hold_asks_for_a_plain_request_not_a_phrase(self) -> None:
         self.prompt()
         text = self.push("git push origin main")["holds"][0]["text"]
@@ -447,15 +528,18 @@ class PlainRequestTests(PushTestCase):
         self.assertNotIn("by typing", text)
         self.assertNotIn("allow push to", text)
         self.assertNotIn("force", text)
+        # A plain request it cannot read must not end in a loop of asking.
+        self.assertIn("tell them it was not understood", text)
         self.assert_held(self.push("git push --force origin shared"),
                          'say "force" and name "shared"')
 
     def test_a_long_prompt_is_read_quickly(self) -> None:
-        for filler in ("push it and ", "push to a b c ", "and then please ", "can you push, ", "- ", "- push it\n"):
+        for filler in ("push it and ", "push to a b c ", "and then please ", "can you push, ", "- ",
+                       "- push it\n", "“", "‘", "”", "’", "push it, but ", "push it. Actually, "):
             with self.subTest(filler=filler):
                 # CPU time, so that a busy machine does not fail it.
                 started = time.process_time()
-                parse_overrides(filler * 5000)
+                parse_overrides(filler * (80000 // len(filler)))
                 parse_overrides((filler * (1400 // len(filler)) + "push to main?\n") * 20)
                 self.assertLess(time.process_time() - started, 3)
 

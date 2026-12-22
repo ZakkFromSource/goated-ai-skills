@@ -149,13 +149,55 @@ Static review gate against `51af9e1`; not a full audit.
   turn; a named branch or configured remote clears no other; a force-push
   needs "force" and the branch's name; each sentence's length is bounded, so
   a long prompt cannot stall the hook.
-- No high-evidence finding is open. The attack prompts found leaks in earlier
-  drafts (list introductions, steps inside an instruction, Windows line
-  breaks, retractions), all fixed with permanent tests.
-- Residual risk: ordinary language is ambiguous, so some wording will be
-  misread. Known to clear: "push to main if you dare", and "push to main. Is
-  that ok?", whose question is a separate sentence. Text pasted with no
-  quotes, fence or indent reads as the person's own. Known to stay held:
-  "push what we have", "I want to push main", and a push after a negation in
-  the same sentence ("don't bother with a PR, just push to main").
+- An independent review of `3148d47` found that this section was wrong to
+  call retractions fixed. A request still cleared main when the next words
+  sent it elsewhere ("push it, but not to main") or a later sentence took it
+  back ("Forget that", "Ask me first though"). Both are fixed, with tests and
+  scenarios. No finding from that review is open.
+- Residual risk: ordinary language is ambiguous, so some wording is misread.
+  The limits are listed below.
 - A request is matched to the branch pushed to, not to the commits pushed.
+
+## Review Fixes
+
+Changes after the review of `3148d47`; the design is unchanged.
+
+- **Narrowing:** words right after a request that limit it or send it
+  elsewhere mean it is not read as a request.
+- **Taking back and putting off:** one table is read at the start of every
+  later clause and sentence. Words about the next task ("Hold off on ticket
+  170") leave the request standing.
+- **Everyday wording:** the word lists take "thanks", "pls", "lgtm", "can u",
+  "make sure to", "go ahead with the", smileys and one-line numbered lists.
+- **Hold message:** when a request is held again, the agent says it was not
+  understood and offers the example wording.
+- **Speed:** a curly quote left open now runs to the end of its line, rather
+  than being capped at a length, because a cap would let a push inside a long
+  quote count. The timing test covers 80,000 of each curly quote.
+
+The maintainer decided the wording that was open: "push what we have",
+"don't bother with a PR, just push to main" and "push to main if you dare"
+clear; "I want to push main" and "push to main. Is that ok?" stay held.
+
+Against the reviewer's two prompt lists, unwanted prompts that clear fell
+from 110 to 66 of 307, and ordinary ones that stay held from 72 to 50 of 219.
+
+Known limits that remain:
+
+- **Clears, though nobody asked:** text pasted with no quotes, fence or
+  indent, such as log lines and commit messages; reported speech ("Per the
+  docs, push to main"); titles, examples and plans ("For example, push to
+  main.", "My next step: push to main"); steps joined to a noun ("Fix the
+  merge and push to main"); a wait on someone else ("push to main once Dana
+  signs off"); "Create a new branch and push it" with main still checked out.
+- **Held, though asked:** "time to push to main", "we can push to main now",
+  "you forgot to push main", "git push origin main", "commit & push",
+  "looks good push it" and "would you mind pushing main?". Some of these
+  cleared at `51af9e1`.
+- A sentence with more than 1,500 characters on one side of the push is not
+  read.
+
+Only the push, enforcement-contract, enforcement-scenario, conformance,
+rule-purity and mod-fixture tests, the conformance runner and
+`validate_skills.py` were rerun after these fixes, and pass. The full suite
+is left to the merge.
