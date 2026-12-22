@@ -59,6 +59,13 @@ replaces waves 5 to 10 of
 8. `tickets/085-opencode-adapter.md`
    - Blocked by: `tickets/084-pi-agent-adapter.md`
    - Enables: the enforced workflow in OpenCode.
+9. `tickets/180-one-hook-system-for-any-harness-prototype.md`
+   - Blocked by: `tickets/archive/083-adapter-guide-and-worked-example.md`
+   - Enables: a decision on one shared adapter for every harness with hooks,
+     and what becomes of 084 and 085.
+10. `tickets/184-upgrade-check-by-model-and-harness-version.md`
+    - Blocked by: `tickets/182-branch-size-no-longer-asks-for-verification.md`
+    - Enables: seeing what a model or harness upgrade changed.
 
 The extraction is two tickets. Ticket 080 is the prefactoring: it makes
 the rules read the event model while they still live in the Claude Code
@@ -90,9 +97,23 @@ Ticket 085 follows 084 so the second real adapter can reuse what the
 first learned; they could run in parallel if the maintainer prefers, at
 the cost of some duplicated translation code.
 
+Ticket 180 was added on 2026-12-22, when the maintainer asked for research
+and a prototype of hooks that work in any harness, before `v2.0.0`. Tickets
+084 and 085 stay held until its verdict, which may replace them.
+
+Ticket 184 waits for round 8, so its first figures describe the corrected
+rules. If 180 finds that the log or the event model must change too, make one
+format change instead of two.
+
+The maintainer approved the order up to `v2.0.0` on 2026-12-22. Ticket 180
+runs beside round 8 (`tickets/hook-friction-round-8-order.md`), then 184. A
+spec from 180's verdict and the second real adapter come next. That adapter
+has no ticket yet, and the release waits for it.
+
 ## Ready Frontier
 
 - `tickets/084-pi-agent-adapter.md`
+- `tickets/180-one-hook-system-for-any-harness-prototype.md`
 
 Tickets 079, 098, 080, 081, 082 and 083 are completed and archived.
 
