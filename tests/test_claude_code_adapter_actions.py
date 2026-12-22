@@ -797,7 +797,7 @@ class SpawnBriefTests(AdapterTestCase):
 
     def test_the_shared_policy_asks_a_started_agent_to_end_with_its_report_fields(self) -> None:
         policy = " ".join((REPO_ROOT / "stack" / "AGENTS.md").read_text(encoding="utf-8").split())
-        self.assertIn("unless their artifact is itself the requested result, as a started "
+        self.assertIn("unless their artifact is the requested result, as a started "
                       "agent's report is: it ends with its brief's report fields as labelled "
                       "lines, `Status` first.", policy)
 
