@@ -1,0 +1,16 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| - | unreadable | Expecting ',' delimiter: line 4 column 5 (char 43) | broken/composer.json:1 |
+| composer run test | composer script | phpunit | composer.json:9 |
+| composer run check | composer script | @test && phpstan analyse | composer.json:10 |
+| composer run post-install-cmd | composer script | Demo\Setup::run | composer.json:14 |
+| - | unreadable | `tasks` is not an object | list/deno.json:1 |
+| deno task dev | deno task | deno run --watch main.ts | web/deno.jsonc:4 |
+| deno task ci | deno task | dependencies: dev command | web/deno.jsonc:7 |
+| deno task command | deno task | deno run -A https://example.com/tool.ts | web/deno.jsonc:11 |

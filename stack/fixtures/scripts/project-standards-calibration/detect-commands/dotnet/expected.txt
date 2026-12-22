@@ -1,0 +1,17 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| dotnet build | implied | - | Demo.sln:1 |
+| dotnet test | implied | - | Demo.sln:1 |
+| - | unreadable | no element found: line 2, column 0 | old/Old.csproj:1 |
+| dotnet build | implied | - | src/Demo/Demo.csproj:1 |
+| dotnet test | implied | - | src/Demo/Demo.csproj:1 |
+| dotnet build "Demo Tests.csproj" | implied | - | tests/Demo Tests.csproj:1 |
+| dotnet test "Demo Tests.csproj" | implied | - | tests/Demo Tests.csproj:1 |
+| dotnet build Demo.Load.csproj | implied | - | tests/Demo.Load.csproj:1 |
+| dotnet test Demo.Load.csproj | implied | - | tests/Demo.Load.csproj:1 |

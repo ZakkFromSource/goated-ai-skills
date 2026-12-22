@@ -1,0 +1,15 @@
+{
+  // The old tasks: { "dev": "gone" }
+  "tasks": {
+    "dev": "deno run --watch main.ts", // not "build": "x"
+    /* "lint": "deno lint",
+       still commented out */
+    "ci": {
+      "description": "Everything, with a // inside",
+      "dependencies": ["dev", "command"],
+    },
+    "command": {
+      "command": "deno run -A https://example.com/tool.ts"
+    },
+  },
+}

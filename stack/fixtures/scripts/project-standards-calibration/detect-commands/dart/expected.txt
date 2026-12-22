@@ -1,0 +1,10 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| flutter test | implied | - | app/pubspec.yaml:1 |
+| dart test | implied | - | cli/pubspec.yaml:1 |

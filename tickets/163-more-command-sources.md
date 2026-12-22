@@ -50,6 +50,74 @@ change unless this ticket says why.
 
 Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
 
+## Enforcement And Hook Support Decision (R7)
+
+Recorded at implementation (2026-12-22), unchanged from Ticket 156.
+
+- **Enforcement: advisory.** Nothing holds an agent that reads the files by
+  hand instead. No gate, closeout item, hold text or enforcement-contract
+  line changes.
+- **Hook system: none beyond the existing usage data.** Which commands
+  matter is a judgment no tool call shows. The script keeps its path, tier
+  and `kind`, so the registry entry is unchanged.
+- **Changelog:** no `Unreleased` line until `v2.0.0` is cut, per
+  `AGENTS.md`.
+
+## Implementation Notes
+
+- One pair of implied commands is listed per manifest, as for `go.mod` and
+  `Cargo.toml`, so a multi-module project repeats them with different
+  sources. Each is written to run from its manifest's folder: a Gradle
+  module below the wrapper gets `../gradlew build`, and a folder with
+  several .NET projects or solutions gets the file named, since a bare
+  `dotnet build` refuses to choose there.
+- `composer.json`, `deno.json` and `package.json` share one JSON reader. For
+  `package.json` this changes unusual files only: a manifest or `scripts`
+  value that is not an object is now `unreadable` instead of silently
+  skipped, and a script's line is found by JSON structure, not by the first
+  matching text. No golden case from before this ticket changed.
+
+### Added At Review (2026-12-22)
+
+- **Added scope: GitHub Actions.** The older reader listed the keys after a
+  `- run: |` block, such as `env:`, as commands. The maintainer agreed to
+  fix it here. GitHub steps now go through the same reader as Azure and
+  CircleCI steps, so a `run:` inside a script is no longer a step, and a
+  comment after a one-line command is dropped. A new `github` golden case
+  covers it; the existing `node` case keeps its output.
+- Block scalar headers may give the indent digit first (`|2-`). The
+  `other-ci` golden case gained one.
+- A Taskfile item that is a mapping shows its `cmd` wherever it sits, or
+  `task: <name>` for a call. A `defer:` item is passed over: Task runs it
+  when the task finishes, so it is never the first command. The `taskfile`
+  golden case gained these.
+- One hostile manifest no longer ends the run. JSON or TOML nested too
+  deeply is `unreadable`; so is TOML with a number too long to convert. JSON
+  numbers stay text, so a long one is harmless. A lone surrogate prints as
+  its escape. `tests/test_onboarding_inventories.py` builds these inputs.
+- Unclosed comments and strings in `deno.json`, and long YAML lines, are
+  read in linear time, with tests in the same file.
+
+## Known Limits
+
+- YAML sources are read line by line. A broken YAML file, Gradle build file
+  or `*.sln` is never `unreadable`; that row covers JSON, `pom.xml` and
+  `*.csproj`.
+- Each line of a block scalar is its own command, which is wrong for a
+  folded block (`>`) or a line continued with a backslash. A wrapped plain
+  value shows its first line; flow collections are shown as written; aliases
+  are not followed.
+- Azure Pipelines: `script`, `bash`, `pwsh` and `powershell` steps in files
+  named `azure-pipelines.yml`; not `task:` steps or other template names.
+- GitLab CI, unchanged from Ticket 156: a block scalar, as a script's value
+  or as a list item (`- |`), is listed by its header, not its commands, and
+  a comment after a command is kept.
+- Taskfile: only the two file names above. `runs` is the first command or
+  `task:` call, never a `defer:`. `internal` tasks are left out because
+  nobody can call them.
+- Maven commands use `mvn`, not a Maven wrapper. `*.slnx`, `*.fsproj` and
+  `*.vbproj` are not listed.
+
 ## Recommended First Reads
 
 - `tickets/archive/156-onboarding-inventories.md`: the enforcement decision and the
@@ -63,22 +131,22 @@ Record the enforcement decision: advisory (R7), as Ticket 156 recorded it.
 
 ## Acceptance Criteria
 
-- [ ] The script lists candidate commands from every source named in What
+- [x] The script lists candidate commands from every source named in What
       To Build, each with a kind and a `path:line` source.
-- [ ] New golden cases cover at least a JVM project (Gradle or Maven), a
+- [x] New golden cases cover at least a JVM project (Gradle or Maven), a
       .NET project, and one more ecosystem from the list; a source that
       does not parse still gives an `unreadable` row and exit 0.
-- [ ] Existing golden cases are unchanged, or each change is explained in
+- [x] Existing golden cases are unchanged, or each change is explained in
       this ticket; expected outputs change only through
       `uv run python scripts/update_golden.py`.
-- [ ] The script still writes nothing, runs nothing, uses only the
+- [x] The script still writes nothing, runs nothing, uses only the
       standard library, and parses on Python 3.11.
-- [ ] Any reading limits are recorded in the script's docstring and in
+- [x] Any reading limits are recorded in the script's docstring and in
       this ticket.
-- [ ] `project-standards-calibration/SKILL.md` stays under 1,500 words
+- [x] `project-standards-calibration/SKILL.md` stays under 1,500 words
       (it was at 1,496 after Ticket 156), so any wording change there moves
       text to a reference rather than adding to it.
-- [ ] The enforcement decision is recorded; the changelog line follows the
+- [x] The enforcement decision is recorded; the changelog line follows the
       `AGENTS.md` rule in force when this ticket lands; the three repo
       checks pass.
 
