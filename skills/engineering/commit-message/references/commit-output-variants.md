@@ -5,6 +5,14 @@ commands. The default `commit-message` result is message text without commands.
 
 The `SKILL.md` workflow owns scope selection, read-only git behavior, quote safety, verification caveats, and private-detail sanitization. These variants preserve output shape; they do not loosen those gates.
 
+## Contents
+
+- [Shell And Commands](#shell-and-commands)
+- [Staged-Only Scope](#staged-only-scope)
+- [Ambiguous Or Independent Change Groups](#ambiguous-or-independent-change-groups)
+- [Notes Shape](#notes-shape)
+- [Variant Checks](#variant-checks)
+
 ## Shell And Commands
 
 The examples mark command blocks `<shell>`. Replace it with the label of the
