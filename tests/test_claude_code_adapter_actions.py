@@ -177,6 +177,12 @@ class CommitHoldTests(AdapterTestCase):
         s.run("git diff")
         self.assertEqual(decision(s.call("Bash", commit("Fix export rounding"))), "pass")
 
+    def test_a_powershell_diff_over_two_lines_is_the_change_read(self) -> None:
+        s = self.routed()
+        s.load("commit-message")
+        s.run("git `\n diff HEAD", tool="PowerShell")
+        self.assertEqual(decision(s.call("Bash", commit("Add CSV export"))), "pass")
+
     def test_the_hold_does_not_refire_after_compliance(self) -> None:
         s = self.routed()
         s.load("commit-message")

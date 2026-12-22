@@ -526,7 +526,7 @@ class _Writing:
             return
         status = (SCRIPT_STARTED if call.background
                   else SCRIPT_OK if call.ok else SCRIPT_FAILED)
-        for skill, path in scripts_run(call.command, registered):
+        for skill, path in scripts_run(call.command, call.shell, registered):
             self.add("script", skill=skill, script=path.removeprefix("scripts/"), status=status)
 
     def _cause(self, skill: str) -> str:
@@ -702,10 +702,11 @@ def skill_files(text: str) -> list[tuple[str, str]]:
     return list(found.values())
 
 
-def scripts_run(command: str, registered: set[tuple[str, str]]) -> list[tuple[str, str]]:
+def scripts_run(command: str, kind: str,
+                registered: set[tuple[str, str]]) -> list[tuple[str, str]]:
     """The scripts of `registered`, each a skill and its script's path within
-    the skill folder (`scripts/check.py`), that a shell command runs, once
-    each, in order. A simple command runs a script when the script is its
+    the skill folder (`scripts/check.py`), that a command runs in the shell
+    `kind`, once each, in order. A simple command runs a script when the script is its
     program (`./x.py`) or the script an interpreter runs (`python x.py`,
     `uv run python x.py`, `pwsh -File x.ps1`), and the script's path lies in
     that skill's folder under a `skills` folder, given whole or relative to a
@@ -717,15 +718,16 @@ def scripts_run(command: str, registered: set[tuple[str, str]]) -> list[tuple[st
 
     found: dict[tuple[str, str], None] = {}
     folder = ""  # Where later commands run, as written; "" when unknown.
-    for segment in shell._segments(command):
+    for segment in shell._segments(command, kind):
         name, word, args = shell._resolve(segment.words)
         if name in _FOLDER_RETURNS:
-            folder = ""
+            folder = folder if segment.in_target else ""
             continue
         if name in _FOLDER_CHANGES:
             # `cd -` and a bare `cd` go where this reading cannot follow.
             target = next((a for a in args if not a.startswith("-")), "")
-            folder = _joined(folder, target) if target else ""
+            if not segment.in_target:  # A redirect's target runs in a shell of its own.
+                folder = _joined(folder, target) if target else ""
             continue
         program = _program(name, word, args)
         if not program:

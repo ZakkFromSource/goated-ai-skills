@@ -82,7 +82,8 @@ other than a hold, which no check counts.
   [own checkout](#the-closeouts-own-checkout).
 - **Check**: a test runner, linter, type checker, or build command, or a
   script whose name says test, check, lint, verify, validate, or build. Inline
-  interpreter code is not a check, nor is a shell call run in the background
+  interpreter code is not a check, nor is a shell call run in the background,
+  a check that may not have run, or one run so that it tests nothing
   (see [Checks](#checks)).
 - **Counts as loaded**: a finished, successful `skill_load` of the skill, or
   a `skill_invoked` entry, since the last compaction. A load counts by its
@@ -867,17 +868,92 @@ path. The Security closeout item and the `reference-reads` gate's
 
 A **check** is a test runner, linter, type checker, or build tool
 (`pytest`, `python -m unittest`, `npm test`, `cargo test`, `go vet`, `tsc`,
-`make check`, and the like, also through `uv run`, `npx`, and the other
-command runners), or a script whose name holds, as a whole word, `test`,
-`tests`, `check`, `checks`, `lint`, `typecheck`, `verify`, `validate`,
-`build`, or `ci` (`scripts/validate_skills.py`, `npm run typecheck`). The
-tables are
+`make check`, and the like, also through `uv run`, `npx`, the other
+command runners, and a package manager's own form of `npx`, such as
+`npm exec`, `pnpm dlx`, `yarn dlx`, or `bun x`), or a script whose name
+holds, as a whole word, `test`, `tests`, `check`, `checks`, `lint`,
+`typecheck`, `verify`, `validate`, `build`, or `ci`
+(`scripts/validate_skills.py`, `npm run typecheck`). The tables are
 `CHECK_TOOLS`, `CHECK_MODULES`, `SUBCOMMAND_CHECKS`, `SCRIPT_RUNNERS`,
-`TARGET_RUNNERS`, `COMMAND_RUNNERS`, and `CHECK_WORD_RE` in `shell.py`.
+`TARGET_RUNNERS`, `COMMAND_RUNNERS`, `PACKAGE_EXECS`, and `CHECK_WORD_RE` in
+`shell.py`.
 Inline interpreter code (`python -c`, `python -Bc`, `node -pe`, `perl -e`)
 is not a check; a shell's inline command line (`bash -c`, `pwsh -Command`)
 is read as a command line, so `bash -c 'npm test'` is a check and
 `bash -c 'echo tests ok'` is not.
+
+**A check counts only when it tests something and is certain to have run**
+(Ticket 170). Both rules hold for a check the project lists too, and in any
+call, whether or not it holds the write. A command that fails either is no
+check at all: it doesn't meet Proof, and its failure isn't a failed check.
+
+- **It tests nothing** (`_tests_nothing` in `shell.py`) when it only prints
+  about itself (`--help`, `-h`, `--version`), lists, prints, or sets up
+  instead of testing (`pytest --collect-only`, `make -n`,
+  `npm test --if-present`, which passes with no such script;
+  `NO_TEST_OPTIONS`), installs from a lockfile (`npm ci`, `pnpm ci`,
+  `bun ci`; `npm run ci` is a check), or is a tool's subcommand that doesn't
+  check (`ruff format .`, while `ruff format --check .` does;
+  `CHECKING_SUBCOMMANDS`). What a runner or `python -m` runs is judged the
+  same way, each command by its own options (`_layers`), and more than ten
+  commands running one another are no check. A tool's own options end at
+  `--`, so `tox -- -l` is a check. For a project's own script, and after
+  `--`, `--version` or `-h` with a value after it is an option like any
+  other (`./scripts/build.sh --version 1.2.3`), while `--help` never is. A
+  wrapper that only names the command, may not run it, or sends
+  it to the background makes it no check either (`command -v pytest`,
+  `sudo -l`, `xargs -r`; `WRAPPER_NO_RUN_OPTIONS`).
+- **It is certain to have run** (`_RunReader` in `shell.py`) when the whole
+  command's success shows that it ran. So these are no checks:
+  - one that `||` guards (`make x || pytest`), up to the next `&&`, `;`, or
+    newline, and one after `false &&`;
+  - one in a branch (`if`, `case`), the body of a `while` or `until` loop, or
+    a function, called or not, or in a PowerShell script block other than
+    `& { }` and the ones below. The condition of an `if`, `while` or `until`
+    always runs, so its check counts (`if pytest; then …`,
+    `until pytest; do …`), but not an `elif`'s, nor one after `&&` in an
+    `if` or `while` condition, which hides that the left side failed
+    (`if cd app && pytest; then …`);
+  - one in a `for` loop, unless the command shows the words it loops over
+    (`for t in a b; do pytest $t; done`, `for i in {1..3}`, and PowerShell's
+    `foreach ($t in 'a','b')`, not `for t in $TESTS` or a `for ((…))`). A
+    PowerShell `foreach` counts only over quoted strings, numbers and ranges,
+    bare or in `@( )`: another bare word is a command, whose output may be
+    empty (`foreach ($f in Get-ChildItem tests)`), and an operator may leave
+    nothing (`'a','b' -match 'z'`);
+  - in PowerShell's `try`, any but the first command when a `catch` follows,
+    and any in the `catch`. Without a `catch` the whole `try` counts, as do a
+    `finally` and the body of a `do` loop. The block may start on the line
+    after its keyword;
+  - one after a command that may have stopped what it is in, even one that may
+    not have run (`[ -f x ] && exit 0; pytest`). `break` and `continue` stop
+    their loop, `return` its function, and `exit`, `exec` and `logout` the
+    shell, so `for i in 1 2; do ok && break; done; pytest` is a check. An
+    uncalled function's `exit` counts as if it ran. A stop that may not have
+    run is fine when, had it run, the command would have failed: an `exit`
+    with a literal failing status (`cd app || exit 1; pytest`), PowerShell's
+    `throw`, and in Bash also a `return` with one, and either with no status
+    straight after `||` (`cd app || exit; pytest`);
+  - one negated with `!`, since a pass says it failed, but for an `if`'s
+    condition, whose branches run either way (`if ! pytest; then exit 1; fi`).
+    A `while` condition is the reverse: it counts only when negated;
+  - one sent to the background with `&`, alone or
+    in a list or group (`(cd app && pytest) &`), even when a `wait` follows,
+    since a plain `wait` hides the result.
+
+  A pipe or `||` after the check is fine (`pytest 2>&1 | tee log.txt`,
+  `pytest || true`), as is a plain group (`(cd app && pytest)`).
+- **Where the core can't tell, it isn't proof**, with these known limits:
+  - A check after `&&` counts though a later `|| true`, `;`, or pipe may hide
+    that the left side failed and skipped it (`cd app && pytest || true`).
+    Refusing it would refuse `cd app && pytest | tail` too.
+  - A check in an `if` counts whatever its branches do with a failure, so
+    `if pytest; then echo ok; else echo bad; fi` counts though it always
+    succeeds, as `pytest || true` does.
+  - The core sees only the command's own words, so it misses an option set
+    elsewhere (`PYTEST_ADDOPTS`, a config file), one a variable holds
+    (`pytest $OPTS`), one no table lists, a function or alias that replaces a
+    check's name in an earlier call, and an `exit` inside `eval` or `source`.
 
 **A check the project lists.** A command in the Commands And Checks table of
 the project's standards profile (`docs/agents/project-standards.md`) is a
@@ -905,8 +981,10 @@ it meets Proof, and a failed one brings Unfinished and counts toward
   command.
 - **The same words match.** The command run must have the listed command's
   words, in order and with none added, quotes and spacing aside, so
-  `<listed command> --help` is no check. As for the built-in checks, a
-  variable (`CI=1`) or a wrapper such as `sudo`, `env`, or `timeout`
+  `<listed command> --help` is no check. The profile names no shell, so the
+  row is read by each shell's quote rules, and lists a command only when it
+  can be a check in both: `acme check .\src\ --all` counts in PowerShell.
+  As for the built-in checks, a variable (`CI=1`) or a wrapper such as `sudo`, `env`, or `timeout`
   (`WRAPPERS`) before it, a redirect, a pipe after it, and the folder it runs
   in do not matter. A command runner or a shell does: `uv run <listed
   command>`, `npx <listed command>`, and `bash -c '<listed command>'` are
@@ -915,7 +993,8 @@ it meets Proof, and a failed one brings Unfinished and counts toward
   (`git status --short`, `rg --files`), any `git`, `gh`, or `glab` command, a
   text tool such as `echo`, a folder change, `sleep` or `exit`, a package
   manager's install, restore, or update, whether or not it names a package
-  (`npm install`, `uv sync`), and a command the core can see writes files
+  (`npm install`, `uv sync`), a check run so that it tests nothing
+  (`pytest --version`), and a command the core can see writes files
   (`listed_check` in `shell.py`). A runner's command is judged by what it
   runs, so `uv run git status` never counts either. Such a table also lists
   commands that are not checks.
@@ -928,11 +1007,9 @@ For the Proof item, the check may be a later call, or later in the same
 shell command as the write (`cp a.py src/a.py && pytest`): every command
 from the write to the check must be joined by `&&`, `;`, or a newline, none
 of them an `exit`, `return`, or the like, and neither inside a branch, loop,
-function, or group (`if`, `( )`, `{ }`); the check must not run in the
-background (`pytest &`), though a pipe or `||` after it is fine
-(`pytest 2>&1 | tee log.txt`). A check sent to the background with `&` is
-no check, in its own call too (`ShellCommand.is_check` in `shell.py`), so
-it neither meets Proof nor counts toward or resets
+function, or group (`if`, `( )`, `{ }`), which is stricter than the rules
+above. A command that is no check (`ShellCommand.is_check` in `shell.py`)
+neither meets Proof nor counts toward or resets
 [repeated failures](#repeated-failures). A shell call whose `background` is
 true is no check at all, in a later call or the same one: its launch proves
 nothing, and its result is not read. A code file written after the check, or by a
@@ -1336,7 +1413,22 @@ when one of its commands:
   `powershell` command also `NUL`. In a `posix` command a redirect into
   `nul` writes a file named `nul`, as bash does, as
   [Plain Reads](#plain-reads) also treats it, and a routing hold such a
-  command meets ends by naming `/dev/null` as the posix null device;
+  command meets ends by naming `/dev/null` as the posix null device. A
+  redirect with no command before it (`> out.txt`, `(ls) > out.txt`) writes
+  its file by the same rules, and what follows it is judged as usual
+  (`> out.txt; git push`). One whose file the shell works out
+  (`> $(echo out.txt)`) writes a file the core can't name, which counts as
+  inside the project, and one with no file at all (`>; git push`) writes
+  nothing; neither hides the commands after it or inside the brackets. The
+  file of any redirect, read or written, a here-string's text, and a
+  heredoc's delimiter are each one whole word, as the command's own shell
+  reads its quotes and escapes: `cat < 'a b'; git push` still pushes, and a
+  `powershell` path may end in a backslash (`> C:\out\; git push`). The
+  commands such a word runs, quoted or not, are judged as any other
+  (`cat < "$(git push)"`, `` > "`git push`" ``, `cat < ${x:-$(git push)}`),
+  with those inside them. Past 20 such words inside one another, or where the
+  core can't find a word's end, its text is split at every quote and bracket
+  and each piece judged, so text that is no command may be taken for one;
 - runs `tee`, `Tee-Object`, `cp`, `mv`, `rm`, `rmdir`, `touch`, `truncate`,
   `ln`, `unlink`, `shred`, or `patch`, or the cmd forms `copy`, `move`,
   `ren`, `rename`, `del`, `erase`, or `rd`;

@@ -155,11 +155,11 @@ class ScriptedEditHoldTests(ScriptTestCase):
     def test_a_check_through_an_interpreter_is_still_a_check(self) -> None:
         s = self.routed("goated-route: standard | requires: tdd")
         self.assertEqual(decision(s.call("Bash", {"command": "python -m pytest -q"})), "pass")
-        command = shell.analyze("uv run python -m pytest -q")
+        command = shell.analyze("uv run python -m pytest -q", shell.POSIX)
         self.assertTrue(command.is_check)
         self.assertFalse(command.writes)
         # Near miss: inline code is never a check, whatever it prints.
-        self.assertFalse(shell.analyze("python -c \"print('pytest passed')\"").is_check)
+        self.assertFalse(shell.analyze("python -c \"print('pytest passed')\"", shell.POSIX).is_check)
 
     def test_the_hold_offers_the_design_skill_only_as_a_skip_line(self) -> None:
         # A bare backticked name reads as a skill to load (friction.py, the mod),
@@ -269,7 +269,7 @@ class ShellExpandedPathTests(unittest.TestCase):
                                  ([], True))
 
     def test_a_quoted_delimiter_heredoc_expands_nothing(self) -> None:
-        result = shell.analyze("python - <<'EOF'\nopen('$F', 'w').write('x')\nEOF")
+        result = shell.analyze("python - <<'EOF'\nopen('$F', 'w').write('x')\nEOF", shell.POSIX)
         self.assertEqual((result.script_targets, result.script_unknown_writes), (["$F"], False))
 
 
@@ -294,7 +294,7 @@ class AliasedCallTests(unittest.TestCase):
             ("python3.12 -c \"open('src/a.py', 'w')\"", ["src/a.py"]),
         ):
             with self.subTest(command=command):
-                self.assertEqual(shell.analyze(command).write_targets, targets)
+                self.assertEqual(shell.analyze(command, shell.POSIX).write_targets, targets)
 
     def test_look_alike_names_are_not_aliases(self) -> None:
         for command in (
@@ -304,14 +304,14 @@ class AliasedCallTests(unittest.TestCase):
             "node -e \"const {readFileSync: r} = require('fs'); r('a.js')\"",
         ):
             with self.subTest(command=command):
-                self.assertFalse(shell.analyze(command).writes, command)
+                self.assertFalse(shell.analyze(command, shell.POSIX).writes, command)
 
 
 class ScriptWriteTableTests(unittest.TestCase):
     """Each interpreter's write calls, as `shell.analyze` reads them."""
 
     def targets(self, command: str) -> tuple[list[str], bool]:
-        result = shell.analyze(command)
+        result = shell.analyze(command, shell.POSIX)
         return result.write_targets, result.unknown_writes
 
     def test_each_interpreter_names_its_written_files(self) -> None:
@@ -375,7 +375,7 @@ class ScriptWriteTableTests(unittest.TestCase):
             "python -m pytest <<'EOF'\nopen('a.py', 'w')\nEOF",
         ):
             with self.subTest(command=command):
-                self.assertFalse(shell.analyze(command).writes, command)
+                self.assertFalse(shell.analyze(command, shell.POSIX).writes, command)
 
 
 class JavaScriptReceiverTests(ScriptTestCase):
@@ -392,7 +392,7 @@ class JavaScriptReceiverTests(ScriptTestCase):
             "node -e \"this.rename('a.js', 'b.js')\"",
         ):
             with self.subTest(command=command):
-                self.assertFalse(shell.analyze(command).writes, command)
+                self.assertFalse(shell.analyze(command, shell.POSIX).writes, command)
 
     def test_a_file_system_receiver_still_writes(self) -> None:
         for command, targets in (
@@ -416,8 +416,8 @@ class JavaScriptReceiverTests(ScriptTestCase):
             ("node -e \"a[b].rm('a.js')\"", ["a.js"]),
         ):
             with self.subTest(command=command):
-                self.assertEqual(shell.analyze(command).write_targets, targets)
-        self.assertTrue(shell.analyze("node -e \"fs.rmSync(p)\"").script_unknown_writes)
+                self.assertEqual(shell.analyze(command, shell.POSIX).write_targets, targets)
+        self.assertTrue(shell.analyze("node -e \"fs.rmSync(p)\"", shell.POSIX).script_unknown_writes)
 
     def test_a_look_alike_receiver_meets_no_scripted_edit_hold(self) -> None:
         s = self.routed()

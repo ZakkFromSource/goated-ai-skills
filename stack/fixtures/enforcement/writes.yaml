@@ -1893,6 +1893,22 @@ scenarios:
       - call: *patch
         expect: {decision: allow, notices: [reads_owed]}
 
+  - name: a command that tests nothing and fails twice is no failed check
+    covers:
+      - {gate: repeated-failure, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the export limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &version {kind: shell_command, shell: posix, command: pytest --version}
+        result: {ok: false, output: "pytest: command not found"}
+      - call: *version
+        result: {ok: false, output: "pytest: command not found"}
+      - call:
+          kind: file_write
+          path: src/export.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+
   - name: a skip line clears the repeated-failure hold
     covers:
       - {gate: repeated-failure, case: clears, way: skip-line}

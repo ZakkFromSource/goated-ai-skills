@@ -90,10 +90,11 @@ class ReadLookingWriteTests(unittest.TestCase):
         self.assertNotIn("because of", held)
 
     def test_the_part_is_read_from_the_shell_analysis(self) -> None:
-        self.assertEqual(shell.analyze("ls; cat a > b").write_part, 'the redirect into "b"')
-        self.assertIsNone(shell.analyze("cat a").write_part)
-        self.assertIsNone(shell.analyze("make > log").write_part)
-        self.assertEqual(shell.analyze("echo `date`").write_part,
+        self.assertEqual(shell.analyze("ls; cat a > b", shell.POSIX).write_part,
+                         'the redirect into "b"')
+        self.assertIsNone(shell.analyze("cat a", shell.POSIX).write_part)
+        self.assertIsNone(shell.analyze("make > log", shell.POSIX).write_part)
+        self.assertEqual(shell.analyze("echo `date`", shell.POSIX).write_part,
                          "a backtick, which this reading cannot follow as the shell does")
 
 

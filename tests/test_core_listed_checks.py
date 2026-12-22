@@ -181,7 +181,16 @@ class SessionTests(unittest.TestCase):
 class ProfileTableTests(unittest.TestCase):
     def counts(self, text: str, command: str) -> bool:
         listed = frozenset(listed_checks.listed_in(text))
-        return shell.analyze(command, listed_checks=listed).is_check
+        return shell.analyze(command, shell.POSIX, listed_checks=listed).is_check
+
+    def test_a_listed_check_counts_in_the_shell_that_runs_it(self) -> None:
+        listed = frozenset(listed_checks.listed_in(profile("`acme check .\\src\\ --all`")))
+        for kind, command in ((shell.POWERSHELL, "acme check .\\src\\ --all"),
+                              (shell.POWERSHELL, "acme check '.\\src\\' --all"),
+                              (shell.POSIX, "acme check .\\src\\ --all")):
+            with self.subTest(command=command, kind=kind):
+                self.assertTrue(shell.analyze(command, kind, listed).is_check)
+        self.assertFalse(shell.analyze("acme check .\\src --all", shell.POWERSHELL, listed).is_check)
 
     def test_the_listed_command_counts_however_the_shell_runs_it(self) -> None:
         text = profile(f"`{SUITE}`")
