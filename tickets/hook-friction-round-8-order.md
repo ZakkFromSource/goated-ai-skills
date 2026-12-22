@@ -6,6 +6,7 @@ The maintainer approved the spec and this order on 2026-12-22. The round
 lands before `v2.0.0`.
 
 1. `tickets/181-line-range-reads-and-security-by-project-path.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Enables: line-range reads before the router loads, and security holds
      that judge a file by its place in the project.
@@ -13,6 +14,7 @@ lands before `v2.0.0`.
    - Blocked by: `tickets/181-line-range-reads-and-security-by-project-path.md`
    - Enables: a passing check as enough on a large branch.
 3. `tickets/183-line-placement-edit-tools-and-truthful-docs.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: None
    - Enables: route lines where the hold sees them, edit tools from the start,
      and public docs that match the repo.
@@ -41,8 +43,7 @@ entries that quote skill text.
 
 ## Ready Frontier
 
-- `tickets/181-line-range-reads-and-security-by-project-path.md`
-- `tickets/183-line-placement-edit-tools-and-truthful-docs.md`
+- `tickets/182-branch-size-no-longer-asks-for-verification.md`
 
 ## Coverage
 

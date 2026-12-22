@@ -69,8 +69,9 @@ narrower.
       held.
 - [x] The contract states each rule, and conformance scenarios cover holding,
       each way it clears, and a near miss for each changed trigger.
-- [ ] The repo checks in `AGENTS.md` pass. (The validator and the context
-      comparison pass; the full suite is left to the merge.)
+- [x] The repo checks in `AGENTS.md` pass. (The full suite ran at the merge
+      with Ticket 183. Its one failure was a test quoting policy text that 183
+      shortened, fixed right after.)
 
 ## Expected Proof
 
