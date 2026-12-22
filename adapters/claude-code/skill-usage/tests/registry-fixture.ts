@@ -165,6 +165,8 @@ const REGISTRY_LINES: readonly string[] = [
   "    references:",
   "      - file: ratchets-and-circularity.md",
   "        advisory: Classifying a check's enforcement is a judgment made by reading the project; no tool call shows it.",
+  "      - file: code-style-posture.md",
+  "        advisory: Whether a project's code style is still undecided is a judgment made by reading it; no tool call shows it.",
   "    scripts:",
   "      - path: scripts/detect_commands.py",
   "        tier: goated",
@@ -966,7 +968,8 @@ export const REGISTRY_FIXTURE = {
       "trust-config-draft.md": "advisory"
     },
     "project-standards-calibration": {
-      "ratchets-and-circularity.md": "advisory"
+      "ratchets-and-circularity.md": "advisory",
+      "code-style-posture.md": "advisory"
     },
     "using-goated-ai-skills": {
       "autonomous-run.md": "advisory"
