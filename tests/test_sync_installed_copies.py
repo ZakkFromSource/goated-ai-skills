@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -32,6 +33,20 @@ def snapshot(root: Path) -> dict[str, bytes]:
         for path in sorted(root.rglob("*"))
         if path.is_file()
     }
+
+
+def make_directory_link(link: Path, folder: Path) -> None:
+    """Link to a folder without special rights: a junction on Windows, where
+    a symlink can need them, and a symlink elsewhere."""
+
+    if os.name == "nt":
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(folder)],
+            check=True,
+            capture_output=True,
+        )
+    else:
+        os.symlink(folder, link)
 
 
 def remove_directory_link(link: Path) -> None:
@@ -189,6 +204,132 @@ class Layouts(SyncTestCase):
             (REPO_ROOT / "stack" / "enforcement-contract.md").read_bytes(),
             (stack_dir / "enforcement-contract.md").read_bytes(),
         )
+
+
+class DistributionReadmes(SyncTestCase):
+    """The READMEs beside the skill folders in a distribution (Ticket 171)."""
+
+    ROOT_README = "skills/README.md"
+    CATEGORY_README = "skills/engineering/README.md"
+    OTHER_CATEGORY_README = "skills/productivity/README.md"
+
+    def distribution_target(self) -> Path:
+        root = self.home / "goated"
+        self.write_config(
+            "targets:\n"
+            f"  - name: dist\n    layout: distribution\n    path: {root.as_posix()}\n"
+            "skills: [tdd]\n"
+        )
+        return root
+
+    def put(self, path: Path, text: str) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_missing_and_changed_readmes_are_listed_then_copied(self) -> None:
+        root = self.distribution_target()
+        installed = self.put(root / self.CATEGORY_README, "an older copy\n")
+
+        code, out, _ = self.run_sync()
+
+        self.assertEqual(0, code)
+        self.assertIn(f"  add {self.ROOT_README}\n", out)
+        self.assertIn(f"  update {self.CATEGORY_README}\n", out)
+        self.assertIn("-an older copy", out)
+        self.assertEqual("an older copy\n", installed.read_text(encoding="utf-8"))
+        self.assertFalse((root / self.ROOT_README).exists())
+
+        self.run_sync("--write")
+
+        for readme in (self.ROOT_README, self.CATEGORY_README):
+            self.assertEqual(
+                (REPO_ROOT / readme).read_bytes(), (root / readme).read_bytes()
+            )
+
+    def test_second_run_after_write_is_up_to_date(self) -> None:
+        root = self.distribution_target()
+        self.run_sync("--write")
+        self.assertTrue((root / self.CATEGORY_README).is_file())
+
+        code, out, _ = self.run_sync()
+
+        self.assertEqual(0, code)
+        self.assertIn("  up to date\n", out)
+
+    def test_category_without_a_selected_skill_is_left_alone(self) -> None:
+        root = self.distribution_target()
+        other = self.put(root / self.OTHER_CATEGORY_README, "an older copy\n")
+
+        code, out, _ = self.run_sync("--write", "--delete")
+
+        self.assertEqual(0, code)
+        self.assertNotIn(self.OTHER_CATEGORY_README, out)
+        self.assertEqual("an older copy\n", other.read_text(encoding="utf-8"))
+        self.assertFalse((root / "skills" / "agent-workflows").exists())
+
+    def test_unknown_files_beside_the_readmes_are_never_listed_or_deleted(self) -> None:
+        root = self.distribution_target()
+        self.run_sync("--write")
+        skills = root / "skills"
+        mine = [
+            self.put(skills / "my-notes.md", "mine\n"),
+            self.put(skills / "engineering" / "my-notes.md", "mine\n"),
+            self.put(skills / "engineering" / "my-skill" / "README.md", "mine\n"),
+        ]
+
+        for flags in ((), ("--write", "--delete")):
+            code, out, _ = self.run_sync(*flags)
+            self.assertEqual(0, code)
+            self.assertIn("  up to date\n", out)
+        for path in mine:
+            self.assertEqual("mine\n", path.read_text(encoding="utf-8"))
+
+    def test_link_where_a_readme_belongs_is_refused(self) -> None:
+        root = self.distribution_target()
+        outside = self.home / "elsewhere"
+        outside.mkdir()
+        for readme in (self.ROOT_README, self.CATEGORY_README):
+            with self.subTest(readme=readme):
+                link = root / readme
+                link.parent.mkdir(parents=True, exist_ok=True)
+                make_directory_link(link, outside)
+                try:
+                    code, _, err = self.run_sync("--write")
+                finally:
+                    remove_directory_link(link)
+
+                self.assertEqual(2, code)
+                self.assertIn("target holds a link, which sync refuses", err)
+                self.assertIn(str(Path(readme)), err)
+                self.assertEqual([], os.listdir(outside))
+
+    def test_source_readme_that_is_missing_or_a_link_is_refused(self) -> None:
+        root = self.distribution_target()
+        repo = self.home / "source"
+        self.put(repo / "stack" / "AGENTS.md", "policy\n")
+        self.put(
+            repo / "stack" / "goated-stack.yaml",
+            "skills:\n  - name: tdd\n    path: skills/engineering/tdd/SKILL.md\n",
+        )
+        self.put(repo / "skills" / "engineering" / "tdd" / "SKILL.md", "tdd\n")
+        self.put(repo / self.ROOT_README, "catalog\n")
+        outside = self.home / "elsewhere"
+        outside.mkdir()
+
+        with mock.patch("tools.sync_installed_copies.REPO_ROOT", repo):
+            missing_code, _, missing_err = self.run_sync("--write")
+            link = repo / self.CATEGORY_README
+            make_directory_link(link, outside)
+            try:
+                link_code, _, link_err = self.run_sync("--write")
+            finally:
+                remove_directory_link(link)
+
+        self.assertEqual((2, 2), (missing_code, link_code))
+        self.assertIn("source file not found", missing_err)
+        self.assertIn("source holds a link", link_err)
+        self.assertFalse(root.exists())
 
 
 class Deletion(SyncTestCase):

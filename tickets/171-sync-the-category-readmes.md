@@ -36,14 +36,14 @@ The other layouts don't change.
 
 ## Acceptance Criteria
 
-- [ ] A dry run lists a missing or changed category README and
+- [x] A dry run lists a missing or changed category README and
       `skills/README.md`, and `--write` copies them.
-- [ ] A second run after `--write` reports the target up to date.
-- [ ] An unknown file beside those READMEs is never listed or deleted.
-- [ ] A link where a README belongs is refused, as links are elsewhere.
-- [ ] `tools/README.md` names the READMEs in the layout table and in What
+- [x] A second run after `--write` reports the target up to date.
+- [x] An unknown file beside those READMEs is never listed or deleted.
+- [x] A link where a README belongs is refused, as links are elsewhere.
+- [x] `tools/README.md` names the READMEs in the layout table and in What
       Sync Touches.
-- [ ] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
+- [x] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
 
 ## Expected Proof
 
