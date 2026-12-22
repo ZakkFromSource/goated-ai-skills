@@ -3473,7 +3473,9 @@ class SetupCloseoutTests(AdapterTestCase):
         for tool, target, counts in (
             ("Write", str(scratch), False),
             ("Write", scratch.as_posix(), False),
-            ("Write", "..\\shared\\.claude\\settings.json", False),
+            ("Write", "../shared/.claude/settings.json", False),
+            # Off Windows `\` is part of a name, so this is a file in the project.
+            ("Write", "..\\shared\\.claude\\settings.json", os.name != "nt"),
             ("Bash", f"echo '{{}}' > '{scratch}'", False),
             ("Bash", f"cd '{scratch.parent}' && echo '{{}}' > settings.json", False),
             ("Write", ".claude/settings.json", True),

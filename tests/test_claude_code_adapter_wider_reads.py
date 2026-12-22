@@ -10,9 +10,11 @@ near miss of each, such as one of those options, is held.
 
 from __future__ import annotations
 
+import os
 import unittest
 
 from claude_code_adapter_support import ROUTER, decision, reason
+from goated_core.shell import POSIX, analyze
 from test_claude_code_adapter_reads import READS, ReadsTestCase, hold_line
 
 # Each passes before the router loads.
@@ -240,7 +242,7 @@ WIDER_HELD = [
     ("Bash", "ls > /dev/null"),
     ("Bash", "ls &>/dev/null"),
     ("Bash", "ls 2>/dev/null > out.txt"),
-    ("Bash", "ls 2>/dev/nullx"),
+    ("Bash", "ls 2>dev/null"),
     ("PowerShell", "Get-Content a 2>/dev/null"),
     # A new form joined with a non-read is held whole.
     ("Bash", "pwd && rm f"),
@@ -266,6 +268,16 @@ class WiderPlainReadsTests(ReadsTestCase):
                 s = self.fresh()
                 held = s.call(tool, {"command": command})
                 self.assertEqual(hold_line(held), "goated-hold: router-first | strict")
+
+    def test_a_longer_name_than_the_null_device_is_no_plain_read(self) -> None:
+        """`/dev/nullx` is a file. Off Windows it is certainly outside the
+        project, so the write passes as a scratch write, not as a read."""
+
+        self.assertTrue(analyze("ls 2>/dev/null", POSIX).read_only)
+        self.assertFalse(analyze("ls 2>/dev/nullx", POSIX).read_only)
+        held = self.fresh().call("Bash", {"command": "ls 2>/dev/nullx"})
+        self.assertEqual(hold_line(held),
+                         "goated-hold: router-first | strict" if os.name == "nt" else "")
 
     def test_every_earlier_plain_read_still_passes(self) -> None:
         for tool, command in READS:
