@@ -21,6 +21,7 @@ Blockers are written as ticket paths.
    - Overlaps: none.
    - Enables: final delivery.
 4. `tickets/178-install-notes-for-every-common-agent.md`
+   - Status: Completed, merged and archived on 2026-12-22.
    - Blocked by: `tickets/173-descriptions-use-the-words-people-use.md`, `tickets/175-project-skills-go-where-every-agent-looks.md`
    - Overlaps: none once 173 merges.
    - Enables: final delivery.
@@ -32,7 +33,7 @@ Blockers are written as ticket paths.
 
 ## Ready Frontier
 
-- `tickets/178-install-notes-for-every-common-agent.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 
