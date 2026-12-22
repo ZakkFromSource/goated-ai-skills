@@ -26,15 +26,15 @@ directly linked reference and point implementation briefs at the existing
 
 ## Acceptance Criteria
 
-- [ ] `handoff` Step 1 routes a live delegation to spawn-brief mode, and the
+- [x] `handoff` Step 1 routes a live delegation to spawn-brief mode, and the
       description names briefs for a new agent or session.
-- [ ] `references/spawn-brief.md` covers goal, scope and write ownership, done
+- [x] `references/spawn-brief.md` covers goal, scope and write ownership, done
       criteria, settled decisions and ruled-out paths, sources, constraints,
       stop conditions, and the evidence the child returns.
-- [ ] The brief tells the author not to restate rules the child already gets
+- [x] The brief tells the author not to restate rules the child already gets
       from its own instructions or setup.
-- [ ] `SKILL.md` stays under the 300-line soft cap.
-- [ ] Observations from real use are collected for the keep, revise, or revert
+- [x] `SKILL.md` stays under the 300-line soft cap.
+- [x] Observations from real use are collected for the keep, revise, or revert
       decision.
 
 ## Expected Proof
@@ -50,3 +50,13 @@ directly linked reference and point implementation briefs at the existing
 - Enforcement hooks and the maintainer's personal hook and settings files.
 - Registry schema changes and new skills.
 - Commits, pushes, and merging into `main`.
+
+## Closeout
+
+Completed and archived on 2026-12-22. Decision: keep.
+
+- Landed in `22cb016` (2026-11-15). `SKILL.md` is 182 lines.
+- Evidence from use: 168 logged loads of `handoff`, in both of its modes. Later
+  tickets built on the brief: 056 (a session takes its route from the brief),
+  071 (briefs name skills), and 125 and 126 (briefs ask for a report and keep
+  its fields).

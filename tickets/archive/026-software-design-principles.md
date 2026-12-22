@@ -35,8 +35,8 @@ branch validated. Do not commit, push, or install.
 
 ## Acceptance Criteria
 
-- [ ] AC1 to AC7 of the parent spec hold on the working tree.
-- [ ] Observations from real use are collected for the AC8 decision.
+- [x] AC1 to AC7 of the parent spec hold on the working tree.
+- [x] Observations from real use are collected for the AC8 decision.
 
 ## Expected Proof
 
@@ -57,3 +57,17 @@ branch validated. Do not commit, push, or install.
   `agent-instructions-integrator`.
 - The maintainer's personal instruction files and the installed copy.
 - Commits, pushes, and merging into `main`.
+
+## Closeout
+
+Completed and archived on 2026-12-22. Decision: keep.
+
+- Landed in `e28fd1c` (2026-11-13). Its test edits to existing assertions are
+  numeric. `tests/test_design_section_ids.py` still passes.
+- Evidence from use: 526 logged loads, second only to `commit-message`. Hook
+  holds prompted about half of them, so the count shows use, not quality.
+- AC2 and AC3 held when it landed: 1,454 words for `SKILL.md` and 1,199 for the
+  shared policy. Later tickets took them to 2,146 and 1,508. The skill is on
+  the validator's list of skills already over 1,500 words, which stay as they
+  are.
+- The design hooks this ticket excluded were added later, under ADR 0003.

@@ -3,8 +3,11 @@
 ## Status
 
 Approved by the maintainer on 2026-11-13 and merged into `main` the same day
-from `update/software-design-principles`, cut from `update/lean-skills`. The
-real-use judgement in AC8 remains open.
+from `update/software-design-principles`, cut from `update/lean-skills`. After
+real use the maintainer decided keep on 2026-12-22, which closes AC8; see
+`tickets/archive/026-software-design-principles.md`. The criteria below
+describe the change as it landed. Later tickets raised its word counts and
+added the enforcement this spec left out.
 
 ## Mode
 
@@ -119,21 +122,21 @@ is not part of the installable skill.
 
 ## Acceptance Criteria
 
-- [ ] AC1: The skill is implemented, registered, covered by a fixture,
+- [x] AC1: The skill is implemented, registered, covered by a fixture,
       self-contained, and listed in the public catalogue.
-- [ ] AC2: `SKILL.md` is under the 1,500-word decomposition threshold and
+- [x] AC2: `SKILL.md` is under the 1,500-word decomposition threshold and
       states that its defaults yield to system, user, and project instructions.
-- [ ] AC3: The shared policy is at or under 1,200 words.
-- [ ] AC4: Each R3 gate is present in the named skill, and `writing-plans`,
+- [x] AC3: The shared policy is at or under 1,200 words.
+- [x] AC4: Each R3 gate is present in the named skill, and `writing-plans`,
       `tdd`, and `code-refinement` have not grown in word count.
-- [ ] AC5: A unit test proves that every section id cited by any skill or by
+- [x] AC5: A unit test proves that every section id cited by any skill or by
       the shared policy exists in the new skill's files, and that every id in
       the skill's index resolves to the file it names.
-- [ ] AC6: The validator, the unit tests, and the V1/V2 context comparison
+- [x] AC6: The validator, the unit tests, and the V1/V2 context comparison
       pass, with every route at or above the 10% floor.
-- [ ] AC7: Test edits to existing assertions are limited to numeric and count
+- [x] AC7: Test edits to existing assertions are limited to numeric and count
       pins.
-- [ ] AC8: After a period of real use, the maintainer records keep, revise, or
+- [x] AC8: After a period of real use, the maintainer records keep, revise, or
       revert.
 
 ## Constraints

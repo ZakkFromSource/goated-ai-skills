@@ -3,7 +3,9 @@
 ## Status
 
 Accepted into `main` by the maintainer on 2026-11-13 after a trial period on
-the experimental branch `update/lean-skills` (decision: keep).
+the experimental branch `update/lean-skills` (decision: keep). The maintainer
+confirmed keep for every part on 2026-12-22, which closes AC6; see
+`tickets/archive/025-lean-skills-update.md`.
 
 ## Mode
 
@@ -97,16 +99,16 @@ Both are reached by description. Neither adds a router gate.
 
 ## Acceptance Criteria
 
-- [ ] AC1: All 37 existing skills are pruned under R1, and every sentence
+- [x] AC1: All 37 existing skills are pruned under R1, and every sentence
       pinned by `tests/test_v2_refinement_contracts.py` is unchanged.
-- [ ] AC2: `pr-description` and `retrospective` are implemented, registered,
+- [x] AC2: `pr-description` and `retrospective` are implemented, registered,
       covered by fixtures, self-contained, and listed in the public catalogue.
-- [ ] AC3: Each R3 refinement is present in the named skill or reference.
-- [ ] AC4: The validator, the unit tests, and the V1/V2 context comparison
+- [x] AC3: Each R3 refinement is present in the named skill or reference.
+- [x] AC4: The validator, the unit tests, and the V1/V2 context comparison
       pass, with every route at or above the 10% floor.
-- [ ] AC5: Test edits are limited to numeric, count, and path pins; no
+- [x] AC5: Test edits are limited to numeric, count, and path pins; no
       assertion about skill wording is changed.
-- [ ] AC6: After a period of real use, the maintainer records keep, revise, or
+- [x] AC6: After a period of real use, the maintainer records keep, revise, or
       revert for the pruning pass, each new skill, and the grill changes.
 
 ## Constraints

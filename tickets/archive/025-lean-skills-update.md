@@ -34,10 +34,10 @@ merge.
 
 ## Acceptance Criteria
 
-- [ ] AC1 to AC5 of the parent spec hold on the working tree.
-- [ ] The branch is installed into the maintainer's agent framework from a
+- [x] AC1 to AC5 of the parent spec hold on the working tree.
+- [x] The branch is installed into the maintainer's agent framework from a
       backed-up snapshot, with both new skills discoverable.
-- [ ] Observations from real use are collected for the AC6 decision and for
+- [x] Observations from real use are collected for the AC6 decision and for
       Ticket 023.
 
 ## Expected Proof
@@ -55,3 +55,17 @@ merge.
 - `stack/AGENTS.md`, the registry schema, and the router gate table.
 - A `domain-modeling` skill, and closing Ticket 023 or 024.
 - Commits, pushes, and merging into `main`.
+
+## Closeout
+
+Completed and archived on 2026-12-22. Decision: keep, for the pruning pass,
+`pr-description`, `retrospective` and the grill changes.
+
+- Landed in `ad9a3c2` (2026-10-06) and accepted into `main` on 2026-11-13. That
+  commit changed all 37 existing skills, and its test edits touch only names,
+  counts and paths. Each R3 refinement was spot-checked in the current files.
+- Evidence from use: the trial's notes file stayed empty. What use turned up
+  became later work instead, such as the clearer grill questions in `18de1e9`,
+  and Ticket 023 used the inline write as evidence.
+- `pr-description` and `retrospective` have three logged loads each, so keep
+  rests on little use for those two.
