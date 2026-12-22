@@ -68,6 +68,7 @@ edits `stack/AGENTS.md` anyway.
      Ticket 141, merged by then.
    - Enables: Phase D.
 10. `tickets/137-add-app-verification-harness.md`
+    - Status: Completed, merged and archived on 2026-12-22.
     - Blocked by: `tickets/133-add-measurement-vetting.md`,
       `tickets/134-add-change-impact-review.md`, `tickets/135-add-adversarial-review.md`,
       `tickets/136-bakeoffs-and-decision-logs.md`, `tickets/150-script-foundation.md`
@@ -95,7 +96,7 @@ edits `stack/AGENTS.md` anyway.
 
 ## Ready Frontier
 
-- `tickets/137-add-app-verification-harness.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 

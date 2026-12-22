@@ -47,6 +47,7 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
    - Overlaps: none once those merge.
    - Enables: final delivery.
 7. `tickets/149-trigger-collision-check.md`
+   - Status: Completed, merged on 2026-12-21 and archived on 2026-12-22.
    - Blocked by: `tickets/133-add-measurement-vetting.md`,
      `tickets/134-add-change-impact-review.md`,
      `tickets/135-add-adversarial-review.md`,
@@ -85,7 +86,7 @@ riding upgrades are not tickets here: they were added to Pstack Tickets 131 to
 
 ## Ready Frontier
 
-- `tickets/149-trigger-collision-check.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 
