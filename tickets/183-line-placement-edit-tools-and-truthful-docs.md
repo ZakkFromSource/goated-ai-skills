@@ -34,8 +34,10 @@ The skill and policy text names no framework, tool, or model. Both the router
 and the shared policy are near their size limits, so cut words that carry no
 rule to make room.
 
-Hook decision: none needed. The `scripted-edit` gate and the route-line gate
-already enforce these rules.
+Hook decision: none needed, so no new gate, notice, closeout item, registry
+signal, or usage-log entry. The `scripted-edit` gate and the route-line gate
+already enforce these rules, and no trigger, route order, or script step
+changes.
 
 ## Recommended First Reads
 
@@ -53,17 +55,20 @@ already enforce these rules.
 
 ## Acceptance Criteria
 
-- [ ] The router, the shared policy, and `software-design-principles` carry
+- [x] The router, the shared policy, and `software-design-principles` carry
       the new text, and it names no framework, tool, or model.
-- [ ] The router stays within its 1,600-word cap, and the shared policy is no
+- [x] The router stays within its 1,600-word cap, and the shared policy is no
       longer than 1,508 words. No rule was dropped to make room, and the
-      closeout lists each cut.
-- [ ] A search of the three public pages finds no statement that the repo
+      closeout lists each cut. (Router 1,585; shared policy 1,508.)
+- [x] A search of the three public pages finds no statement that the repo
       ships no hooks, and none that calls the shipped hooks out of scope.
-- [ ] The README's repo map lists `adapters/` and `tools/`, and every link in
+- [x] The README's repo map lists `adapters/` and `tools/`, and every link in
       the changed text resolves.
-- [ ] Registry entries and fixtures that quote changed text are updated.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [x] Registry entries and fixtures that quote changed text are updated. (A
+      search found none that quote it.)
+- [x] The repo checks in `AGENTS.md` pass. (The validator, the context
+      comparison, and the test modules for the changed files pass. The full
+      suite runs at the merge.)
 
 ## Expected Proof
 

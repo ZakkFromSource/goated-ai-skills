@@ -33,10 +33,17 @@ GOATED AI Skills packages those workflows as self-contained skill folders that c
 
 For install details, read [`docs/install.md`](docs/install.md). For the operator manual after installation, read [`docs/how-to-use.md`](docs/how-to-use.md).
 
-V2 remains docs-first: copy the folders yourself. To refresh installed copies
-from a checkout, the opt-in sync tool in [`tools/`](tools/README.md) shows a
-diff first and writes only to targets you configure. There is no automatic
-framework detection, runtime bootstrap, hook setup, or executable
+V2 remains docs-first: copy the folders yourself. Two layers are opt-in, and no
+skill needs either:
+
+- **Enforcement adapters** in [`adapters/`](adapters/README.md): hooks that hold
+  actions such as writes and commits until the skills the stack requires have
+  loaded. The first adapter is for Claude Code, and you install it yourself.
+- **Tools** in [`tools/`](tools/README.md): installed-copy sync refreshes your
+  installed copies from a checkout. It shows a diff first and writes only to
+  targets you configure.
+
+There is no automatic framework detection, runtime bootstrap, or executable
 orchestration.
 
 ## What You Get
@@ -273,6 +280,8 @@ scripts/               Source-repo maintenance scripts, including skill validati
 docs/install.md        Docs-first installation and adaptation guidance.
 docs/how-to-use.md     Human operator manual for the installed skill stack.
 stack/                 V2 shared policy, registry, schema, and state templates.
+adapters/              Opt-in enforcement adapters and the shared core they call.
+tools/                 Opt-in tools you run yourself, such as installed-copy sync.
 docs/adr/              Architectural decision records.
 docs/assets/           Public README and documentation assets.
 skills/                Public skill categories and implemented skill folders.

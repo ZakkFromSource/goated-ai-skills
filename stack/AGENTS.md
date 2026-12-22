@@ -1,6 +1,6 @@
 # GOATED Integrated Stack Policy
 
-Apply this shared policy through the framework's active instructions: merge it
+Apply this policy through the framework's active instructions: merge it
 or explicitly load its installed file once when GOATED applies. A link alone
 does not load instructions.
 
@@ -12,11 +12,11 @@ Procedural defaults do not override instruction precedence or covering consent.
 Follow system, platform, user, and applicable target-project instructions ahead
 of skill defaults. Preserve their explicit safety, quality, approval, and proof
 requirements. Resolve conflicts by precedence; ask only when a material
-decision or unclear boundary still prevents safe progress.
+decision or unclear boundary prevents safe progress.
 
 Keep the GOATED source library, installed skill folders, and the target project
-distinct. Read only the context needed for the current task. Never make an
-installed skill depend on source-repository maintainer files.
+distinct. Read only context the task needs. Never make an installed skill
+depend on source-repository maintainer files.
 
 ## Proportional Work Profile
 
@@ -60,9 +60,8 @@ high-risk claims.
 
 ## Proportional Onboarding And Continuity
 
-Treat onboarding intensity as an artifact budget, not a mandatory document
-checklist. Reuse one discovery evidence bundle across every selected onboarding
-artifact.
+Treat onboarding intensity as an artifact budget, not a checklist. Reuse one
+discovery evidence bundle across every selected artifact.
 
 - `lightweight`: apply shared policy and thin project routing. Reuse
   existing docs; do not create context, source-map, or standards artifacts
@@ -71,7 +70,7 @@ artifact.
   artifacts that solve observed problems. Refresh existing artifacts
   incrementally and preserve accurate project knowledge.
 - `full`: add stronger provenance, freshness, governance, architecture, and
-  resumability depth for complex or high-risk projects, while still omitting
+  resumability depth for complex or high-risk projects, but omit
   artifacts with no retrieval or decision value.
 
 Record provenance and freshness for inferred standards. Reuse fresh orientation;
@@ -124,7 +123,7 @@ recoverable operations, and report material deletions and recoverability.
 ## Routing And Checkpoints
 
 Use the registry for cross-skill metadata and the installed
-`using-goated-ai-skills` skill for route selection; it ends routing with a
+`using-goated-ai-skills` for route selection; it ends routing with a
 `goated-route:` line. Select only justified required and conditional gates.
 
 When a framework hold names an inapplicable skill, write
@@ -132,9 +131,8 @@ When a framework hold names an inapplicable skill, write
 where the router's output contract places the route line, with an
 action-specific reason. To drop a route's skill,
 re-route. Omit ceremonial skip reports. Before stating what a skill does, or
-writing a skip line for it, read that skill's own instructions; a read earlier
-in the session counts while the skill is unchanged. Registry descriptions are
-for routing only.
+writing a skip line for it, read that skill's own instructions, unless read
+earlier in the session and unchanged since. Registry descriptions only route.
 
 Re-evaluate the route at controlled checkpoints:
 
@@ -170,18 +168,20 @@ Require delegated work to return inspected paths, commands, evidence,
 assumptions, uncertainty, and status; review and integrate it, never forward
 it unexamined. Start a delegated agent from a brief in a fresh context, and
 give it the whole conversation only when the brief cannot carry what the task
-needs: a copied conversation passes on the parent's assumptions, which defeats
-independent review and blind evaluation.
+needs: a copy carries the parent's assumptions, defeating independent review
+and blind evaluation.
 
 Without delegation, remain single-agent-compatible.
 
 ## Readability And Proof
 
-Keep code easy to understand and change; dependencies and obscurity threaten
-that. Give each fact one owner, prefer deep modules to thin layers, name
-precisely, comment what code cannot say, and never hide errors. Preserve public
-interfaces and architecture seams unless change is approved. For design work,
-load installed `software-design-principles`.
+Keep code easy to understand and change. Give each fact one owner, prefer deep
+modules to thin layers, name precisely, comment what code cannot say, and never
+hide errors. Preserve public interfaces and architecture seams unless change is
+approved. For design work, load installed `software-design-principles`.
+
+Where the framework has file edit tools, change code with them, even if it
+suggests shell edits; script only mechanical rewrites across many files.
 
 Choose the smallest stable observable test boundary and complete required
 checks. Repeat or broaden checks for new changes, failures, or unresolved risk.
@@ -203,7 +203,7 @@ Report decisions, blockers, material scope or risk changes, and long-running
 work concisely. Avoid repeated routes and skill closeouts. The main agent
 produces one final outcome with important changes, proof, and residual risk.
 Specialists reuse envelope evidence and return internal deltas, not repeated
-discovery or closeouts, unless their artifact is itself the requested result,
+discovery or closeouts, unless their artifact is the requested result,
 as a started agent's report is: it ends with its brief's report fields as
 labelled lines, `Status` first. Omit empty fields and repeated path or check
 summaries unless omission would mislead. Put the requested artifact or

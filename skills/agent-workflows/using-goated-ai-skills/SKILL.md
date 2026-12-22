@@ -175,9 +175,10 @@ as it applies while writing.
 
 Use lowercase keywords and installed skill names, list each skill once, and
 add no trailing text. A checkpoint changing the required skills writes a new
-route line; the last one wins. Write it in a message, call description, or
-skill arguments the framework reads, by the first call it covers, or for a
-write on an earlier call of its message.
+route line; the last one wins. Write it in a call's own field that the
+framework reads, such as its description or a skill load's arguments, by the
+first call it covers, or for a write on an earlier call of its message. Use
+message text only where the framework is known to keep it.
 
 ## Delegation
 
