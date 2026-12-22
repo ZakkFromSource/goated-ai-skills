@@ -33,11 +33,11 @@ up its output, not in each message. Output that prints today doesn't change.
 
 ## Acceptance Criteria
 
-- [ ] With the file above and `cp1252` output, the validator prints the
+- [x] With the file above and `cp1252` output, the validator prints the
       finding and the rest of the report, with the exit code it has under
       UTF-8.
-- [ ] Output under UTF-8 is byte-for-byte what it was.
-- [ ] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
+- [x] Output under UTF-8 is byte-for-byte what it was.
+- [x] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
 
 ## Expected Proof
 
@@ -52,3 +52,16 @@ up its output, not in each message. Output that prints today doesn't change.
 
 - Other scripts, unless they share the same entry point.
 - Changing which findings block.
+
+## Proof Recorded 2026-12-22
+
+- On a scratch copy of the tree with the broken prompts file, the committed
+  script under `cp1252` printed a traceback and exited 1. The changed script
+  prints the finding with `\u2192`, then the rest of the report, and exits 0
+  as it does under UTF-8.
+- The committed and changed scripts gave the same UTF-8 bytes for the clean
+  tree and for the broken one, and the same `cp1252` bytes for the clean one.
+- The new test in `tests/test_validator_compatibility.py` failed with that
+  traceback before the change and passes after it.
+- The validator, the context comparison, `test_validator_compatibility.py`
+  and `test_validate_skills.py` pass. The full suite is deferred to the merge.
