@@ -293,7 +293,7 @@ that change is already proved.
 | `Docs` | A non-test code file changed | `doc-sync` counts as loaded, and a change read follows the last code change; or, with no load, a documentation file (`.md`, `.mdx`, `.rst`, `.adoc`, or `.txt`, a dependency manifest aside; a `.txt` file counts only outside a [test path](#code-and-test-files) and when it is no build file such as `CMakeLists.txt`, so a golden output file does not) changed after the last code change and a change read follows the last such doc change (the maintainer's choice X1, 2026-11-19). A doc changed only before the last code change does not meet it | `doc-sync` |
 | `Design` | `software-design-principles` loaded in the turn, or counts as loaded and the turn made an edit the `design` gate triggers on; in both, some code change in the turn is not a [comment-only edit](#comment-only-edits) adding fewer than twenty lines | `software-design-principles/references/red-flags.md` read whole after the last code change that is not comment-only, then a change read; later changes adding fewer than five lines in total need only the change read. Of those later changes, a line counts only when it is not blank and its text, indentation aside, is not a line of the text the edit replaces, so unchanged context sent with an edit adds none (round 6, R6); an edit that only moves existing lines therefore adds none, a gap the maintainer accepted. The changes the read scanned still count every line their edits add, context included, to reach five. The item repeats the question `red-flags.md` ends with; no answer is checked | `software-design-principles` |
 | `Review` | The turn changed code, the session was not started from a brief with a route line or a skills line, and the branch's work is large: 400 or more changed lines of non-test code against its base | A reviewer agent that finished after the last code change; or `standards-and-spec-review` counts as loaded and a change read follows the last code change; or the task's [review point](#review-points) while the branch has grown by fewer than 50 lines since it | `standards-and-spec-review` |
-| `Verification` | The turn changed code or a security-sensitive file, and the route is `full`, a spawned agent changed code, a security-sensitive file changed, or the branch's work is large | `verification-before-completion` counts as loaded. When only the branch's size asks for it: the skill loads in the turn, or the task's [verification point](#review-points) holds while the branch has grown by fewer than 50 lines since it | `verification-before-completion` |
+| `Verification` | The turn changed code or a security-sensitive file, and the route is `full`, a spawned agent changed code, or a security-sensitive file changed. A branch's size alone does not call for it: there, a passing check after the last code change is enough, which Proof and Unfinished ask for (round 8, R4, decision D3) | `verification-before-completion` counts as loaded | `verification-before-completion` |
 | `Security` | `code-security-review` counts as loaded and a security-sensitive file changed | A change read after the last sensitive change | `code-security-review` |
 | `Setup` | The turn installed or added a named package or tool, or wrote an env or settings file inside the project | `setup-scribe` counts as loaded, before or after the change | `setup-scribe` |
 | `Changelog` | The project keeps `CHANGELOG.md` at its root, the first project root that holds one, and its standards profile, `docs/agents/project-standards.md` beside it, has a line `User-facing paths:` listing folders or files below that root, backticked or comma-separated, where `.` lists the whole project; and the turn, a subagent's changes included, changed a file under one of them (agent-skills spec R7). A project without the changelog, without the line, or with a change only outside the listed paths is never asked; nor is a changelog kept only in a subfolder, such as one package's in a monorepo, since only the root's counts | `CHANGELOG.md` changed in the turn, before or after the change. Loading `release-versioning` does not meet it: the Unreleased line does | `release-versioning` |
@@ -326,23 +326,17 @@ restores what a manifest records, or installs a local path, does not count.
 by its own evidence: a reviewer agent, `standards-and-spec-review` with a
 change read, or a Review skip line. A turn that changed no code, such as one
 that only reviews the branch, records the point the same way, any change
-read counting, though it is asked for no Review item. **A verification point** is the branch
-size when a turn loads `verification-before-completion` or writes its skip
-line, in any turn. Meeting an item again records a new point; a turn the
-point itself meets records none. In a later turn of the same task, Review
-is met while the branch has grown by fewer than 50 changed lines of
-non-test code since its point (`REVIEW_POINT_GROWTH`), measured as the
-difference of the two sizes; at 50 or more it is asked again. The
-verification point counts the same way, but only when the branch's size is
-the item's one trigger: a `full` route, a spawned agent's code change, or a
-security-sensitive change asks in each turn as before, met by a load that
-counts as loaded. With only size as its trigger, an earlier turn's load
-counts only through its point. Both points are saved with the session's
-facts, survive a compaction, and end when a route line starts a new task or
-a clear ends the task. A size that cannot be measured records no point.
-Saved state without points loads as a task with none. A known limit, from
-the lead decision to measure growth by the size the item already uses:
-rewriting lines already changed against the base, or checking out another
+read counting, though it is asked for no Review item. Meeting the item again
+records a new point; a turn the point itself meets records none. In a later
+turn of the same task, Review is met while the branch has grown by fewer than
+50 changed lines of non-test code since its point (`REVIEW_POINT_GROWTH`),
+measured as the difference of the two sizes; at 50 or more it is asked again.
+The point is saved with the session's facts, survives a compaction, and ends
+when a route line starts a new task or a clear ends the task. A size that
+cannot be measured records no point. Saved state without a point loads as a
+task with none, and a point it holds for any other item loads and is ignored.
+A known limit, from the lead decision to measure growth by the size the item
+already uses: rewriting lines already changed against the base, or checking out another
 branch of about the same size, grows the size little or not at all, so it
 does not ask again.
 
@@ -1386,7 +1380,7 @@ Values of the command's other options are never read as options
 base. Every name reaches git inside a full ref name (`refs/…`), so none can
 read as a git option.
 
-**A branch**, for the closeout's Review and Verification items, is measured
+**A branch**, for the closeout's Review item, is measured
 as it stands, against the base found without a `--base`. That counts the
 branch's commits since it left the base, staged and unstaged changes, and
 every line of each untracked file git does not ignore; a binary file counts
@@ -1404,16 +1398,15 @@ git diff --numstat -z --no-relative --no-ext-diff --no-textconv <merge-base> --
 git ls-files --others --exclude-standard --full-name -z -- :/
 ```
 
-The size is asked for only in a turn that changed code (or a sensitive file,
-for Verification), and only when nothing else has met the item. Because the
+The size is asked for only in a turn that changed code, and only when
+nothing else has met the item. Because the
 branch is measured, not the commit, a large ticket split across commits is
 still caught. A later turn on a large branch that changes code raises the
 item again only once the branch has grown by 50 lines or more since the
 task's [review point](#review-points), or when the task has none; this
 reverses Ticket 069's rule that only a review in the same turn counts. The
 size is also asked for to record a point when a turn meets or declines the
-item. A commit in a turn that changed no code meets no Review or
-Verification item, and a commit made in another folder (`git -C <dir>`, or
+item. A commit in a turn that changed no code meets no Review item, and a commit made in another folder (`git -C <dir>`, or
 after a `cd`) is measured as the working folder's branch, or not at all when
 that folder is no checkout.
 

@@ -139,9 +139,11 @@ class SessionState:
         # whose skip line cleared the hold (`record_lasting_skips`).
         self.lasting_skips: list[dict] = []
         # The current task's review points (round 7, R1), by closeout item
-        # label (`Review`, `Verification`): {"lines": <branch size>, "turn":
-        # <turn key>}, the turn being the one that met or declined the item.
-        # Unlike the lasting skips, they survive a compaction; a new task ends them.
+        # label: {"lines": <branch size>, "turn": <turn key>}, the turn being
+        # the one that met or declined the item. Only `Review` has one; state
+        # saved before round 8's R4 may also hold a `Verification` entry, which
+        # loads and is never read. Unlike the lasting skips, they survive a
+        # compaction; a new task ends them.
         self.review_points: dict = {}
         # What a lasting skip's notice already named in the current task
         # (round 7, R3): {"gate", "skill", "kind", "turn"}. It ends with the

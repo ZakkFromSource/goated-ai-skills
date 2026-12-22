@@ -334,7 +334,7 @@ test('the closeout Setup item asks for setup-scribe: a load follows it, a skip l
 })
 
 test('the closeout Review and Verification items ask for their skills by label, the reviewer prompt path aside', async () => {
-  // Ticket 069: a large branch's turn. The reviewer prompt is named by its path, so it reads as no skill.
+  // Ticket 069: a large branch's turn on a full route. The reviewer prompt is named by its path, so it reads as no skill.
   const text = ADAPTER_TEXTS.closeoutReview
   expect(stopHold(1, text)).toEqual([{ kind: 'nudge', t: 1, hook: 'closeout', named: ['standards-and-spec-review', 'verification-before-completion'], holdKind: 'justified-skip', isStop: true, items: [{ label: 'Review', skill: 'standards-and-spec-review' }, { label: 'Verification', skill: 'verification-before-completion' }] }])
   const followed = summarize([prompt(), ...stopHold(2, text), load('standards-and-spec-review', 3), load('verification-before-completion', 4), turnEnd(5)])

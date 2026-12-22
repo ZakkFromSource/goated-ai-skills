@@ -22,9 +22,10 @@ This skill replaces no implementation, TDD, review, doc sync, or handoff work: i
 
 Load the full controller when work is complex, high-risk, delegated,
 multi-surface, or explicitly audited, where many claims, evidence sources,
-and skipped checks need reconciling. Those conditions always hold when the task's route is `full`, a subagent
-changed code, a security-sensitive file changed, or the branch's work is 400
-or more changed lines.
+and skipped checks need reconciling. Those conditions always hold when the
+route is `full`, a subagent changed code, or a security-sensitive file
+changed. Branch size alone does not: a passing check after the last code
+change suffices.
 
 For narrow, low-risk, single-surface work, verify directly from shared policy:
 name the claim, gather fresh matching evidence, report failures or skips, and
