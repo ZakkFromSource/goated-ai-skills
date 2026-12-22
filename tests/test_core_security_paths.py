@@ -155,6 +155,32 @@ class ProjectPathTests(SecurityPathsTestCase):
                 self.assert_sensitive(sensitive, project, {
                     "kind": "shell_command", "shell": "posix", "command": command})
 
+    def test_a_write_after_a_cd_that_cannot_be_followed_is_matched_as_written(self) -> None:
+        """The file's folder is unknown, so no checkout's name is taken off its path."""
+
+        self.folder("ws")
+        self.folder("ws/app", "clone")
+        self.folder("ws/auth", "clone")
+        self.folder("ws/web", "clone")
+        self.folder("repo", "clone")
+        self.folder("repo/k8s", "clone")
+        self.folder("repo/src/auth")
+        for project, working, command, sensitive in (
+            ("ws", "ws", "cd web && cp a.json auth/a.json", True),
+            ("ws", "ws", 'cd "$REPO" && cp a.json auth/a.json', True),
+            ("ws", "ws/app", 'cd "$D" && cp a.json ../auth/a.json', True),
+            ("repo", "repo", "cd deploy && cp a.yaml k8s/a.yaml", True),
+            # This one can be followed: `auth/` is a folder of the `web` clone.
+            ("ws", "ws", "cd ./web && cp a.json auth/a.json", True),
+            # Nor is the session's folder put on it: the `cd` may have left that folder.
+            ("repo", "repo/src/auth", "cd other && cp a.json b.json", False),
+            ("ws", "ws", "cd web && cp a.json b.json", False),
+        ):
+            with self.subTest(command=command):
+                self.assert_sensitive(sensitive, self.root / project, {
+                    "kind": "shell_command", "shell": "posix", "command": command},
+                    self.root / working)
+
     def test_a_write_to_unnamed_files_is_not_placed_in_the_session_folder(self) -> None:
         project = self.folder("app", "clone")
         working = self.folder("app/src/auth")
@@ -214,9 +240,32 @@ class ExampleEnvCommentTests(SecurityPathsTestCase):
         for removed, added in (("# ", ""), ("#", ""), ("# Set this: ", ""), ("# a", ""),
                                ("# ", "\n"), ("# a", "# a\n"), ("A=1\n# ", "A=1\n"),
                                ("# a\n", "# a"), ("A=1\n", "A=1\n# "), ("\n", ""),
-                               ("\nA=1", "A=1"), ("\n# a", "# a")):
+                               ("\nA=1", "A=1"), ("\n# a", "# a"),
+                               # Spaces alone show no line break to keep.
+                               (" ", "\n"), ("  ", " \n ")):
             with self.subTest(removed=removed, added=added):
                 self.assert_sensitive(True, project, edit(".env.example", removed, added))
+
+    def test_a_line_break_other_than_a_newline_is_sensitive(self) -> None:
+        """Some readers of the file end the comment there, so what follows is a setting."""
+
+        project = self.folder("app", "clone")
+        for line_break in ("\r", "\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029"):
+            for removed, added in (("# a", f"# a{line_break}X=1"), (f"# a{line_break}X=1", "# a")):
+                with self.subTest(removed=removed, added=added):
+                    self.assert_sensitive(True, project, edit(".env.example", removed, added))
+
+    def test_windows_line_endings_are_read_as_newlines(self) -> None:
+        project = self.folder("app", "clone")
+        for removed, added, sensitive in (
+            ("# a\r\nA=1\r\n", "# b\r\nA=1\r\n", False),
+            ("# a\r\n", "", False),
+            ("A=1", "# a\r\nA=1", False),
+            ("\r\n# a\r\n", "\r\n# a\r\n# b\r\n", False),
+            ("# a\r\n", "# a\r\nA=1\r\n", True),
+        ):
+            with self.subTest(removed=removed, added=added):
+                self.assert_sensitive(sensitive, project, edit(".env.example", removed, added))
 
     def test_a_change_whose_lines_are_not_shown_is_sensitive(self) -> None:
         project = self.folder("app", "clone")

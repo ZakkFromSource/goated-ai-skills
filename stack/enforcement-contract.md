@@ -888,9 +888,18 @@ a worktree folder named `12-tokens-per-second` or in a project under
 - A project folder inside a larger checkout is matched from that checkout's
   root, so the folders between them count.
 - A relative path is placed from the session's folder first, so `render.py`
-  written from `src/auth/` is `src/auth/render.py`.
-- When no root can be found, as for a path holding a variable, the whole path
-  is used.
+  written from `src/auth/` is `src/auth/render.py`. The event model gives one
+  session folder, not one per call. So once a session changes folder in a
+  turn, the turn's end places the turn's earlier relative paths from the new
+  folder, and may judge one differently from the gate (a known limit).
+- When no root can be found, the whole path is used as written: a path
+  holding a variable, or a relative shell target after a `cd` the core cannot
+  follow ([Folder Changes](#folder-changes)). So in a workspace holding the
+  clones `auth/` and `web/`, `cd web && cp a.json auth/a.json` is sensitive,
+  and from `src/auth/`, `cd other && cp a.json b.json` is not. The closeout
+  places such a target where
+  [its own checkout rule](#the-closeouts-own-checkout) can, in a folder that
+  exists, and then matches it there.
 
 A file write that changes only the comments of `.env.example`, `.env.sample`,
 or `.env.template` is not a security-sensitive change (round 8, R3). It is
@@ -2130,11 +2139,21 @@ of it: removing `# ` from `# DEBUG=1` turns a setting on, though neither text
 holds one. So the edit also counts unless replaced text that starts with a
 line break still does, and replaced text that ends in a comment or a line
 break still ends in the same one (Ticket 181). Deleting a comment line passes
-when the edit takes its line break too. A setting line the edit shows is taken
-for a whole line, and a comment it starts with for the start of one. Two
-edits therefore still read as comments only: one inside a value after its `#`,
-and one that puts a comment above `DEBUG=1` where the file holds only
-`# DEBUG=1`.
+when the edit takes its line break too. Replaced text of spaces alone, and any
+text holding a line break other than `\n` or `\r\n` (a lone `\r`, `\x0b`,
+`\x85`, U+2028, and the like, `UNSURE_LINE_BREAK_RE`), always count.
+
+A setting line the edit shows is taken for a whole line, and a comment it
+starts with for the start of one. An edit where either is untrue still reads
+as comments only, which is an accepted gap:
+
+- one inside a value after its `#`;
+- one that shows part of a setting line, such as putting a comment above
+  `DEBUG=1` where the file holds only `# DEBUG=1`, or a new line after
+  `API_KEY=` where the file holds `API_KEY=abc`;
+- one that removes a comment at the end of a setting line with its line
+  break, such as `# a` and the break after it where the file holds `X=1 # a`
+  above `Y=2`, which joins the two lines.
 
 Two limits: an install in text the core can't read is not seen
 ([Commands Inside Text](#commands-inside-text)); and an install whose

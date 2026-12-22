@@ -115,6 +115,17 @@ Recorded 2026-12-22, for the reviewer.
   check read removing `# ` from `# DEBUG=1` as comment-only. An edit that may
   join or split a line it does not show whole now counts. So deleting a
   comment line is spared only when the edit takes its line break too.
-- **Accepted gap.** The core sees only the edit's text, so putting a comment
-  above `DEBUG=1` where the file holds only `# DEBUG=1` still reads as
-  comment-only, as does an edit inside a value after its `#`.
+- **Accepted gaps.** The core sees only the edit's text. It takes a setting
+  the edit shows for a whole line, and a comment it starts with for the start
+  of one. Where either is untrue, the edit still reads as comment-only: a
+  comment put above `DEBUG=1` where the file holds only `# DEBUG=1`, an edit
+  inside a value after its `#`, or `# a` and its line break removed after
+  `X=1`, which joins the next line. The contract lists them.
+- **Review fixes.** A relative shell target after a `cd` the core cannot
+  follow is matched by its path as written, not from the session's folder.
+  Replaced text of spaces alone, and text with a line break other than `\n`
+  or `\r\n`, no longer read as comment-only.
+- **Known limit.** The event model carries one session folder, not one per
+  call. When a session changes folder during a turn, the turn's end places
+  the turn's earlier relative paths from the new folder, so the gate and the
+  Security item can disagree on one.

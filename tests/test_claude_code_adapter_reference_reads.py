@@ -1026,6 +1026,16 @@ class SecurityChecklist(ReferenceReadsTestCase):
         self.assertOwes(s.call("Edit", edit(f"{copy}/src/tokens.py", "total = 1")),
                         "code-security-review/references/security-review-checklist.md")
 
+    def test_a_write_after_a_cd_that_cannot_be_followed_adds_its_category(self) -> None:
+        """Ticket 181's review: a checkout at `k8s/` in the session's folder
+        takes nothing off a path written from another, unknown folder."""
+
+        s = self.first_turn("code-security-review")
+        (s.project / "k8s" / ".git").mkdir(parents=True)
+        self.assertPasses(s.call("Bash", {"command": "cd deploy && cp a.yaml k8s/a.yaml"}))
+        self.assertOwes(s.call("Edit", edit("src/auth/login.py", "check()")),
+                        "code-security-review/references/security-review-checklist.md")
+
     def test_a_write_to_a_file_that_is_not_sensitive_is_not_held(self) -> None:
         s = self.first_turn("code-security-review")
         s.call("Edit", edit("src/auth/login.py", "check()"))

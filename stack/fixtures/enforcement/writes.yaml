@@ -1762,6 +1762,23 @@ scenarios:
       - call: *copy_auth
       - call: *project_tokens
 
+  - name: a shell write after a cd that cannot be followed is matched by its path as written
+    # `auth/` here is a clone, but the file is written from a folder the core does not know.
+    covers:
+      - {gate: security, case: holds}
+      - {gate: security, case: clears, way: proof}
+    setup:
+      files: {auth/.git: "gitdir: /elsewhere/.git/worktrees/auth\n"}
+    steps:
+      - prompt: {type: prompt, author: person, text: Copy the settings into the web app.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &web_auth {kind: shell_command, shell: posix, command: "cd web && cp a.json auth/a.json"}
+        expect: *security_held
+      - call: {kind: shell_command, shell: posix, command: "cd web && cp a.json b.json"}
+      - call: {kind: skill_load, skill: code-security-review}
+      - call: *web_auth
+
   - name: comments alone in an example env file are not security-sensitive
     covers:
       - {gate: security, case: near-miss}

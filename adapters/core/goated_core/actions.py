@@ -315,6 +315,9 @@ SETUP_FILE_RE = re.compile(
 # a change to their comments alone is no setup (round 7, R9) and not
 # security-sensitive (round 8, R3); see `_env_comments_only`.
 EXAMPLE_ENV_FILES = frozenset({".env.example", ".env.sample", ".env.template"})
+# A line break other than `\n` or `\r\n`, where some readers of an env file end
+# a line and others do not: those `str.splitlines` splits at.
+UNSURE_LINE_BREAK_RE = re.compile("\r(?!\n)|[\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")
 
 
 class SinceCompaction(NamedTuple):
@@ -746,7 +749,8 @@ def check_action(call: Call, turn: Turn, overrides: dict,
         inside = [t for t in command.write_targets
                   if _in_project(t, project, t not in command.unplaced_targets)]
         paths = [_norm(t) for t in inside]
-        holds.add(lambda: _security_hold(paths, None, proof, project))
+        files = [(_norm(t), t not in command.unplaced_targets) for t in inside]
+        holds.add(lambda: _security_hold(files, None, proof, project))
         holds.add(lambda: next(filter(None, map(reviewed, paths)), None))
         # A script's write to a path built at run time is inside, and code (UNNAMED_FILES).
         scripted = [_norm(t) for t in inside if t in command.script_targets]
@@ -787,7 +791,7 @@ def check_action(call: Call, turn: Turn, overrides: dict,
         landable = _may_land(call)
         if _in_project(path, project):
             # A scratch file elsewhere is not the project's design or security.
-            holds.add(lambda: _security_hold([path], call, proof, project))
+            holds.add(lambda: _security_hold([(path, True)], call, proof, project))
             holds.add(lambda: reviewed(path))
             holds.add(lambda: _bar_guard_hold(path, call, proof, project))
             holds.add(lambda: _design_hold({path: _small_edit(call)}, call, proof,
@@ -1401,15 +1405,16 @@ def _reviewer_returned(call, proof: _Proof, spawn_templates: dict[str, list[str]
     )
 
 
-def _security_hold(paths: list[str], write: Call | None, proof: _Proof,
+def _security_hold(files: list[tuple[str, bool]], write: Call | None, proof: _Proof,
                    project: Project | None) -> Hold | None:
-    """Hold a write to the project files `paths`, one call's, while its change
+    """Hold a write to the project files `files`, one call's, while its change
     to any is security-sensitive, until `code-security-review` loads or is
-    skipped; one hold names every such file. `write` is as
-    `sensitive_category` takes it."""
+    skipped; one hold names every such file. Each file is its path and
+    whether it is placed, which, like `write`, is as `sensitive_category`
+    takes it."""
 
-    sensitive = [(_file_name(p), c) for p in paths
-                 if (c := sensitive_category(p, project, write))]
+    sensitive = [(_file_name(p), c) for p, placed in files
+                 if (c := sensitive_category(p, placed, project, write))]
     if not sensitive or proof.loaded_or_skipped(SECURITY_SKILL):
         return None
     surfaces = _listed([f"\"{name}\" ({category})" for name, category in sensitive])
@@ -1917,7 +1922,8 @@ def _reference_edit(path: str | None, write: Call | None, proof: _Proof,
     if path is None:
         return reference_reads.Edit(is_code=False, is_test=False, added_code=[], gates=gates,
                                     test_never_failed=never_failed)
-    category = sensitive_category(path, project, write)
+    # `check_action` hands this gate only the files it can place.
+    category = sensitive_category(path, True, project, write)
     cwd = project.cwd if project else None
     added = design_reads.added_lines(path, write, cwd)
     return reference_reads.Edit(
@@ -2280,7 +2286,7 @@ def check_closeout(turn: Turn, overrides: dict, namespaces: tuple[str, ...] = ()
     `subagents` maps the agent id of each subagent this turn spawned to its
     turns. Their code changes count as made at the spawn; a subagent that ran
     a check after its own last change has already proved them. Only files
-    of the session's own checkout count (Ticket 162; see `_changed_paths`):
+    of the session's own checkout count (Ticket 162; see `_changed_files`):
     a scratch file elsewhere, or a file in another worktree nested in the
     project, does not.
 
@@ -2415,7 +2421,8 @@ def closeout_note(turn: Turn, call: Call, overrides: dict, namespaces: tuple[str
     `check_closeout` takes them, so the note names the Reads item too.
     """
 
-    if not any(map(_is_code_change, _changed_paths(call, project, own_checkout=True))):
+    if not any(_is_code_change(path)
+               for path, _ in _changed_files(call, project, own_checkout=True)):
         return CloseoutNote()
     if not (call.id and any(c.id == call.id for c in turn.calls)):
         turn.calls.append(call)
@@ -2979,7 +2986,8 @@ def _env_comments_only(write: Call) -> bool:
     holds the same other lines, trailing space aside, as the text it writes.
     A whole-file write, a write with no edits, or an edit whose text is not
     shown may change a setting, so it is not. Nor is an edit that may join or
-    split a line only part of which it shows (`_keeps_line_edges`)."""
+    split a line only part of which it shows (`_keeps_line_edges`), or one
+    whose lines cannot be told for certain (`UNSURE_LINE_BREAK_RE`)."""
 
     if _file_name(_norm(write.path).lower()) not in EXAMPLE_ENV_FILES:
         return False
@@ -2993,6 +3001,8 @@ def _env_comments_only(write: Call) -> bool:
         return settings(removed) == settings(added) and _keeps_line_edges(removed, added)
 
     return all(removed is not None and added is not None
+               and not UNSURE_LINE_BREAK_RE.search(removed)
+               and not UNSURE_LINE_BREAK_RE.search(added)
                and comments_only(removed.split("\n"), added.split("\n"))
                for removed, added in write.edits)
 
@@ -3009,11 +3019,13 @@ def _keeps_line_edges(removed: list[str], added: list[str]) -> bool:
     edit may start or stop inside a line, whose rest it does not show, so
     removing `# ` from `# DEBUG=1` turns the setting on, though both texts
     hold no setting. So text that starts with a line break still must, and
-    text that ends in a comment or a line break must still end in one. A
-    setting it shows is taken for a whole line, as is a comment it starts with."""
+    text that ends in a comment or a line break must still end in one. Spaces
+    alone, with no line break, may be any part of a line, so no change to
+    them is sure to keep it. A setting it shows is taken for a whole line, as
+    is a comment it starts with."""
 
     starts = _env_line_kind(removed[0]) != "blank" or (
-        len(added) > 1 and _env_line_kind(added[0]) == "blank")
+        len(removed) > 1 and len(added) > 1 and _env_line_kind(added[0]) == "blank")
     last = _env_line_kind(removed[-1])
     return starts and last in ("setting", _env_line_kind(added[-1]))
 
@@ -3068,7 +3080,7 @@ class _Changes:
     (`is_doc`), in order; `paths` are the changed files a Read can name. Changes a spawned
     subagent made count as made at its spawn. With `own_checkout`, as the
     closeout reads them (Ticket 162), only changes to the session's own
-    checkout count (see `_changed_paths`).
+    checkout count (see `_changed_files`).
     """
 
     def __init__(self, turn: Turn, subagents: dict, project: Project | None,
@@ -3115,19 +3127,20 @@ def _is_code_change(path: str) -> bool:
 
 def _changes(turn: Turn, subagents: dict, project: Project | None, own_checkout: bool = False):
     """Yield a `_Change` for each finished call that changed project files, in
-    order; `own_checkout` as `_changed_paths` takes it."""
+    order; `own_checkout` as `_changed_files` takes it."""
 
-    def categories(call: Call, paths: list[str]) -> list[str]:
+    def categories(call: Call, files: list[tuple[str, bool]]) -> list[str]:
         write = call if call.kind == events.FILE_WRITE else None
-        return [category for path in paths
-                if (category := sensitive_category(path, project, write)) is not None]
+        return [category for path, placed in files
+                if (category := sensitive_category(path, placed, project, write)) is not None]
 
     for index, call in enumerate(turn.calls):
         if call.ok and call.agent_id in subagents and call.kind == events.SPAWN:
             calls = [c for sub_turn in subagents[call.agent_id] for c in sub_turn.calls]
-            changed = [_changed_paths(c, project, own_checkout) for c in calls]
+            changed = [_changed_files(c, project, own_checkout) for c in calls]
             if any(changed):
-                code = [i for i, paths in enumerate(changed) if any(map(_is_code_change, paths))]
+                code = [i for i, files in enumerate(changed)
+                        if any(_is_code_change(path) for path, _ in files)]
                 # As for the main agent, a comment-only edit needs no check after it.
                 unproven = [i for i in code if not (
                     calls[i].kind == events.FILE_WRITE
@@ -3136,25 +3149,28 @@ def _changes(turn: Turn, subagents: dict, project: Project | None, own_checkout:
                     not unproven or _proves_itself(calls[unproven[-1]], project)
                     or bool(_checks(calls[unproven[-1] + 1 :], project))
                 )
-                yield _Change(index, [p for paths in changed for p in paths],
-                              [category for c, paths in zip(calls, changed)
-                               for category in categories(c, paths)],
+                yield _Change(index, [path for files in changed for path, _ in files],
+                              [category for c, files in zip(calls, changed)
+                               for category in categories(c, files)],
                               proven, by_subagent=True)
             continue
-        paths = _changed_paths(call, project, own_checkout)
-        if paths:
+        files = _changed_files(call, project, own_checkout)
+        if files:
             edited = call.kind == events.FILE_WRITE
             comment_only = edited and design_reads.comment_only(call.path, call)
             # Comments do not run, so a comment-only edit is already proved (Ticket 116).
-            yield _Change(index, paths, categories(call, paths),
+            yield _Change(index, [path for path, _ in files], categories(call, files),
                           comment_only or _proves_itself(call, project),
                           comment_only,
                           added_lines=countable_lines(call) if edited else None,
                           new_lines=new_lines(call) if edited else None)
 
 
-def _changed_paths(call, project: Project | None, own_checkout: bool = False) -> list[str]:
-    """The project files one finished call changed; only real write targets count.
+def _changed_files(call, project: Project | None,
+                   own_checkout: bool = False) -> list[tuple[str, bool]]:
+    """The project files one finished call changed, each as its path and
+    whether it is placed: False when the folder a relative path is taken from
+    is unknown, and for `UNNAMED_FILES`. Only real write targets count.
 
     With `own_checkout` (Ticket 162), only files of the session's own
     checkout count: a file inside another checkout nested in the project,
@@ -3180,7 +3196,7 @@ def _changed_paths(call, project: Project | None, own_checkout: bool = False) ->
                        if _folder_exists(folder, project)}
     else:
         return []
-    paths = []
+    files = []
     for target in filter(None, targets):
         if target in assumed:
             path, placed = assumed[target].rstrip("/\\") + "/" + target, True
@@ -3188,8 +3204,8 @@ def _changed_paths(call, project: Project | None, own_checkout: bool = False) ->
             path, placed = target, target not in unplaced
         if (_in_own_checkout(path, project, placed) if own_checkout
                 else _in_project(path, project, placed)):
-            paths.append(_norm(path))
-    return paths + ([UNNAMED_FILES] if unnamed else [])
+            files.append((_norm(path), placed))
+    return files + ([(UNNAMED_FILES, False)] if unnamed else [])
 
 
 def _folder_exists(folder: str, project: Project) -> bool:
@@ -3639,27 +3655,33 @@ def security_category(path: str) -> str | None:
     return None
 
 
-def sensitive_category(path: str, project: Project | None, write: Call | None) -> str | None:
+def sensitive_category(path: str, placed: bool, project: Project | None,
+                       write: Call | None) -> str | None:
     """The security category that makes a change to the project file at `path`
-    security-sensitive, or None. `write` is the call that makes the change,
-    or None when it is a shell command. The `security` gate, the Security and
-    Verification closeout items and the `sensitive-category-count` signal all
-    ask it, so they cannot disagree.
+    security-sensitive, or None. `placed` is False when `path` is relative to
+    a folder the command left unknown (`ShellCommand.unplaced_targets`).
+    `write` is the call that makes the change, or None when it is a shell
+    command. The `security` gate, the Security and Verification closeout
+    items and the `sensitive-category-count` signal all ask it, so one rule
+    answers for them.
 
     A change to only the comments of an example env file is not sensitive
     (`_env_comments_only`, round 8's R3). A file is matched by its place in
     its checkout or project (`_places_from_root`, round 8's R2), so no folder
-    above that counts. Test code is spared a category a word in its name
-    selects (round 6, R9): a code file that is a test file (`is_test`),
-    matched as `TEST_CODE_SPARED` says, as `tests/test_login_x.py` is by
-    `login`. A test file that is not code (`tests/.env`), and test code
-    matched by its kind (`migrations/0001_test.sql`), stay sensitive."""
+    above that counts; one not placed is matched by its path as written,
+    since the session's folder says nothing about where it is. Test code is
+    spared a category a word in its name selects (round 6, R9): a code file
+    that is a test file (`is_test`), matched as `TEST_CODE_SPARED` says, as
+    `tests/test_login_x.py` is by `login`. A test file that is not code
+    (`tests/.env`), and test code matched by its kind
+    (`migrations/0001_test.sql`), stay sensitive."""
 
     if path == UNNAMED_FILES or (write is not None and _env_comments_only(write)):
         return None
-    if project and security_category(_from_session_folder(path, project)) is None:
+    if placed and project and security_category(_from_session_folder(path, project)) is None:
         return None  # No part of the path matches, so finding its root would change nothing.
-    categories = [category for place in _places_from_root(path, project)
+    places = _places_from_root(path, project) if placed else [path]
+    categories = [category for place in places
                   if (category := security_category(place)) is not None]
     if TEST_CODE_SPARED.intersection(categories) and is_code(path) and is_test(path, project):
         categories = [c for c in categories if c not in TEST_CODE_SPARED]

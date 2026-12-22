@@ -3501,6 +3501,30 @@ class SetupCloseoutTests(AdapterTestCase):
                     self.assertEqual("- Security:" in asked, sensitive)
                     self.assertEqual("- Verification:" in asked, sensitive)
 
+    def test_a_subagents_write_after_a_cd_that_cannot_be_followed(self) -> None:
+        """Ticket 181's review: a checkout at `k8s/` in the session's folder
+        takes nothing off a path written from another, unknown folder."""
+
+        for command, sensitive in (("cd deploy && cp a.yaml k8s/a.yaml", True),
+                                   ("cd deploy && cp a.yaml b.yaml", False)):
+            with self.subTest(command=command):
+                s = self.fresh()
+                (s.project / "k8s" / ".git").mkdir(parents=True)
+                s.prompt("Update the deployment.")
+                s.load(ROUTER)
+                s.say("goated-route: direct")
+                s.load("code-security-review")
+                s.brief_with_handoff()
+                agent = s.subagent("e1")
+                agent.prompt("Update the deployment.", hook=False)
+                agent.load("code-security-review")
+                agent.call("Bash", {"command": command}, agent_id="e1",
+                           agent_type="general-purpose")
+                s.spawn("e1", BRIEF)
+                asked = stop(s).get("reason", "")
+                self.assertEqual("- Security:" in asked, sensitive)
+                self.assertEqual("- Verification:" in asked, sensitive)
+
     def test_a_settings_file_outside_the_project_does_not_count(self) -> None:
         """Ticket 058 (spec R9): a scratch live-check folder's settings are not
         the project's setup. The near miss, the same file in the project, counts."""
