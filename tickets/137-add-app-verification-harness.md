@@ -59,15 +59,15 @@ script steps, which then follow that spec's R1 to R3.
 
 ## Acceptance Criteria
 
-- [ ] `app-verification-harness` is implemented, registered, documented and
+- [x] `app-verification-harness` is implemented, registered, documented and
       listed under `engineering`, with fixtures for both modes.
 - [ ] A maintainer-approved trial on one real target project generates a
       harness skill that launches, drives one mapped feature, keeps its
       evidence after cleanup, and passes its own maintain mode.
-- [ ] The R7 decision is recorded, with contract rows and scenarios for any
+- [x] The R7 decision is recorded, with contract rows and scenarios for any
       enforced rule.
-- [ ] Skill evaluation runs, or its plan and residual risk are recorded.
-- [ ] No tracked file added names a model, a `.cursor/` path, or private
+- [x] Skill evaluation runs, or its plan and residual risk are recorded.
+- [x] No tracked file added names a model, a `.cursor/` path, or private
       context, and the repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
@@ -161,4 +161,45 @@ blind evaluation.
 
 ## Live Trial
 
-Not run. It waits for the maintainer to choose the project and approve the run.
+Run 2026-12-21 and 2026-12-22 on one real project the maintainer chose and
+approved: a Windows desktop app with a frameless window, local model servers,
+and a console mode. No driver was installed; the harness uses the accessibility
+API and input functions Windows already includes. The generated skill is
+uncommitted in that project, for its owner to review.
+
+- **Create mode: proven.** From the written steps alone: launch, health check,
+  one mapped feature driven with real desktop audio, evidence, cleanup. After
+  cleanup the evidence was present, nothing the run started was running, the
+  scratch copy was gone, and the owner's settings files were unchanged by hash.
+- **Maintain mode: five of five mapped features driven live.** Two journeys did
+  not prove their claims, and the harness, not the app, was at fault: one read
+  a file before it was written, and one trusted an accessibility flag the app
+  does not set. Both were corrected and driven again. No broken app behavior
+  was found.
+- **Still open:** the last correction guards every mouse action, so the mouse
+  journeys must be driven once more with the final helper. In the pass before
+  it, one drag, one resize, and one click were disturbed while the owner was
+  using the PC. The rerun waits until the PC is idle.
+
+What the trial changed in the skill's references:
+
+- Parent ids are not proof of a child process. An unrelated process, an hour
+  older than the run, was counted as the run's own because its parent's id had
+  been reused. It was not stopped. The old wording, "the recorded process and
+  its descendants", invited this.
+- Real mouse input needs a check of the window under the pointer. One click
+  did not reach its target while the owner was using the PC, and may have landed
+  in another window.
+- A drive step must check its own effect: a drag that stopped short was
+  reported as a success.
+- Launch must return when its output is captured. The app had inherited the
+  launcher's output, and the caller hung.
+- An app with no data-folder setting can be isolated by running a copy of its
+  code.
+- A harness correction makes earlier drives through that part stale.
+
+## Checks
+
+2026-12-22, after the reference changes: `validate_skills.py` and
+`compare_v1_v2_context.py` exit 0; all 1,670 unit tests pass, 3 skipped, run as
+ten parallel groups. Later edits touched only this ticket.

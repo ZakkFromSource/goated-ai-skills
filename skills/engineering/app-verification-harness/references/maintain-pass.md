@@ -43,6 +43,8 @@ short-lived commands.
   known state or relaunch.
 - If the health check fails because the harness is out of date, correct it and
   retry once before reporting `blocked`.
+- A correction to the harness makes earlier drives through the corrected part
+  stale. Drive those features again with the final version.
 - After each cleanup, check that earlier evidence is still at its location.
 - Remove what a failed attempt left behind before the next one, but keep its
   evidence.

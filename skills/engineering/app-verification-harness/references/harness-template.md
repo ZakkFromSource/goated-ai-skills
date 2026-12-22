@@ -66,7 +66,7 @@ Capture: <the action, the resulting state, and the side effect>.
 
 ## Cleanup
 
-<Commands that stop only the recorded process and its descendants, then remove
+<Commands that stop only the processes recorded at launch, then remove
 only this run's scratch folder. Then the checks: the port is free, the process
 is gone, and the evidence is still at its location.>
 
