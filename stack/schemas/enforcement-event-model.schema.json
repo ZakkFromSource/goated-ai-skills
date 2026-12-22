@@ -79,7 +79,7 @@
           "items": {"$ref": "#/$defs/skill_name"}
         },
         "context_docs": {
-          "description": "The project's own context documents that exist, as paths from the project's root: of `CONTEXT.md`, `docs/agents/context-matrix.md`, and `docs/agents/project-standards.md`, the ones the adapter found. The orientation hold and the closeout note name them. Absent or empty: none.",
+          "description": "The project's own context documents that exist, as paths from the project's root: of `CONTEXT.md`, `docs/agents/context-matrix.md`, and `docs/agents/project-standards.md`, the ones the adapter found. The orientation hold and the closeout note name them. Once per session, at its first start with source `new` or `cleared`, the core also reads the checks that `docs/agents/project-standards.md` lists in its Commands And Checks table, if that profile is named here. Absent or empty: none.",
           "type": "array",
           "items": {"type": "string", "minLength": 1}
         }

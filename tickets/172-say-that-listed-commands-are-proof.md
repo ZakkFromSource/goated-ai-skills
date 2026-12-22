@@ -48,16 +48,16 @@ section to a directly linked reference, not by trimming a rule (Ticket 168).
 
 ## Acceptance Criteria
 
-- [ ] Both skills state the rule at the step that writes the table, and
+- [x] Both skills state the rule at the step that writes the table, and
       nothing in them needs an adapter or this repo.
-- [ ] No rule left either skill. If one moved, the ticket names where it
+- [x] No rule left either skill. If one moved, the ticket names where it
       lives now, and a new reference file is in the registry with its signal
       or advisory reason.
-- [ ] Both `SKILL.md` files stay at or under 1,500 words.
-- [ ] The schema description matches what the core does.
-- [ ] The hook decision is recorded here (expected: none, since the core
+- [x] Both `SKILL.md` files stay at or under 1,500 words.
+- [x] The schema description matches what the core does.
+- [x] The hook decision is recorded here (expected: none, since the core
       already reads the table).
-- [ ] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
+- [x] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
 
 ## Expected Proof
 
@@ -72,3 +72,24 @@ section to a directly linked reference, not by trimming a rule (Ticket 168).
 
 - Changing what counts as a check, which is Ticket 170.
 - Changing the table's columns.
+
+## Outcome
+
+- The rule is in step 6 of `quality-gates` and step 7 of
+  `project-standards-calibration`, the steps that write the table.
+- Moved, word for word: step 6's code-style rules in
+  `project-standards-calibration` (when evidence settles the style, the
+  posture question and its choices, how to record the answer or a skipped
+  question, and never storing programming level) now live in its
+  `references/code-style-posture.md`. Step 6 says to read it before asking
+  or recording anything about style. No other rule moved or was removed.
+- The new reference is in the registry with an advisory reason: whether a
+  project's style is still undecided is a judgment no tool call shows.
+- Word counts: `project-standards-calibration` 1,383, `quality-gates` 1,380.
+  The first is no longer on the validator's near-limit line, so the pinned
+  output in `tests/test_validator_compatibility.py` drops it.
+- **Hook decision: none.** The core already reads the table (Ticket 167), and
+  neither skill's triggers, gate, route place, or script steps changed. The
+  new reference is advisory, so it adds no read hold.
+- The full test suite is deferred to the merge, as `AGENTS.md` says for a
+  ticket in a parallel wave.
