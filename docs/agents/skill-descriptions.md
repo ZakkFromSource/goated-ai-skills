@@ -84,7 +84,7 @@ wording can score differently after an update.
 
 | Date | Skill | Rejected wording | Evidence, before and after | Why it was rejected | Ticket or commit |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-22 | `receiving-code-review` | "Use when PR comments, review feedback, or a reviewer's findings need a verdict on each point, accept, reject, unclear, or ask the user, before any fix or reply." | Runs below: own requests 24 of 24 before, 48 of 48 after. | No gain. The old wording already found the skill every time. | Ticket 173 |
+| 2026-12-22 | `receiving-code-review` | "Use when PR comments, review feedback, or a reviewer's findings need a verdict on each point, accept, reject, unclear, or ask the user, before any fix or reply." | Runs below: own requests 24 of 24 before, 48 of 48 after across both new lists. Neighbours' requests 48 of 48 before, 95 of 96 after across both new lists. | No gain. The old wording already found the skill every time. | Ticket 173 |
 | 2026-12-22 | `write-a-spec` | "Use when asked to write a spec, PRD, or requirements, or when fuzzy product or delivery intent needs one before architecture, ticket slicing, or implementation." | Runs below: own requests 24 of 24 before, 24 of 24 after. Neighbours' requests 48 of 48 before, 47 of 48 after. | No gain. One `grill-with-docs` request went to `grill-me` in one run, which may be chance. | Ticket 173 |
 | 2026-12-22 | `write-a-spec` | "Use when asked for a spec or PRD, or when fuzzy product or delivery intent needs one before architecture, ticket slicing, or implementation." | Runs below: own requests 24 of 24 before, 24 of 24 after. Neighbours' requests 48 of 48 before and after. | No gain. | Ticket 173 |
 
@@ -92,8 +92,12 @@ wording can score differently after an update.
 (`claude-opus-5-6`, medium effort), with no tools or installed skills. Each
 got all 50 names and descriptions, in full or cut to 60 characters, and named
 a skill for the same 24 requests: six for each of the two skills and 12 for
-their neighbours. Each list and length ran twice. This was a choice from a
-list, not a live session. The old wording scored full marks, so the runs could
+their neighbours. There were three lists: today's; the new
+`receiving-code-review` with the "spec, PRD, or requirements" `write-a-spec`;
+and the new `receiving-code-review` with the "spec or PRD" `write-a-spec`.
+Both skills changed together in the two new lists, so the single miss can't be
+pinned on one description. Each list and length ran twice. This was a choice
+from a list, not a live session. The old wording scored full marks, so the runs could
 show harm but no gain; a harder set of requests, or a smaller model, still
 could.
 

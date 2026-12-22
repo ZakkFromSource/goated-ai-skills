@@ -53,7 +53,9 @@ documentation first, since they may have changed.
 - [x] Each kept edit has an evaluation behind it; each rejected one is in
       the ledger with its reason.
 - [ ] The words that set each skill apart come early in its description.
-      Not met: the edits that did this were rejected (see Outcome).
+      Not met: the edits that did this were rejected (see Outcome). The
+      maintainer accepted it as not met on 2026-12-22, because the evaluation
+      gave no reason to change the wording.
 - [x] `docs/install.md` notes the Codex and Hermes defaults, checked on the
       day of the change.
 - [x] The hook decision for the changed triggers is recorded here.
