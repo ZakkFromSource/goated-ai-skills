@@ -261,7 +261,7 @@ file (see [Holds](#holds)).
 | `router-first` | strict | A write, spawn, or command while the router does not count as loaded; a command made only of plain reads passes | The router counts as loaded; or, until a person's prompt opens a turn, the session's first prompt is a brief with a route line; or, in the task that brief's turn started and with no compaction since, the turn's route line is `goated-route: continue`, whoever's prompt opened it; or, in a turn a person's prompt opened in a routed task an earlier turn started, compacted or not, the turn's route is `goated-route: continue`, by a line or by having no route line (see [Prompts, Turns, And Tasks](#prompts-turns-and-tasks)) | `proof`, `brief-route`, `task-route`, `override` | The router's "use at the start of each new task before the first edit or command" |
 | `route-line` | strict | The first write or spawn after each prompt until the turn has a valid route line, except in a turn a person's or another session's prompt opened in a session with a task, which runs as `continue` (see [Prompts, Turns, And Tasks](#prompts-turns-and-tasks)); also `goated-route: continue` when no task is known | A valid route line in the turn | `route-line`, `override` | The router's output contract |
 | `pipeline` | strict | A write or spawn while a `requires:` skill of the task does not count as loaded; in a session routed by its brief on a `standard` or `full` route, also while orientation is unmet and the orientation skill is installed; that hold names the project's context documents that exist (see [Calling The Core](#calling-the-core)). A spawn of a read-only agent passes | Each listed skill counts as loaded; orientation by its skill's load, by whole reads or whole prints of three distinct files, or by reads or prints, whole or in part, of five distinct project files, one file read and printed under two spellings counting once; a search that prints matching lines never counts (see [File Prints](#file-prints)) | `proof`, `route-line`, `override` | The router's route line ("must load before the first write") and the shared policy's corrected route line |
-| `commit` | strict | A commit, by a git command (not a dry run) or a `commit` call | `commit-message` counts as loaded, an inline message passes the content check, and a [change read](#change-reads) follows the last change to code that is not a comment-only edit, or, in a turn with no such change, comes anywhere in the turn | `proof`, `override` | `commit-message` ("use before any Git commit") |
+| `commit` | strict | A commit, by a git command (not a dry run) or a `commit` call, or an unread command that looks like one ([Failing Open](#failing-open)) | `commit-message` counts as loaded, an inline message passes the content check, and a [change read](#change-reads) follows the last change to code that is not a comment-only edit, or, in a turn with no such change, comes anywhere in the turn | `proof`, `override` | `commit-message` ("use before any Git commit") |
 | `pull-request` | strict | Opening a pull or merge request, by a `gh` or `glab` command or a `pull_request` call | `pr-description` counts as loaded, and a change read follows the last change to any project file | `proof`, `override` | `pr-description` |
 | `pr-review` | justified-skip | Opening a pull or merge request that changes 400 or more lines of non-test code against its base. It is judged together with `pull-request`, so both may hold the same call | `standards-and-spec-review` counts as loaded, and a change read follows the last change | `proof`, `skip-line`, `override` | `standards-and-spec-review`'s rule to review a branch of 400 or more changed lines in code outside test paths (`skills/engineering/standards-and-spec-review/SKILL.md`) |
 | `spawn` | strict | A spawn with a brief, except of a read-only agent | `handoff` counts as loaded and its `references/spawn-brief.md` is read whole, or `subagent-driven-development` counts as loaded and its implementer or reviewer prompt is read whole, or `adversarial-review` counts as loaded and its `references/reviewer-brief.md` is read whole; and the brief passes the content check, its report section's `Status` line included. A person's skip of `handoff` or `subagent-driven-development` stands it down; a skip of `adversarial-review` does not, since its brief serves only its own reviewers | `proof`, `override` | `handoff`, `subagent-driven-development`, and `adversarial-review` |
@@ -274,7 +274,7 @@ file (see [Holds](#holds)).
 | `bar-guard` | justified-skip | A file write to a code file inside the project that adds a suppression comment, or adds a skip marker to a test file (see [Bar Guard](#bar-guard)): its text holds more of a marker than the text it replaces does, a whole-file write's replaced text being the file on disk. A shell write is not judged | A skip line naming the gate, `goated-skip: bar-guard: <reason>`, which waives no review; a skip line naming `standards-and-spec-review` does not clear it, nor does loading the skill. A person's `skip standards-and-spec-review` does | `skip-line`, `override` | `standards-and-spec-review`'s bar guard: the two of its five patterns one write shows plainly (agent-skills spec R4 and R7; Ticket 145) |
 | `conflict-resolution` | justified-skip | A write while a merge conflict is open in the turn: an edit whose removed text has a conflict marker at a line start, a write to a file a read, a file printer, or `git diff` showed with one, or any write after a merge, rebase, cherry-pick, revert, or pull reported a conflict, until it finishes or is aborted | `resolving-merge-conflicts` counts as loaded | `proof`, `skip-line`, `override` | `resolving-merge-conflicts` |
 | `repeated-failure` | justified-skip | A write once the same check has failed twice in a row in the turn. A run that only fails to load a missing module, the first run after a test file was written, a run with fewer failures than the one before, and a call that never ran (held, refused, or interrupted) neither add nor reset | `diagnose` counts as loaded | `proof`, `skip-line`, `override` | `diagnose` ("a check that keeps failing"); the hold names its premise step: fixes resting on one assumption test that premise before another fix (Ticket 128) |
-| `hard-limit` | strict | At every trust tier, a shell `git push` that is not a dry run and that forces a shared branch or pushes to a protected branch (see [Pushes](#pushes)). It reads no tier, and a subagent's push holds as the main agent's does | A person's own request for the push, in ordinary words, for that turn (see [Overrides](#overrides)); nothing the agent writes or loads clears it | `override` | The shared policy's hard limits (`stack/AGENTS.md`, Approval Modes; [ADR 0007](../docs/adr/0007-model-tiered-autonomy.md)): force-pushes to shared branches and pushes to protected branches always need explicit approval, and no grant covers them |
+| `hard-limit` | strict | At every trust tier, a shell `git push` that is not a dry run and that forces a shared branch or pushes to a protected branch (see [Pushes](#pushes)), or an unread command that looks like a push ([Failing Open](#failing-open)). It reads no tier, and a subagent's push holds as the main agent's does | A person's own request for the push, in ordinary words, for that turn (see [Overrides](#overrides)); nothing the agent writes or loads clears it | `override` | The shared policy's hard limits (`stack/AGENTS.md`, Approval Modes; [ADR 0007](../docs/adr/0007-model-tiered-autonomy.md)): force-pushes to shared branches and pushes to protected branches always need explicit approval, and no grant covers them |
 | `closeout` | justified-skip | A commit, judged beside the `commit` gate, or the turn's end, in a turn that changed code or a security-sensitive file or setup, changed a path the project lists as user-facing, or landed a write owing reads, while a [closeout item](#closeout-items) is unmet | Every item is met or skipped | `proof`, `changelog-line`, `skip-line`, `override` | The shared policy's closeout and the skills each item names |
 
 ## Closeout Items
@@ -600,14 +600,36 @@ A notice never holds.
 
 ## Failing Open
 
-The core never blocks because of its own failure. It allows the event, with
-a `fail_open` notice that says why, when:
+The core does not block because of its own failure, with one exception below.
+It allows the event, with a `fail_open` notice that says why, when:
 
 - the request cannot be read, or its `event_model` is not a version it knows;
 - the turns it needs cannot be read, or do not show the prompt the event
   belongs to;
 - it hits an internal error;
 - its state, where it keeps any, is unsafe to trust.
+
+**One exception: an unread command that looks like a commit or push is held**
+(Ticket 179, [ADR 0009](../docs/adr/0009-an-unread-commit-or-push-is-held.md);
+`unread_commands.py`). When the core fails while it reads a shell command of
+the turn, and the call about to run is a shell command whose raw text has the
+word `git` and, after it, `push` or `commit`, the call is held:
+
+- `push` holds under `hard-limit` and `commit` under `commit`, both strict,
+  and a text with both words meets both. It may only mention them. The hold
+  says that the core failed and asks for the command alone, written simply.
+- A person's [push request](#overrides) clears the first. As the core can't
+  tell what the command pushes, every branch and remote the request names
+  must be in the text, and the request must say "force" when the text may
+  force (`--force`, a short `-f`, `+main`, a deletion).
+- `skip commit-message`, or a typed commit message whose first line is in
+  the text, clears the second.
+- A subagent's call is held too, and no override applies to it.
+
+Any other call, and every other failure above, goes through with the notice.
+A failure stays while its command is in the turns the core reads, so later
+commits and pushes meet this hold too. No scenario can make the core fail, so
+`tests/test_core_unread_commands.py` proves this rule instead.
 
 State that cannot be read is reset, and a reset can only re-hold, never pass.
 A finished-call event has no action to let through, so its failure adds
@@ -1252,8 +1274,9 @@ May Leave Out](#what-an-adapter-may-leave-out)).
 Known gaps, where the gate holds nothing: settings given through the
 environment (`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`) or a prefix
 assignment on the command, which the gate's own git call does not see; a
-git alias or a push
-inside `bash -c` or a script; a push to a URL no configured remote has,
+git alias, a push inside a script, and the other text
+[Commands Inside Text](#commands-inside-text) lists as unseen, such as
+`bash -c "$CMD"`; a push to a URL no configured remote has,
 which has no remote-tracking refs, so only its `main` and `master` count
 as protected and nothing counts as shared; and a remote whose default
 branch is neither recorded nor `main` or `master`.
@@ -1424,11 +1447,8 @@ when one of its commands:
   heredoc's delimiter are each one whole word, as the command's own shell
   reads its quotes and escapes: `cat < 'a b'; git push` still pushes, and a
   `powershell` path may end in a backslash (`> C:\out\; git push`). The
-  commands such a word runs, quoted or not, are judged as any other
-  (`cat < "$(git push)"`, `` > "`git push`" ``, `cat < ${x:-$(git push)}`),
-  with those inside them. Past 20 such words inside one another, or where the
-  core can't find a word's end, its text is split at every quote and bracket
-  and each piece judged, so text that is no command may be taken for one;
+  commands inside such a word are read as
+  [Commands Inside Text](#commands-inside-text) says;
 - runs `tee`, `Tee-Object`, `cp`, `mv`, `rm`, `rmdir`, `touch`, `truncate`,
   `ln`, `unlink`, `shred`, or `patch`, or the cmd forms `copy`, `move`,
   `ren`, `rename`, `del`, `erase`, or `rd`;
@@ -1463,13 +1483,69 @@ when one of its commands:
   file.
 
 Text inside quotes, heredoc bodies, PowerShell here-strings, and comments is
-ignored, as are comparisons inside a `[[ ]]` test that is the command (after
+ignored, but for the [commands inside it](#commands-inside-text) that the
+shell runs. So are comparisons inside a `[[ ]]` test that is the command (after
 any `if`, `!`, or other keyword) and arithmetic in `$(( ))`, so
 `echo "a > b"`, `[[ $a > $b ]]`, and `ls # a > b` write nothing. Elsewhere
 `[[` is a plain word, so `cat [[ a > c ]]` writes `c`. Reads, test runs,
 `git status`, and `git checkout <branch>` stay free.
 
-**Folder changes.** A write target is read from the folder its command runs
+#### Commands Inside Text
+
+A command that the shell runs from inside text meets the same gates as the
+plain one (Ticket 179). There are two kinds:
+
+- **A substitution**, `$( )`, backquotes (`posix` only) or `<( )`, anywhere
+  its shell runs one: in a word, inside double quotes, in `${x:-…}`, in
+  arithmetic, in a redirect's file, in a heredoc with an unquoted delimiter,
+  and in a double-quoted here-string. So `echo "$(git push)"`,
+  `` X="`git push`" ``, and a heredoc's `$(git push)` push.
+- **Text handed to a shell as its commands**: `bash -c '…'` (also `sh`,
+  `dash`, `zsh`, `ksh`, `pwsh -Command` and `powershell '…'`), `eval '…'`,
+  `iex '…'`, and the standard input of a shell given no script, from a
+  heredoc, a here-string, or a pipe from a text producer
+  (`echo '…' | bash`). The text is what the shell gets, after the outer
+  shell takes off its own quotes and escapes, and it is read by the rules of
+  the shell that runs it.
+
+The rest stays data: single-quoted text, an escaped `\$(…)` or, in
+PowerShell, `` `$(…) ``, a search for "git push", a heredoc written to a
+file, a commit message in a quoted-delimiter heredoc, and the input of a
+script (`bash run.sh <<< 'git push'`) or of `bash -n`, which runs nothing.
+
+Text must also end where the shell ends it, or it would hide what follows.
+So the core follows the comments, heredocs, and `case` patterns inside a
+`$( )`, PowerShell's `<# #>` comments and here-strings, and its `--%`, after
+which the line is literal up to a `|` or `&&`.
+
+A hidden command changes the facts of the command around it as little as it
+can. Its folder is the one it starts in, and a `cd` inside moves nothing
+outside. A check in a substitution, `eval`, or a shell's input proves
+nothing; only `bash -c` and its kin hand one on ([Checks](#checks)). A
+command with any hidden command is no [plain read](#plain-reads).
+
+Past 20 texts inside one another, or where the core can't find a
+redirect word's end, the text is split at every quote and bracket and each
+piece judged, so text that is no command may be taken for one.
+
+Known gaps, where the command isn't seen because its text is known only when
+it runs, or passes through a program the core doesn't read:
+
+- a variable's value (`bash -c "$CMD"`, `iex $cmd`), `-EncodedCommand`, and
+  `& ([scriptblock]::Create('…'))`;
+- a script's own commands, one from `<( )` included (`bash <(echo '…')`),
+  a git alias, and code in another language (`python -c`), but for the files
+  an [inline script](#inline-scripts) writes;
+- text changed on its way (`echo '…' | sed … | bash`), printed by a group
+  (`{ echo '…'; } | bash`), or built by a `printf` format that takes values
+  (`printf 'git %s' push | bash`);
+- text handed on by another program: `cmd /c "…"` as one quoted string,
+  `ssh`, `docker exec`, `su -c`, `find -exec bash -c`, `trap`, and
+  `Start-Process`.
+
+#### Folder Changes
+
+A write target is read from the folder its command runs
 in, and a `cd` moves that folder only when the core is certain it ran and
 where it went. Only a plain `cd` in the command's leading `&&` chain is
 followed: the first command, or one joined to everything before it by `&&`
@@ -1995,8 +2071,8 @@ removed, or changed there, a commented-out setting turned on, a whole-file
 write, an edit that does not show its text, and a shell write still count,
 and so does any change to `.env` itself or another `.env.*` file.
 
-Two limits: an install inside `bash -c "…"` or another wrapped command
-string is not seen, as with every shell reading here; and an install whose
+Two limits: an install in text the core can't read is not seen
+([Commands Inside Text](#commands-inside-text)); and an install whose
 failure the command hides (`npm install foo || true`) still counts, since
 the core sees only the whole command's result.
 

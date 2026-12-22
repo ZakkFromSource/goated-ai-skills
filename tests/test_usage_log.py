@@ -255,6 +255,9 @@ class CoreLogTests(unittest.TestCase):
         self.assertEqual(usage_log.scripts_run(
             f'cd {skill} && cat < "$(cd ..; ls)" && python scripts/inventory_docs.py', POSIX,
             {inventory}), [inventory])
+        # A quoted substitution runs its script, from the folder it stands in.
+        self.assertEqual(usage_log.scripts_run(
+            f'cd {skill} && X="$(python scripts/inventory_docs.py)"', POSIX, {inventory}), [inventory])
         # Near misses: a folder change undone, or made relative to an unknown folder.
         for command in (f"pushd {skill} && popd && python scripts/inventory_docs.py",
                         f"cd {skill} && cd - && python scripts/inventory_docs.py",

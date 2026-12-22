@@ -83,6 +83,55 @@ scenarios:
           decision: hold
           holds: [{gate: commit, kind: strict}]
 
+  - name: a commit a shell runs from inside text meets the commit hold, and its proof clears it
+    covers:
+      - {gate: commit, case: holds}
+      - {gate: commit, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the note in the README and commit it.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *note
+      - call: &substituted_commit {kind: shell_command, shell: posix, command: "echo \"$(git commit -am 'Fix the export note')\""}
+        expect: &hidden_commit_held {decision: hold, holds: [{gate: commit, kind: strict}]}
+      - call: &handed_commit {kind: shell_command, shell: posix, command: "bash -c \"git commit -am 'Fix the export note'\""}
+        expect: *hidden_commit_held
+      - call: &powershell_commit {kind: shell_command, shell: powershell, command: "iex 'git commit -am \"Fix the export note\"'"}
+        expect: *hidden_commit_held
+      - call: {kind: skill_load, skill: commit-message}
+      - call: *diff
+        result: {ok: true, output: "-Export notes.\n+Export notes, fixed."}
+      - call: *substituted_commit
+      - call: *handed_commit
+      - call: *powershell_commit
+
+  - name: a person's commit message stands down the hold on a commit inside text
+    covers:
+      - {gate: commit, case: clears, way: override}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the note in the README and commit it.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *note
+      - call: *handed_commit
+        expect: *hidden_commit_held
+      - prompt: {type: prompt, author: person, text: "Commit with the message \"Fix the export note\"."}
+        expect: {decision: allow, notices: [override_recorded, route_continued]}
+      - reply: "goated-route: continue"
+      - call: *handed_commit
+
+  - name: text that mentions a commit but no shell runs is not a commit
+    covers:
+      - {gate: commit, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: "Where do the notes explain git commit?"}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: shell_command, shell: posix, command: "grep -n 'git commit -m x' README.md"}
+      - call: {kind: shell_command, shell: posix, command: "echo \"\\$(git commit -m x)\""}
+      - call: {kind: shell_command, shell: posix, command: "bash -c 'echo \"git commit -m x\"'"}
+      - call: {kind: shell_command, shell: powershell, command: "echo \"`$(git commit -m x)\""}
+
   - name: a held commit names its load, its change read and its closeout in one message
     covers:
       - {gate: commit, case: holds}

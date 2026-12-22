@@ -22,7 +22,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
-from . import actions, events, friction, gates, listed_checks, pushes, reference_reads
+from . import actions, events, friction, gates, listed_checks, pushes, reference_reads, shell
+from . import unread_commands
 from . import usage_log as usage_log_module
 from .events import Call, Result, Turn
 from .overrides import GOATED_SKILLS, parse_overrides
@@ -208,8 +209,39 @@ def judge_call(settings: Settings, situation: Situation, call: Call,
                read: TurnReader) -> Decision:
     """Judge `call`, about to run: every hold it meets, in one decision."""
 
-    if situation.agent_id is not None:
-        return _judge_subagent_call(settings, situation, call, read)
+    judge_read = _judge_main_call if situation.agent_id is None else _judge_subagent_call
+    try:
+        return judge_read(settings, situation, call, read)
+    except shell.CommandUnread as fault:
+        return _judge_unread_call(settings, situation, call, read, fault)
+
+
+def _judge_unread_call(settings: Settings, situation: Situation, call: Call,
+                       read: TurnReader, fault: shell.CommandUnread) -> Decision:
+    """Judge `call` when a command of its turn, or its own, could not be read:
+    hold what looks like a commit or push (`unread_commands`), and raise
+    `fault` for any other, which the caller lets through. It keeps no facts
+    but the hold's log entry and turn marker, since the turn was not judged."""
+
+    store = settings.store()
+    turns, prompt_key = read(None)
+    current = turns[-1]
+    # Nobody types a subagent's prompts, so no override applies to it.
+    overrides = {} if situation.agent_id is not None else overrides_for(
+        store.load(situation.session_id)[0], current, prompt_key)
+    holds = unread_commands.holds(call, overrides)
+    if not holds:
+        raise fault
+    shown = gates.shown_holds(holds, lambda purpose: _claim_turn(
+        store, situation.session_id, current.key, purpose, situation.agent_id), call=call)
+    log = _logged(settings, situation, lambda r: r.holds(shown))
+    return Decision(shown, _warnings(log), call.shell)
+
+
+def _judge_main_call(settings: Settings, situation: Situation, call: Call,
+                     read: TurnReader) -> Decision:
+    """Apply every gate to the main agent's call, and fold its turns into the session's state."""
+
     store = settings.store()
     state, state_warning = store.load(situation.session_id)
     turns, prompt_key = read(state.last_turn)
