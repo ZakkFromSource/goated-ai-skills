@@ -312,7 +312,8 @@ SETUP_FILE_RE = re.compile(
     r"(?:^|/)\.env(?:\.[^/]*)?$|(?:^|/)\.(?:claude|vscode)/settings[^/]*\.json$", re.IGNORECASE
 )
 # Example env files, whose comments document settings rather than set them, so
-# a change to their comments alone is no setup (round 7, R9; `_env_comments_only`).
+# a change to their comments alone is no setup (round 7, R9) and not
+# security-sensitive (round 8, R3); see `_env_comments_only`.
 EXAMPLE_ENV_FILES = frozenset({".env.example", ".env.sample", ".env.template"})
 
 
@@ -745,7 +746,7 @@ def check_action(call: Call, turn: Turn, overrides: dict,
         inside = [t for t in command.write_targets
                   if _in_project(t, project, t not in command.unplaced_targets)]
         paths = [_norm(t) for t in inside]
-        holds.add(lambda: _security_hold(paths, proof, project))
+        holds.add(lambda: _security_hold(paths, None, proof, project))
         holds.add(lambda: next(filter(None, map(reviewed, paths)), None))
         # A script's write to a path built at run time is inside, and code (UNNAMED_FILES).
         scripted = [_norm(t) for t in inside if t in command.script_targets]
@@ -786,7 +787,7 @@ def check_action(call: Call, turn: Turn, overrides: dict,
         landable = _may_land(call)
         if _in_project(path, project):
             # A scratch file elsewhere is not the project's design or security.
-            holds.add(lambda: _security_hold([path], proof, project))
+            holds.add(lambda: _security_hold([path], call, proof, project))
             holds.add(lambda: reviewed(path))
             holds.add(lambda: _bar_guard_hold(path, call, proof, project))
             holds.add(lambda: _design_hold({path: _small_edit(call)}, call, proof,
@@ -1400,12 +1401,15 @@ def _reviewer_returned(call, proof: _Proof, spawn_templates: dict[str, list[str]
     )
 
 
-def _security_hold(paths: list[str], proof: _Proof, project: Project | None) -> Hold | None:
-    """Hold a write to the project files `paths`, one call's, while any is a
-    security-sensitive surface (`sensitive_category`), until
-    `code-security-review` loads or is skipped; one hold names every such file."""
+def _security_hold(paths: list[str], write: Call | None, proof: _Proof,
+                   project: Project | None) -> Hold | None:
+    """Hold a write to the project files `paths`, one call's, while its change
+    to any is security-sensitive, until `code-security-review` loads or is
+    skipped; one hold names every such file. `write` is as
+    `sensitive_category` takes it."""
 
-    sensitive = [(_file_name(p), c) for p in paths if (c := sensitive_category(p, project))]
+    sensitive = [(_file_name(p), c) for p in paths
+                 if (c := sensitive_category(p, project, write))]
     if not sensitive or proof.loaded_or_skipped(SECURITY_SKILL):
         return None
     surfaces = _listed([f"\"{name}\" ({category})" for name, category in sensitive])
@@ -1913,7 +1917,8 @@ def _reference_edit(path: str | None, write: Call | None, proof: _Proof,
     if path is None:
         return reference_reads.Edit(is_code=False, is_test=False, added_code=[], gates=gates,
                                     test_never_failed=never_failed)
-    category, cwd = sensitive_category(path, project), project.cwd if project else None
+    category = sensitive_category(path, project, write)
+    cwd = project.cwd if project else None
     added = design_reads.added_lines(path, write, cwd)
     return reference_reads.Edit(
         is_code=is_code(path), is_test=is_test(path, project),
@@ -2973,19 +2978,44 @@ def _env_comments_only(write: Call) -> bool:
     open with `#` past any spaces, and blank lines: each edit's replaced text
     holds the same other lines, trailing space aside, as the text it writes.
     A whole-file write, a write with no edits, or an edit whose text is not
-    shown may change a setting, so it is not."""
+    shown may change a setting, so it is not. Nor is an edit that may join or
+    split a line only part of which it shows (`_keeps_line_edges`)."""
 
     if _file_name(_norm(write.path).lower()) not in EXAMPLE_ENV_FILES:
         return False
     if write.whole_file or not write.edits:
         return False
 
-    def settings(text: str) -> list[str]:
-        return [line.rstrip() for line in text.split("\n")
-                if line.strip() and not line.lstrip().startswith("#")]
+    def settings(lines: list[str]) -> list[str]:
+        return [line.rstrip() for line in lines if _env_line_kind(line) == "setting"]
 
-    return all(removed is not None and added is not None and settings(removed) == settings(added)
+    def comments_only(removed: list[str], added: list[str]) -> bool:
+        return settings(removed) == settings(added) and _keeps_line_edges(removed, added)
+
+    return all(removed is not None and added is not None
+               and comments_only(removed.split("\n"), added.split("\n"))
                for removed, added in write.edits)
+
+
+def _env_line_kind(line: str) -> str:
+    """An env file's line, or part of one, as "blank", "comment" or "setting"."""
+
+    text = line.strip()
+    return "comment" if text.startswith("#") else "setting" if text else "blank"
+
+
+def _keeps_line_edges(removed: list[str], added: list[str]) -> bool:
+    """Whether the lines around an env file edit stay what they were. The
+    edit may start or stop inside a line, whose rest it does not show, so
+    removing `# ` from `# DEBUG=1` turns the setting on, though both texts
+    hold no setting. So text that starts with a line break still must, and
+    text that ends in a comment or a line break must still end in one. A
+    setting it shows is taken for a whole line, as is a comment it starts with."""
+
+    starts = _env_line_kind(removed[0]) != "blank" or (
+        len(added) > 1 and _env_line_kind(added[0]) == "blank")
+    last = _env_line_kind(removed[-1])
+    return starts and last in ("setting", _env_line_kind(added[-1]))
 
 
 class _Change:
@@ -2998,16 +3028,19 @@ class _Change:
     docstrings (`design_reads.comment_only`). `by_subagent` says a spawned
     subagent made it. `added_lines` is how many lines an edit tool call
     added (`countable_lines`), None when unknown; `new_lines` how many of
-    them its removed text did not hold (`new_lines`), None when unknown."""
+    them its removed text did not hold (`new_lines`), None when unknown.
+    `categories` holds the security category of each sensitive change to one
+    of `paths` (`sensitive_category`), in order."""
 
-    __slots__ = ("index", "paths", "code_paths", "proven", "comment_only", "by_subagent",
-                 "added_lines", "new_lines")
+    __slots__ = ("index", "paths", "code_paths", "categories", "proven", "comment_only",
+                 "by_subagent", "added_lines", "new_lines")
 
-    def __init__(self, index: int, paths: list[str], proven: bool = False,
-                 comment_only: bool = False, by_subagent: bool = False,
+    def __init__(self, index: int, paths: list[str], categories: list[str],
+                 proven: bool = False, comment_only: bool = False, by_subagent: bool = False,
                  added_lines: int | None = None, new_lines: int | None = None) -> None:
         self.index = index
         self.paths = paths
+        self.categories = categories
         self.code_paths = [p for p in paths if _is_code_change(p)]
         self.proven = proven
         self.comment_only = comment_only
@@ -3044,10 +3077,7 @@ class _Changes:
         self.project = project
         changes = list(_changes(turn, subagents, project, own_checkout))
         self.code = [c for c in changes if c.code_paths]
-        self.sensitive = [
-            (c.index, category) for c in changes for path in c.paths
-            if (category := sensitive_category(path, project)) is not None
-        ]
+        self.sensitive = [(c.index, category) for c in changes for category in c.categories]
         self.last_change = changes[-1].index if changes else -1
         self.last_material = max(
             [c.index for c in self.code if not c.comment_only]
@@ -3087,6 +3117,11 @@ def _changes(turn: Turn, subagents: dict, project: Project | None, own_checkout:
     """Yield a `_Change` for each finished call that changed project files, in
     order; `own_checkout` as `_changed_paths` takes it."""
 
+    def categories(call: Call, paths: list[str]) -> list[str]:
+        write = call if call.kind == events.FILE_WRITE else None
+        return [category for path in paths
+                if (category := sensitive_category(path, project, write)) is not None]
+
     for index, call in enumerate(turn.calls):
         if call.ok and call.agent_id in subagents and call.kind == events.SPAWN:
             calls = [c for sub_turn in subagents[call.agent_id] for c in sub_turn.calls]
@@ -3101,15 +3136,18 @@ def _changes(turn: Turn, subagents: dict, project: Project | None, own_checkout:
                     not unproven or _proves_itself(calls[unproven[-1]], project)
                     or bool(_checks(calls[unproven[-1] + 1 :], project))
                 )
-                yield _Change(index, [p for paths in changed for p in paths], proven,
-                              by_subagent=True)
+                yield _Change(index, [p for paths in changed for p in paths],
+                              [category for c, paths in zip(calls, changed)
+                               for category in categories(c, paths)],
+                              proven, by_subagent=True)
             continue
         paths = _changed_paths(call, project, own_checkout)
         if paths:
             edited = call.kind == events.FILE_WRITE
             comment_only = edited and design_reads.comment_only(call.path, call)
             # Comments do not run, so a comment-only edit is already proved (Ticket 116).
-            yield _Change(index, paths, comment_only or _proves_itself(call, project),
+            yield _Change(index, paths, categories(call, paths),
+                          comment_only or _proves_itself(call, project),
                           comment_only,
                           added_lines=countable_lines(call) if edited else None,
                           new_lines=new_lines(call) if edited else None)
@@ -3406,11 +3444,15 @@ def _paths_in_project(path: str, project: Project | None) -> list[str]:
 def _project_readings(path: str, project: Project) -> list[str] | None:
     """`_readings` of `path`, a relative one taken from the session's folder."""
 
+    return _readings(_from_session_folder(path, project),
+                     {os.path.splitdrive(root)[0] for root in project.roots}, project.homes)
+
+
+def _from_session_folder(path: str, project: Project) -> str:
+    """`path` as written, a relative one joined to the session's folder."""
+
     rooted = path.startswith(("/", "\\", "~")) or (os.name == "nt" and DRIVE_RE.match(path))
-    if not rooted:
-        path = project.cwd.rstrip("/\\") + "/" + path
-    return _readings(path, {os.path.splitdrive(root)[0] for root in project.roots},
-                     project.homes)
+    return path if rooted else project.cwd.rstrip("/\\") + "/" + path
 
 
 def _under_any(paths, roots) -> bool:
@@ -3597,20 +3639,53 @@ def security_category(path: str) -> str | None:
     return None
 
 
-def sensitive_category(path: str, project: Project | None) -> str | None:
-    """The security category of a project file at `path` (`security_category`),
-    or None for test code whose category comes from a word in its name
-    (round 6, R9): a code file that is a test file (`is_test`), matched as
-    `TEST_CODE_SPARED` says, as `tests/test_login_x.py` is by `login`.
-    A test file that is not code (`tests/.env`), and test code matched by
-    its kind (`migrations/0001_test.sql`), stay sensitive. The `security`
-    gate, the Security closeout item and the `sensitive-category-count`
-    signal all judge files by it."""
+def sensitive_category(path: str, project: Project | None, write: Call | None) -> str | None:
+    """The security category that makes a change to the project file at `path`
+    security-sensitive, or None. `write` is the call that makes the change,
+    or None when it is a shell command. The `security` gate, the Security and
+    Verification closeout items and the `sensitive-category-count` signal all
+    ask it, so they cannot disagree.
 
-    category = security_category(path)
-    if category in TEST_CODE_SPARED and is_code(path) and is_test(path, project):
+    A change to only the comments of an example env file is not sensitive
+    (`_env_comments_only`, round 8's R3). A file is matched by its place in
+    its checkout or project (`_places_from_root`, round 8's R2), so no folder
+    above that counts. Test code is spared a category a word in its name
+    selects (round 6, R9): a code file that is a test file (`is_test`),
+    matched as `TEST_CODE_SPARED` says, as `tests/test_login_x.py` is by
+    `login`. A test file that is not code (`tests/.env`), and test code
+    matched by its kind (`migrations/0001_test.sql`), stay sensitive."""
+
+    if path == UNNAMED_FILES or (write is not None and _env_comments_only(write)):
         return None
-    return category
+    if project and security_category(_from_session_folder(path, project)) is None:
+        return None  # No part of the path matches, so finding its root would change nothing.
+    categories = [category for place in _places_from_root(path, project)
+                  if (category := security_category(place)) is not None]
+    if TEST_CODE_SPARED.intersection(categories) and is_code(path) and is_test(path, project):
+        categories = [c for c in categories if c not in TEST_CODE_SPARED]
+    return categories[0] if categories else None
+
+
+def _places_from_root(path: str, project: Project | None) -> list[str]:
+    """`path` below its root, in the case it was written in, since a camelCase
+    name holds words: the root of its nearest checkout, the closest folder
+    above it holding a `.git` entry, or in no checkout the outermost project
+    folder holding it. One place for each reading of `path` that has a root,
+    or only the whole path as written when no root can be found."""
+
+    readings = _project_readings(path, project) if project else None
+    places = []
+    for full in readings or ():
+        holding = [root for root in project.roots if _under_any([full], [root])]
+        root = _git_top(os.path.dirname(full)) or min(holding, key=len, default=None)
+        if root is None:
+            continue
+        place = full[len(root.rstrip(os.sep)) + 1:]
+        written = os.path.normpath(_from_session_folder(path, project))[-len(place):]
+        if os.path.normcase(written) != place:
+            return [path]  # Spelled another way below its root, as by a Windows short name.
+        places.append(written)
+    return places or [path]
 
 
 def countable_lines(write: Call) -> int | None:

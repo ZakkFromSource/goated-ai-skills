@@ -1723,6 +1723,77 @@ scenarios:
           path: src/runtime/session.py
           edits: [{removed: "ttl = 10", added: "ttl = 20"}]
 
+  - name: a folder above a file's own checkout does not make it security-sensitive
+    # The copy is a linked worktree, whose `.git` file names its git folder.
+    covers:
+      - {gate: security, case: near-miss}
+    setup: &copy_checkout
+      files: {trees/12-tokens-per-second/.git: "gitdir: /elsewhere/.git/worktrees/copy\n"}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the render limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: trees/12-tokens-per-second/src/render.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+
+  - name: a sensitive folder below the root of a file's checkout or project is security-sensitive
+    covers:
+      - {gate: security, case: holds}
+      - {gate: security, case: clears, way: proof}
+    setup: *copy_checkout
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the render limit.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &copy_auth
+          kind: file_write
+          path: trees/12-tokens-per-second/src/auth/render.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+        expect: *security_held
+      # No checkout starts at this folder, so its name is part of the project's path.
+      - call: &project_tokens
+          kind: file_write
+          path: lib/12-tokens-per-second/render.py
+          edits: [{removed: "limit = 1", added: "limit = 2"}]
+        expect: *security_held
+      - call: {kind: skill_load, skill: code-security-review}
+      - call: *copy_auth
+      - call: *project_tokens
+
+  - name: comments alone in an example env file are not security-sensitive
+    covers:
+      - {gate: security, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Document the API key.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call:
+          kind: file_write
+          path: .env.example
+          edits: [{removed: "API_KEY=", added: "# Ask the team for a key.\nAPI_KEY="}]
+
+  - name: a setting in an example env file, or a comment in the env file itself, is security-sensitive
+    covers:
+      - {gate: security, case: holds}
+      - {gate: security, case: clears, way: skip-line}
+    steps:
+      - prompt: {type: prompt, author: person, text: Document the API key.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: &setting_on {kind: file_write, path: .env.example, edits: [{removed: "# DEBUG=1", added: "DEBUG=1"}]}
+        expect: *security_held
+      # The edit stops inside a line, and what it leaves there may be a setting.
+      - call: {kind: file_write, path: .env.example, edits: [{removed: "# ", added: ""}]}
+        expect: *security_held
+      - call: {kind: file_write, path: .env.example, whole_file: true, edits: [{removed: null, added: "# The API's key.\n"}]}
+        expect: *security_held
+      - call: {kind: file_write, path: .env, edits: [{removed: "# a", added: "# b"}]}
+        expect: *security_held
+      - reply: "goated-skip: code-security-review: an example value with no secret"
+      - call: *setting_on
+
   - name: an edit inside an open merge conflict waits for the conflict skill
     covers:
       - {gate: conflict-resolution, case: holds}

@@ -1129,6 +1129,42 @@ scenarios:
           edits: [{removed: "# The API's address.\nAPI_URL=", added: "# The API's address, with no slash.\n\nAPI_URL="}]
       - turn_end: true
 
+  - name: comments in an example env file, and a file below a sensitive folder name above its checkout, meet no Security or Verification item
+    covers:
+      - {gate: closeout, case: near-miss}
+    setup:
+      files: {auth-service/.git: "gitdir: ../.git/modules/auth-service\n"}
+    steps:
+      - prompt: {type: prompt, author: person, text: Document the API key and fix the render note.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: code-security-review}
+      - call: {kind: file_write, path: .env.example, edits: [{removed: "# The API's key.", added: "# The API's key, from the team."}]}
+      - call: {kind: file_write, path: auth-service/src/render.json, edits: [{removed: "1", added: "2"}]}
+      - turn_end: true
+
+  - name: a setting in an example env file, and a sensitive folder below the root, ask for Security and Verification
+    covers:
+      - {gate: closeout, case: holds}
+      - {gate: closeout, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Turn debugging on in the example.}
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: {kind: skill_load, skill: code-security-review}
+      - call: {kind: file_write, path: .env.example, edits: [{removed: "# DEBUG=1", added: "DEBUG=1"}]}
+      - turn_end: true
+        expect: &sensitive_asks
+          decision: hold
+          holds: [{gate: closeout, kind: justified-skip, items: [Setup, Verification, Security]}]
+      - call: {kind: file_write, path: src/secrets/render.json, edits: [{removed: "1", added: "2"}]}
+      - turn_end: true
+        expect: *sensitive_asks
+      - call: {kind: shell_command, shell: posix, command: git diff}
+      - call: {kind: skill_load, skill: verification-before-completion}
+      - call: {kind: skill_load, skill: setup-scribe}
+      - turn_end: true
+
   - name: a comment in the env file itself asks for the setup record
     covers:
       - {gate: closeout, case: holds}
