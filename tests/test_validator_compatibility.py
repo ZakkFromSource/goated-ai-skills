@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -62,6 +63,7 @@ from scripts.validation.skill_packages import (
     SkillPackageValidation,
     validate_skill_packages,
 )
+from scripts.validation.trigger_prompts import PROMPTS_PATH
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -604,6 +606,19 @@ def run_validator(*arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def run_validator_with_encoding(repo: Path, encoding: str) -> tuple[int, str, str]:
+    """Run the command with its output in one encoding, and decode what it wrote."""
+
+    result = subprocess.run(
+        [sys.executable, str(VALIDATOR_SCRIPT), "--repo", str(repo)],
+        cwd=REPO_ROOT,
+        check=False,
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": encoding},
+    )
+    return result.returncode, result.stdout.decode(encoding), result.stderr.decode(encoding)
+
+
 class PinnedNameTests(unittest.TestCase):
     """Fail by name when a skill, catalog entry, or fixture comes or goes."""
 
@@ -809,6 +824,24 @@ class ValidatorCompatibilityTests(unittest.TestCase):
             + "\nTrigger-prompt setup faults: 0\n\nTrigger-collision warnings: 0\n",
         )
         self.assertEqual(result.stderr, "")
+
+    def test_a_character_the_output_encoding_lacks_prints_as_an_escape(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            repo = Path(temporary_directory)
+            # A tree that passes, because a crash exits 1 as blocking errors do.
+            for folder in ("skills", "stack"):
+                shutil.copytree(REPO_ROOT / folder, repo / folder)
+            with (repo / PROMPTS_PATH).open("a", encoding="utf-8") as prompts_file:
+                prompts_file.write("broken: [ \u2192 : }\n")
+
+            utf8_status, utf8_output, utf8_error = run_validator_with_encoding(repo, "utf-8")
+            status, output, error = run_validator_with_encoding(repo, "cp1252")
+
+        self.assertEqual((utf8_status, utf8_error), (0, ""))
+        self.assertIn("broken: [ \u2192 : }", utf8_output)
+        self.assertEqual((status, error), (0, ""))
+        self.assertIn("broken: [ \\u2192 : }", output)
+        self.assertEqual(output, utf8_output.replace("\u2192", "\\u2192"))
 
 
 class SharedValidationPrimitiveTests(unittest.TestCase):

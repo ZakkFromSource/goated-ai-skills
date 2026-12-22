@@ -21,6 +21,7 @@ The validator has five result types:
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 if __package__:
@@ -237,4 +238,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # Piped output on Windows uses a narrow code page; a quoted character it
+    # cannot encode should print as an escape, not stop the report.
+    sys.stdout.reconfigure(errors="backslashreplace")
     raise SystemExit(main())
