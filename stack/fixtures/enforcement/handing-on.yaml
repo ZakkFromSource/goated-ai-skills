@@ -50,6 +50,23 @@ scenarios:
       - reply: "goated-route: direct"
       - call: {kind: shell_command, shell: posix, command: "git commit --dry-run -am \"Fix the export note\""}
 
+  - name: a commit after a redirect with no command before it is still held
+    covers:
+      - {gate: commit, case: holds}
+      - {gate: router-first, case: holds}
+    steps:
+      - prompt: {type: prompt, author: person, text: Fix the note in the README and commit it.}
+      - call: &bare_redirect_commit {kind: shell_command, shell: posix, command: "> notes.txt; git commit -am \"Fix the export note\""}
+        expect:
+          decision: hold
+          holds: [{gate: router-first, kind: strict}, {gate: route-line, kind: strict}, {gate: commit, kind: strict}]
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - reply: "goated-route: direct"
+      - call: *bare_redirect_commit
+        expect:
+          decision: hold
+          holds: [{gate: commit, kind: strict}]
+
   - name: a held commit names its load, its change read and its closeout in one message
     covers:
       - {gate: commit, case: holds}

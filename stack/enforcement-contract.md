@@ -1381,7 +1381,13 @@ when one of its commands:
   `powershell` command also `NUL`. In a `posix` command a redirect into
   `nul` writes a file named `nul`, as bash does, as
   [Plain Reads](#plain-reads) also treats it, and a routing hold such a
-  command meets ends by naming `/dev/null` as the posix null device;
+  command meets ends by naming `/dev/null` as the posix null device. A
+  redirect with no command before it (`> out.txt`, `(ls) > out.txt`) writes
+  its file by the same rules, and what follows it is judged as usual
+  (`> out.txt; git push`). One whose file the shell works out
+  (`> $(echo out.txt)`) writes a file the core can't name, which counts as
+  inside the project, and one with no file at all (`>; git push`) writes
+  nothing; neither hides the commands after it or inside the brackets;
 - runs `tee`, `Tee-Object`, `cp`, `mv`, `rm`, `rmdir`, `touch`, `truncate`,
   `ln`, `unlink`, `shred`, or `patch`, or the cmd forms `copy`, `move`,
   `ren`, `rename`, `del`, `erase`, or `rd`;

@@ -93,9 +93,41 @@ touches no dependency and holds no secret; the diff was read instead.
   the new code.
 - **Residual risk:** the limits the contract lists. The adapter guards against
   skipped steps, not an agent working to defeat it.
-- **Found, not fixed here:** `analyze` raises `IndexError` on a command that
-  holds a bare redirect (`>x; ls`), in `_works_on_files_only`. It did so
-  before this change.
+- **Found on the way:** `analyze` raised `IndexError` on a bare redirect
+  (`>x; ls`), as it did before this change. The next section fixes it.
+
+## Bare Redirect Fix
+
+Found by this ticket's random test. The maintainer approved fixing it here on
+2026-12-22, so it has no ticket of its own.
+
+- **Fault:** a redirect with no command word (`> out.txt`) raised inside the
+  core, which then allowed the whole command without judging it. So
+  `> out.txt; git push --force origin main` met no gate, nor did a commit or
+  an `rm -rf` after it.
+- **Fix:** it is read as a write to each file it names, by the rules a named
+  command's redirect follows (`_works_on_files_only` in `shell.py`). In about
+  480,000 generated commands, read as both shells, nothing else raised.
+- **A second fault with the same effect:** a redirect or here-string still
+  waiting for its word took the first word of the next command. So the core
+  missed the push in `echo a > $(git push)`, `cat <<< $(git push)`, and
+  PowerShell's `>; git push`, all forms the shell runs. It is now settled
+  where its command ends (`_segments`).
+- **Enforcement decision:** no gate, notice or closeout item is added, and
+  failing open on an internal error stays as it was. The contract says how a
+  bare redirect is read, and a scenario holds a commit behind one.
+- **Security review:** `code-security-review`, 2026-12-22, on this fix
+  against `7757db4`; a static review gate, not a full audit. No scanner ran:
+  no dependency or secret is touched. The trust path is a session's own
+  command (entry point), which the core reads to decide whether a gate holds
+  it (the guard). No high-evidence finding: the fix makes the core see more
+  writes and commands. A bare redirect into a scratch file alone needs no
+  routing, as `: > file` already didn't. None of 7,767 real commands reads
+  differently.
+- **Residual risk:** any other error inside the core would still let a command
+  through, with a notice saying so.
+- **Found, not fixed here:** an input redirect from a quoted name with a space
+  is misread, so `cat < "a b"; git push` hides the push. It did so before.
 
 ## Acceptance Criteria
 

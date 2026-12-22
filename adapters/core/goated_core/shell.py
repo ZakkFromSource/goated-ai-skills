@@ -35,6 +35,9 @@ NULL_TARGETS = {
     POWERSHELL: frozenset({"/dev/null", "$null", "nul", "/dev/stderr", "/dev/stdout"}),
 }
 WINDOWS_NULL_DEVICE = "nul"
+# The file of a redirect whose name only the shell can work out (`> $(echo x)`).
+# As a relative path it counts as inside the project, like any other it can't place.
+COMPUTED_TARGET = "$(...)"
 DOTNET_WRITE_RE = re.compile(
     r"\[(?:system\.)?io\.(?:file|directory)\]::(?:write|append|copy|move|delete|create|replace)",
     re.IGNORECASE,
@@ -920,12 +923,15 @@ FILE_WRITERS = (TARGETS_ARE_ARGS | TARGET_IS_LAST_ARG | TARGET_IS_PATH_PARAM) - 
 def _works_on_files_only(segment: "_Segment", shell: str) -> bool:
     """True when `segment`, written as the bare command, only changes
     folder, only writes the files it names (`FILE_WRITERS`), or is a plain
-    read but for redirecting its output into a file (`cat <<'EOF' > x`)."""
+    read but for redirecting its output into a file (`cat <<'EOF' > x`).
+    A redirect with no command (`> x`) is one that only writes its file."""
 
+    if segment.nested or segment.after not in READ_ONLY_ENDS:
+        return False
+    if not segment.words:
+        return True
     name, original, _ = _resolve(segment.words)
     if segment.words[0] != original or original.lower() != name:
-        return False
-    if segment.nested or segment.after not in READ_ONLY_ENDS:
         return False
     if name in FILE_WRITERS or name in CHANGE_DIRECTORY:
         return True
@@ -1535,8 +1541,14 @@ def _segments(command: str, shell: str = POSIX) -> list[_Segment]:
     def end_segment(after: str = "") -> None:
         """End the current segment at separator `after`."""
 
-        nonlocal current, in_test, chain
+        nonlocal current, in_test, chain, redirect_next, here_string_next
         end_word()
+        if redirect_next and after in GROUP_CLOSE:
+            current.redirects.append(COMPUTED_TARGET)
+            if redirect_stdout:
+                current.out_redirects.append(COMPUTED_TARGET)
+        # A redirect still waiting for its word must not take the next command's first one.
+        redirect_next = here_string_next = False
         first = current.words[0] if current.words else ""
         if first in COMPOUND_OPEN:
             open_groups.append(first)
