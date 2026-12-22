@@ -23,11 +23,15 @@ Known limits:
   a line continued with a backslash. A plain value that wraps shows its
   first line only. Flow collections (`[a, b]`, `{a: b}`) are shown as
   written, not taken apart, and an alias (`*name`) is not followed.
+- GitLab CI: a block scalar, as a script's value or as a list item (`- |`),
+  is listed by its header, not its commands, and a comment after a command
+  is kept.
 - Azure Pipelines: only the `script`, `bash`, `pwsh` and `powershell` steps
   of files named `azure-pipelines.yml`, not `task:` steps or templates under
   other names.
-- Taskfile: only `Taskfile.yml` and `Taskfile.yaml`; `runs` is the task's
-  first command, and `internal` tasks, which nobody can call, are left out.
+- Taskfile: only `Taskfile.yml` and `Taskfile.yaml`; `runs` is the first
+  command or `task:` call, never a `defer:`, which runs last. `internal`
+  tasks, which nobody can call, are left out.
 - Gradle build files are code: tasks declared in one are not read.
 - Maven: `mvn` is named even when the project has a Maven wrapper.
 - .NET: `*.slnx`, `*.fsproj` and `*.vbproj` files are not listed.
@@ -48,6 +52,7 @@ import re
 import stat
 import sys
 import tomllib
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import NamedTuple
@@ -81,17 +86,25 @@ TASKFILE_NAMES = {"Taskfile.yml", "Taskfile.yaml"}
 MAKE_TARGET_RE = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9_.\-/]*)\s*:(?!=)(.*)$")
 JUST_RECIPE_RE = re.compile(r"^@?([A-Za-z0-9_][A-Za-z0-9_\-]*)[^:=]*:(?!=)")
 JUST_KEYWORDS = {"set", "alias", "export", "import", "mod"}
-GITHUB_RUN_RE = re.compile(r"^(\s*)(?:-\s+)?run:\s*(.*)$")
 GITLAB_SCRIPT_RE = re.compile(r"^(\s*)(?:before_script|script|after_script):\s*(.*)$")
+GITHUB_STEP_RE = re.compile(r"^\s*(?:-\s+)?(?P<key>run):(?:\s+(?P<value>.*))?$")
 # The keyword must open its list item, so a task's `script` input is not a step.
 AZURE_STEP_RE = re.compile(r"^\s*-\s+(?P<key>script|bash|pwsh|powershell):(?:\s+(?P<value>.*))?$")
 CIRCLECI_STEP_RE = re.compile(r"^\s*-\s+(?P<key>run):(?:\s+(?P<value>.*))?$")
-BLOCK_SCALAR_RE = re.compile(r"^[|>][-+]?\d*$")
-# A mapping entry. A plain key may hold colons (`test:unit`): it ends at the
-# first one followed by a space or the end of the line.
-YAML_ENTRY_RE = re.compile(r"""^(\s*)(?!- |#)("[^"]*"|'[^']*'|\S.*?)\s*:(?:\s+(.*))?$""")
+# The indent digit and the chomping sign of a block scalar come in either order.
+BLOCK_SCALAR_RE = re.compile(r"^[|>](?:[-+]?[1-9]?|[1-9][-+])$")
+# A mapping entry, or one that opens a list item (`- cmd: x`). A plain key may
+# hold colons (`test:unit`): it ends at the first one followed by a space or
+# the end of the line. The patterns here take a hostile line in linear time.
+YAML_ENTRY_RE = re.compile(
+    r"""^(?P<lead>\s*(?:-\s+)?)"""
+    r"""(?P<key>"[^"]*"\s*|'[^']*'\s*|(?![-?]\s|[\s"'#\[{])(?:[^:\s]|:(?=\S)|\s(?!\#))+)"""
+    r""":(?:\s+(?P<value>.*))?$"""
+)
 YAML_QUOTED_RE = re.compile(r"""^(?:"((?:\\.|[^"\\])*)"|'((?:''|[^'])*)')""")
 JSON_STRING = r'"(?:\\.|[^"\\])*"'
+# Python's own message for this differs by version, so the output names it itself.
+TOO_DEEP = "nested too deeply"
 
 
 @dataclass(frozen=True)
@@ -196,9 +209,13 @@ def json_commands(text: str, rel: str, table: str, prefix: str, kind: str) -> li
     `table` in the JSON `text`; none when the manifest has no such table."""
 
     try:
-        data = json.loads(text)
+        # Python refuses to convert a number of thousands of digits, and no
+        # number is wanted here, so each stays text.
+        data = json.loads(text, parse_int=str)
     except json.JSONDecodeError as error:
         return unreadable(rel, error)
+    except RecursionError:
+        return unreadable(rel, TOO_DEEP)
     if not isinstance(data, dict):
         return unreadable(rel, "the manifest is not an object")
     entries = data.get(table)
@@ -248,19 +265,26 @@ def deno_tasks(path: Path, rel: str) -> list[Candidate]:
     `deno.jsonc` alike. Both are blanked out, so every line keeps its number."""
 
     def blank(match: re.Match[str]) -> str:
-        return match[0] if match[0].startswith('"') else re.sub(r"[^\n]", " ", match[0])
+        return re.sub(r"[^\n]", " ", match[0]) if match["drop"] else match[0]
 
+    # A string or comment that never closes is matched to the end of the text
+    # and kept, for the parser to reject. Left unmatched, each later opening
+    # would scan to the end again.
+    string = rf"{JSON_STRING}|\".*"
     text = path.read_text(encoding="utf-8", errors="replace")
-    text = re.sub(rf"{JSON_STRING}|//[^\n]*|/\*.*?\*/", blank, text, flags=re.DOTALL)
-    text = re.sub(rf"{JSON_STRING}|,(?=\s*[}}\]])", blank, text)
+    text = re.sub(rf"(?P<drop>//[^\n]*|/\*.*?\*/)|{string}|/\*.*", blank, text, flags=re.DOTALL)
+    text = re.sub(rf"(?P<drop>,(?=\s*[}}\]]))|{string}", blank, text, flags=re.DOTALL)
     return json_commands(text, rel, "tasks", "deno task", "deno task")
 
 
 def pyproject_tasks(path: Path, rel: str) -> list[Candidate]:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except tomllib.TOMLDecodeError as error:
+    except ValueError as error:
+        # Not only a TOMLDecodeError: also a number too long to convert.
         return unreadable(rel, error)
+    except RecursionError:
+        return unreadable(rel, TOO_DEEP)
     lines = read_lines(path)
     found: list[Candidate] = []
     problems: list[str] = []
@@ -371,24 +395,6 @@ def unquote(text: str) -> str:
     return text
 
 
-def github_steps(path: Path, rel: str) -> list[Candidate]:
-    lines = read_lines(path)
-    found: list[Candidate] = []
-    for index, line in enumerate(lines):
-        match = GITHUB_RUN_RE.match(line)
-        if not match:
-            continue
-        value = match.group(2).strip()
-        if BLOCK_SCALAR_RE.match(value):
-            # A block scalar: each non-comment line of the block is a command.
-            for number, text in block_lines(lines, index, len(match.group(1)), False):
-                if not text.startswith("#"):
-                    found.append(Candidate(text, "ci step", None, f"{rel}:{number}"))
-        elif value:
-            found.append(Candidate(unquote(value), "ci step", None, f"{rel}:{index + 1}"))
-    return found
-
-
 def gitlab_steps(path: Path, rel: str) -> list[Candidate]:
     lines = read_lines(path)
     found: list[Candidate] = []
@@ -429,28 +435,61 @@ def yaml_scalar(text: str) -> str:
         return quoted[2].replace("''", "'")
     if text.startswith(("*", "#")):
         return ""
-    return re.sub(r"\s+#.*$", "", text)
+    return re.sub(r"\s#.*$", "", text).rstrip()
 
 
-def yaml_entries(lines: list[str], index: int, indent: int) -> list[YamlEntry]:
-    """The entries of the mapping nested under the key on line `index`, whose
-    column is `indent`; not the entries nested deeper in them."""
+def yaml_content(lines: list[str], start: int) -> Iterator[tuple[int, int, str]]:
+    """The (0-based line, column, text) of each line from index `start` on
+    that is not blank or a comment."""
+
+    for index in range(start, len(lines)):
+        text = lines[index].lstrip()
+        if text and not text.startswith("#"):
+            yield index, len(lines[index]) - len(text), text
+
+
+def yaml_entry(lines: list[str], index: int) -> YamlEntry | None:
+    """The `key: value` on line `index`, alone or opening a list item."""
+
+    match = YAML_ENTRY_RE.match(lines[index])
+    if not match:
+        return None
+    return YamlEntry(index, match.end("lead"), yaml_scalar(match["key"]), yaml_scalar(match["value"] or ""))
+
+
+def yaml_entries(
+    lines: list[str], index: int, indent: int, column: int | None = None
+) -> list[YamlEntry]:
+    """The entries of the mapping nested under line `index`, whose own column
+    is `indent`; not the entries nested deeper in them. They start at
+    `column`, by default that of the first line nested there."""
 
     entries: list[YamlEntry] = []
-    entry_indent = None
-    for follow in range(index + 1, len(lines)):
-        text = lines[follow].lstrip()
-        if not text or text.startswith("#"):
-            continue
-        depth = len(lines[follow]) - len(text)
+    for follow, depth, _ in yaml_content(lines, index + 1):
         if depth <= indent:
             break
-        if entry_indent is None:
-            entry_indent = depth
-        match = YAML_ENTRY_RE.match(lines[follow])
-        if match and depth == entry_indent:
-            entries.append(YamlEntry(follow, depth, yaml_scalar(match[2]), yaml_scalar(match[3] or "")))
+        column = depth if column is None else column
+        entry = yaml_entry(lines, follow) if depth == column else None
+        # An entry that opens a list item starts past its dash.
+        if entry and entry.indent == depth:
+            entries.append(entry)
     return entries
+
+
+def yaml_items(lines: list[str], entry: YamlEntry) -> Iterator[tuple[int, int, str]]:
+    """The (0-based line, column of the dash, text after it) of each item of
+    the list under `entry`, whose items may share its column."""
+
+    column = entry.indent
+    is_first = True
+    for index, depth, text in yaml_content(lines, entry.index + 1):
+        if is_first:
+            column = max(column, depth)
+            is_first = False
+        if depth < column or (depth == column and not text.startswith("- ")):
+            break
+        if depth == column:
+            yield index, depth, text[2:].lstrip()
 
 
 def yaml_commands(lines: list[str], entry: YamlEntry) -> list[tuple[int, str]]:
@@ -463,24 +502,33 @@ def yaml_commands(lines: list[str], entry: YamlEntry) -> list[tuple[int, str]]:
     return [(entry.index + 1, entry.value)] if entry.value else []
 
 
-def first_task_command(lines: list[str], entry: YamlEntry) -> str | None:
-    """The first command of a Taskfile task, which is a string, a list of
-    commands, or a mapping with `cmd` or `cmds`. None when it has none."""
+def first_task_command(lines: list[str], task: YamlEntry, settings: list[YamlEntry]) -> str | None:
+    """The first thing a Taskfile task runs: a command, or `task: <name>` for
+    a call to another task. `settings` holds the task's own entries, empty
+    when the task is only a string or a list. None when it runs nothing."""
 
-    if entry.value:
-        return next((text for _, text in yaml_commands(lines, entry)), None)
-    for index in range(entry.index + 1, len(lines)):
-        text = lines[index].lstrip()
-        if not text or text.startswith("#"):
-            continue
-        depth = len(lines[index]) - len(text)
-        if depth >= entry.indent and text.startswith("- "):
-            item = yaml_scalar(re.sub(r"^-\s+(?:cmd:\s+)?", "", text))
-            return first_task_command(lines, YamlEntry(index, depth, "", item))
-        break
-    for nested in yaml_entries(lines, entry.index, entry.indent):
-        if nested.key in {"cmd", "cmds"}:
-            return first_task_command(lines, nested)
+    commands = task
+    if settings:
+        found = [entry for entry in settings if entry.key in {"cmd", "cmds"}]
+        if not found:
+            return None
+        commands = found[0]
+    if commands.value:
+        return next((text for _, text in yaml_commands(lines, commands)), None)
+    for index, column, text in yaml_items(lines, commands):
+        step = YamlEntry(index, column, "", yaml_scalar(text))
+        first = yaml_entry(lines, index)
+        if first:
+            # The item is a mapping. One with neither key is a `defer`, which
+            # runs when the task finishes, so it is never the first command.
+            item = {entry.key: entry for entry in [first, *yaml_entries(lines, index, column, first.indent)]}
+            if "cmd" not in item:
+                if "task" in item:
+                    return f"task: {item['task'].value}"
+                continue
+            step = item["cmd"]
+        for _, command in yaml_commands(lines, step):
+            return command
     return None
 
 
@@ -491,10 +539,10 @@ def taskfile_tasks(path: Path, rel: str) -> list[Candidate]:
         return []
     found: list[Candidate] = []
     for task in yaml_entries(lines, top, 0):
-        nested = yaml_entries(lines, task.index, task.indent)
-        if any(entry.key == "internal" and entry.value == "true" for entry in nested):
+        settings = yaml_entries(lines, task.index, task.indent)
+        if any(entry.key == "internal" and entry.value == "true" for entry in settings):
             continue
-        runs = first_task_command(lines, task)
+        runs = first_task_command(lines, task, settings)
         found.append(Candidate(f"task {task.key}", "taskfile task", runs, f"{rel}:{task.index + 1}"))
     return found
 
@@ -601,7 +649,7 @@ def detect(repo: Path) -> list[Candidate]:
         elif name in TASKFILE_NAMES:
             found += taskfile_tasks(path, rel)
         elif rel.startswith(".github/workflows/") and path.suffix in {".yml", ".yaml"}:
-            found += github_steps(path, rel)
+            found += keyword_steps(path, rel, GITHUB_STEP_RE)
         elif rel == ".gitlab-ci.yml":
             found += gitlab_steps(path, rel)
         elif name == "azure-pipelines.yml":
@@ -633,8 +681,9 @@ def emit_markdown(candidates: list[Candidate], repo_argument: str) -> None:
 
 def main() -> int:
     args = parse_args()
-    # The same bytes on every platform: UTF-8, LF line endings.
-    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    # The same bytes on every platform: UTF-8, LF line endings. JSON can hold
+    # half a surrogate pair, which UTF-8 cannot; it is printed as its escape.
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n", errors="backslashreplace")
     repo = Path(args.repo).expanduser().resolve()
     if not repo.is_dir():
         print(f"Repo path does not exist or is not a directory: {args.repo}", file=sys.stderr)

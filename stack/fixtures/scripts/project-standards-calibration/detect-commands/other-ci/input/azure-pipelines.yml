@@ -16,3 +16,6 @@ steps:
 - ${{ if true }}:
   - pwsh: ./test.ps1
   - powershell: 'Write-Host "done"'
+- bash: |2-
+      npm test
+    npm run lint

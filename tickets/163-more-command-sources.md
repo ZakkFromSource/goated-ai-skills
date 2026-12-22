@@ -75,7 +75,28 @@ Recorded at implementation (2026-12-22), unchanged from Ticket 156.
   `package.json` this changes unusual files only: a manifest or `scripts`
   value that is not an object is now `unreadable` instead of silently
   skipped, and a script's line is found by JSON structure, not by the first
-  matching text. No existing golden case changed.
+  matching text. No golden case from before this ticket changed.
+
+### Added At Review (2026-12-22)
+
+- **Added scope: GitHub Actions.** The older reader listed the keys after a
+  `- run: |` block, such as `env:`, as commands. The maintainer agreed to
+  fix it here. GitHub steps now go through the same reader as Azure and
+  CircleCI steps, so a `run:` inside a script is no longer a step, and a
+  comment after a one-line command is dropped. A new `github` golden case
+  covers it; the existing `node` case keeps its output.
+- Block scalar headers may give the indent digit first (`|2-`). The
+  `other-ci` golden case gained one.
+- A Taskfile item that is a mapping shows its `cmd` wherever it sits, or
+  `task: <name>` for a call. A `defer:` item is passed over: Task runs it
+  when the task finishes, so it is never the first command. The `taskfile`
+  golden case gained these.
+- One hostile manifest no longer ends the run. JSON or TOML nested too
+  deeply is `unreadable`; so is TOML with a number too long to convert. JSON
+  numbers stay text, so a long one is harmless. A lone surrogate prints as
+  its escape. `tests/test_onboarding_inventories.py` builds these inputs.
+- Unclosed comments and strings in `deno.json`, and long YAML lines, are
+  read in linear time, with tests in the same file.
 
 ## Known Limits
 
@@ -88,8 +109,12 @@ Recorded at implementation (2026-12-22), unchanged from Ticket 156.
   are not followed.
 - Azure Pipelines: `script`, `bash`, `pwsh` and `powershell` steps in files
   named `azure-pipelines.yml`; not `task:` steps or other template names.
-- Taskfile: only the two file names above. `runs` is the first command, and
-  `internal` tasks are left out because nobody can call them.
+- GitLab CI, unchanged from Ticket 156: a block scalar, as a script's value
+  or as a list item (`- |`), is listed by its header, not its commands, and
+  a comment after a command is kept.
+- Taskfile: only the two file names above. `runs` is the first command or
+  `task:` call, never a `defer:`. `internal` tasks are left out because
+  nobody can call them.
 - Maven commands use `mvn`, not a Maven wrapper. `*.slnx`, `*.fsproj` and
   `*.vbproj` are not listed.
 

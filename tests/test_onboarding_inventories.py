@@ -1,4 +1,6 @@
-"""Linked folders and the two onboarding inventories (Ticket 156).
+"""What golden cases cannot hold for the two onboarding inventories: linked
+folders (Ticket 156), and manifests built to break the command detector
+(Ticket 163), which are too large to keep as fixtures.
 
 `detect_commands.py` (project-standards-calibration) and
 `inventory_sources.py` (context-matrix-map) promise to follow no links, so
@@ -79,6 +81,62 @@ class LinkedFolderTests(unittest.TestCase):
                 self.assertIn('"package.json', output)
                 self.assertNotIn("linked/", output)
                 self.assertNotIn("index.js", output)
+
+
+class HostileManifestTests(unittest.TestCase):
+    """One bad manifest must not cost the rest of the inventory."""
+
+    # Far past what a linear read needs, far short of what a quadratic one does.
+    TIMEOUT_SECONDS = 20
+
+    def detect_beside(self, name: str, text: str) -> str:
+        """The detector's table for a repo holding `text` as `bad/<name>` and
+        a sound manifest, checked to have run cleanly and listed the latter."""
+
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder)
+            (repo / "bad").mkdir()
+            (repo / "bad" / name).write_text(text, encoding="utf-8")
+            (repo / "package.json").write_text(
+                json.dumps({"scripts": {"sound": "echo sound"}}), encoding="utf-8"
+            )
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS["detect_commands"]), "--repo", str(repo)],
+                capture_output=True, text=True, encoding="utf-8", check=False,
+                timeout=self.TIMEOUT_SECONDS,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
+        self.assertIn("| npm run sound | package script | echo sound | package.json:1 |", result.stdout)
+        return result.stdout
+
+    def test_a_manifest_nested_too_deeply_is_unreadable(self) -> None:
+        for name, start in (("package.json", '{"scripts":'), ("pyproject.toml", "a = ")):
+            with self.subTest(manifest=name):
+                output = self.detect_beside(name, start + "[" * 200_000)
+                self.assertIn(f"| - | unreadable | nested too deeply | bad/{name}:1 |", output)
+
+    def test_a_number_too_long_to_convert_does_not_end_the_run(self) -> None:
+        digits = "1" * 5_000
+        output = self.detect_beside("package.json", f'{{"build": {digits}, "scripts": {{"a": "x"}}}}')
+        self.assertIn("| npm run a | package script | x | bad/package.json:1 |", output)
+        output = self.detect_beside("pyproject.toml", f"a = {digits}\n")
+        self.assertRegex(output, r"\| - \| unreadable \| .+ \| bad/pyproject\.toml:1 \|")
+
+    def test_a_character_utf8_cannot_hold_is_escaped(self) -> None:
+        output = self.detect_beside("package.json", '{"scripts": {"odd": "echo \\ud800"}}')
+        self.assertIn("| npm run odd | package script | echo \\ud800 | bad/package.json:1 |", output)
+
+    def test_unclosed_comments_and_strings_are_read_in_linear_time(self) -> None:
+        for opening in ("/* ", '\\"'):
+            with self.subTest(opening=opening):
+                output = self.detect_beside("deno.json", '{"tasks": {}} ' + opening * 200_000)
+                self.assertIn("| - | unreadable | Extra data", output)
+
+    def test_a_long_yaml_line_is_read_in_linear_time(self) -> None:
+        for line in ("a" + " " * 200_000 + "b", "a: b" + " " * 200_000 + "c"):
+            with self.subTest(line=line[:4]):
+                output = self.detect_beside("Taskfile.yml", f"tasks:\n  {line}\n  ok: echo ok\n")
+                self.assertIn("| task ok | taskfile task | echo ok | bad/Taskfile.yml:3 |", output)
 
 
 if __name__ == "__main__":

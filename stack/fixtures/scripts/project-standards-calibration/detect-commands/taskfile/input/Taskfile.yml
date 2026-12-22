@@ -31,5 +31,24 @@ tasks: # what people run
     internal: true
     cmds:
       - docker build .
+  greet:
+    cmds:
+      - for:
+          var: NAMES
+        cmd: echo "hi {{.ITEM}}"
+  quiet:
+    - silent: true
+      cmd: |
+        make quiet
+  cleanup:
+    cmds:
+      - defer: rm -rf out
+      - mkdir out
+  each:
+    cmds:
+      - for: [api, worker]
+        task: check
+  quoted:
+    - 'echo "note: plain text"'
 
 output: prefixed

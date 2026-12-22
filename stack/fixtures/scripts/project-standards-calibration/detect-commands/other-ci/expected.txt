@@ -18,3 +18,5 @@ Each command as found, with where. None was run; which are the real checks is a 
 | END | ci step | - | azure-pipelines.yml:11 |
 | ./test.ps1 | ci step | - | azure-pipelines.yml:17 |
 | Write-Host "done" | ci step | - | azure-pipelines.yml:18 |
+| npm test | ci step | - | azure-pipelines.yml:20 |
+| npm run lint | ci step | - | azure-pipelines.yml:21 |

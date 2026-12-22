@@ -14,3 +14,8 @@ Each command as found, with where. None was run; which are the real checks is a 
 | task lint | taskfile task | golangci-lint run | Taskfile.yml:20 |
 | task all | taskfile task | - | Taskfile.yml:25 |
 | task release | taskfile task | task: build | Taskfile.yml:27 |
+| task greet | taskfile task | echo "hi {{.ITEM}}" | Taskfile.yml:34 |
+| task quiet | taskfile task | make quiet | Taskfile.yml:39 |
+| task cleanup | taskfile task | mkdir out | Taskfile.yml:43 |
+| task each | taskfile task | task: check | Taskfile.yml:47 |
+| task quoted | taskfile task | echo "note: plain text" | Taskfile.yml:51 |

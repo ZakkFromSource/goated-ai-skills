@@ -1,0 +1,14 @@
+# Candidate Commands
+
+Repo: `.`
+
+Each command as found, with where. None was run; which are the real checks is a judgment.
+
+| Command | Kind | Runs | Source |
+| --- | --- | --- | --- |
+| npm test | ci step | - | .github/workflows/ci.yaml:11 |
+| npm run lint | ci step | - | .github/workflows/ci.yaml:16 |
+| cat <<END | ci step | - | .github/workflows/ci.yaml:17 |
+| - run: not a step | ci step | - | .github/workflows/ci.yaml:18 |
+| END | ci step | - | .github/workflows/ci.yaml:19 |
+| npm run build | ci step | - | .github/workflows/ci.yaml:21 |

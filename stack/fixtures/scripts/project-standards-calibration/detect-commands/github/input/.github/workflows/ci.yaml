@@ -1,0 +1,21 @@
+name: CI
+on: [push]
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm test
+        env:
+          CI: true
+      - name: Lint
+        run: |2
+          npm run lint
+          cat <<END
+          - run: not a step
+          END
+        working-directory: app
+      - run: "npm run build" # production
