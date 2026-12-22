@@ -1,0 +1,10 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | cmd | 1 code file |
+| source root | src | 1 code file |

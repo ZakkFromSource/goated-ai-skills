@@ -1,0 +1,18 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | src | 5 code files |
+| source root | tools | 1 code file |
+| entry point | src/bin/extra.rs | Cargo layout: src/bin/ |
+| entry point | src/bin/ghost.rs | Cargo.toml: bin.ghost (not found) |
+| entry point | src/bin/worker/main.rs | file name; Cargo.toml: bin.worker; Cargo layout: src/bin/ |
+| entry point | src/lib.rs | file name |
+| entry point | src/main.rs | file name; Cargo.toml: bin.demo |
+| entry point | tools/admin.rs | Cargo.toml: bin.admin |
+| entry point | tools/gone.rs | Cargo.toml: bin.gone (not found) |
+| config | Cargo.toml | manifest |

@@ -1,0 +1,10 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| entry point | Cargo.toml | Cargo.toml: unreadable, `package` is not a table, entry fields not read; Cargo.toml: unreadable, `bin` is not an array of named tables, entry fields not read |
+| config | Cargo.toml | manifest |

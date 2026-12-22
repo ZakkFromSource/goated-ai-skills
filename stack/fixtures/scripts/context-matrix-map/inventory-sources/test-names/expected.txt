@@ -1,0 +1,21 @@
+# Source Inventory
+
+Repo: `.`
+
+Paths found by name and manifest fields. Which to read first is a judgment.
+
+| Kind | Path | Evidence |
+| --- | --- | --- |
+| source root | app | 2 code files |
+| tests | cs | 1 test file |
+| tests | cs-one | 1 test file |
+| tests | elixir | 1 test file |
+| tests | fsharp | 1 test file |
+| tests | java | 1 test file |
+| tests | kotlin | 1 test file |
+| tests | kotlin-many | 1 test file |
+| tests | pester | 1 test file |
+| tests | php | 1 test file |
+| tests | swift | 1 test file |
+| tests | tests | 2 test files |
+| config | Demo.sln | manifest |

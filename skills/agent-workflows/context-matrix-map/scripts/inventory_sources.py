@@ -4,19 +4,35 @@ The script lists where a project keeps its source roots, entry points, tests,
 docs and config, each with the evidence that placed it, so a context matrix
 starts from the same inventory on every project. It finds them by file and
 folder names and by manifest fields (`package.json` `main` and `bin`,
-`pyproject.toml` `project.scripts`); it reads no source code. Which sources
-future agents read first stays the agent's judgment.
+`pyproject.toml` `project.scripts`, `Cargo.toml` `[[bin]]`); it reads no
+source code. Which sources future agents read first stays the agent's
+judgment.
 
 - source root: a top-level folder, or `.`, holding code files that are not
   tests or config, with their count.
 - entry point: a file named like one (`main.*`, `__main__.py`, a top-level
-  `index.*`, `src/main.rs`), or a target a manifest declares; a declared
-  target that does not exist says so.
+  `index.*`, `src/main.rs`), a target a manifest declares, or one placed by
+  its toolchain's folder layout: Cargo's `src/bin/`, or Go's `cmd/<name>/`,
+  listed as the folder when it holds no `main.go`. A declared target that
+  does not exist says so.
 - tests: a test folder (`tests`, `__tests__`, `spec`...), or the folder of a
   test file outside one, with its test-file count.
 - docs: top-level doc files and doc folders, with their doc-file count.
 - config: manifests, lockfiles, task runners, CI, lint, build, test and
   container config, each with its role.
+
+Reading limits, all from placing files by name alone:
+
+- Only manifests at the repo root are read, so `[[bin]]`, `src/bin/` and
+  `cmd/` inside a workspace member or nested module are not looked for.
+- Every folder directly under `cmd/` with a non-test Go file counts as a
+  command, except `internal`, though it may hold a library package.
+- `src/bin/` files are listed unless `autobins = false`. The 2015 edition,
+  which stops finding them once a `[[bin]]` is declared, is not told apart.
+- A language is its file extension: a script with only a shebang line is not
+  counted, a `.m` file counts whether it is Objective-C or MATLAB, and a
+  build file written in its own language, such as `build.zig`, counts as
+  code.
 
 It never writes files, follows no symlinks or junctions, and skips
 dependency, build and private folders. Output is stable across machines:
@@ -46,12 +62,19 @@ SKIPPED_DIR_NAMES = {
 CODE_EXTENSIONS = {
     ".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".go", ".rs", ".java",
     ".kt", ".rb", ".php", ".cs", ".c", ".cc", ".cpp", ".h", ".hpp", ".swift",
-    ".scala", ".ex", ".exs", ".dart", ".lua",
+    ".scala", ".ex", ".exs", ".dart", ".lua", ".sh", ".bash", ".zsh", ".ksh",
+    ".fish", ".ps1", ".psm1", ".r", ".R", ".jl", ".hs", ".lhs", ".fs", ".fsi",
+    ".fsx", ".ml", ".mli", ".zig", ".clj", ".cljs", ".cljc", ".pl", ".pm",
+    ".groovy", ".m", ".mm", ".vue", ".svelte",
 }
 DOC_EXTENSIONS = {".md", ".mdx", ".rst", ".adoc"}
 DOC_DIR_NAMES = {"docs", "doc", "documentation"}
 TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec", "specs"}
-TEST_FILE_PATTERNS = ("test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*", "*Test.java", "*_spec.rb")
+TEST_FILE_PATTERNS = (
+    "test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*", "*_spec.rb", "*_test.exs",
+    "*Test.java", "*Tests.java", "*Test.kt", "*Tests.kt", "*Test.cs", "*Tests.cs", "*Tests.fs",
+    "*Test.php", "*Tests.swift", "*.Tests.ps1",
+)
 # File-name pattern -> its config role. The first match wins.
 CONFIG_ROLES = (
     ("package.json", "manifest"), ("pyproject.toml", "manifest"), ("setup.py", "manifest"),
@@ -85,6 +108,14 @@ CONFIG_ROLES = (
 # Kinds in the order the inventory lists them.
 KIND_ORDER = ("source root", "entry point", "tests", "docs", "config")
 INDEX_RE = re.compile(r"^index\.(js|jsx|mjs|cjs|ts|tsx)$")
+# The files Cargo builds as binaries without a `[[bin]]` entry, besides src/main.rs.
+CARGO_BIN_RE = re.compile(r"^src/bin/([^/]+\.rs|[^/]+/main\.rs)$")
+# A Go file directly in a command's folder; group 1 is the folder, group 2 its name.
+GO_CMD_RE = re.compile(r"^(cmd/([^/]+))/[^/]+\.go$")
+# What the JSON and TOML parsers raise on a manifest they cannot read:
+# ValueError for a syntax error or an integer past Python's digit limit,
+# RecursionError for nesting too deep to follow.
+UNPARSABLE = (ValueError, RecursionError)
 
 
 @dataclass(frozen=True)
@@ -164,6 +195,67 @@ def is_named_entry(path: PurePosixPath) -> bool:
     return str(path) in {"src/lib.rs", "manage.py", "app.py"}
 
 
+def read_toml(path: Path) -> dict | None:
+    """The TOML file's top-level table, or None when it does not parse."""
+
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except UNPARSABLE:
+        return None
+
+
+def cargo_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
+    """(target, evidence) pairs for the binaries the root `Cargo.toml`
+    declares, then those Cargo finds under `src/bin/`."""
+
+    if "Cargo.toml" not in files:
+        return []
+    declared: list[tuple[str, str]] = []
+    data = read_toml(repo / "Cargo.toml")
+    if data is None:
+        data = {}
+        declared.append(("Cargo.toml", "Cargo.toml: unreadable, entry fields not read"))
+    package = data.get("package", {})
+    if not isinstance(package, dict):
+        package = {}
+        declared.append(("Cargo.toml", "Cargo.toml: unreadable, `package` is not a table, entry fields not read"))
+    bins = data.get("bin", [])
+    if not isinstance(bins, list) or not all(
+        isinstance(target, dict) and isinstance(target.get("name"), str) for target in bins
+    ):
+        bins = []
+        declared.append(("Cargo.toml", "Cargo.toml: unreadable, `bin` is not an array of named tables, entry fields not read"))
+    for target in bins:
+        name, path = target["name"], target.get("path")
+        if not isinstance(path, str):
+            # Cargo's own places for a binary with no `path`; the first stands
+            # in when none exists.
+            candidates = [f"src/bin/{name}.rs", f"src/bin/{name}/main.rs"]
+            if name == package.get("name"):
+                candidates.append("src/main.rs")
+            path = next((candidate for candidate in candidates if candidate in files), candidates[0])
+        declared.append((path, f"Cargo.toml: bin.{name}"))
+    if package.get("autobins") is not False:
+        declared += [(path, "Cargo layout: src/bin/") for path in sorted(files) if CARGO_BIN_RE.match(path)]
+    return declared
+
+
+def go_command_entries(files: set[str]) -> list[tuple[str, str]]:
+    """(path, evidence) pairs for the commands a Go module keeps under
+    `cmd/<name>/`. The path is the folder's `main.go`, else the folder, since
+    any of its files may hold the main function."""
+
+    if "go.mod" not in files:
+        return []
+    matches = [GO_CMD_RE.match(path) for path in files if not path.endswith("_test.go")]
+    # `internal` holds packages shared between the commands.
+    folders = sorted({match[1] for match in matches if match and match[2] != "internal"})
+    return [
+        (f"{folder}/main.go" if f"{folder}/main.go" in files else folder, f"Go layout: {folder}/")
+        for folder in folders
+    ]
+
+
 def declared_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
     """(target, evidence) pairs that manifests at the repo root declare. A
     manifest that does not parse is its own pair, so the gap shows."""
@@ -173,7 +265,7 @@ def declared_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
     if package.is_file():
         try:
             data = json.loads(package.read_text(encoding="utf-8", errors="replace"))
-        except json.JSONDecodeError:
+        except UNPARSABLE:
             data = {}
             declared.append(("package.json", "package.json: unreadable, entry fields not read"))
         if isinstance(data, dict):
@@ -186,9 +278,8 @@ def declared_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
                 declared += [(target, f"package.json: bin.{name}") for name, target in bins.items() if isinstance(target, str)]
     pyproject = repo / "pyproject.toml"
     if pyproject.is_file():
-        try:
-            data = tomllib.loads(pyproject.read_text(encoding="utf-8", errors="replace"))
-        except tomllib.TOMLDecodeError:
+        data = read_toml(pyproject)
+        if data is None:
             data = {}
             declared.append(("pyproject.toml", "pyproject.toml: unreadable, entry fields not read"))
         project = data.get("project", {})
@@ -202,6 +293,7 @@ def declared_entries(repo: Path, files: set[str]) -> list[tuple[str, str]]:
             candidates = (f"{module}.py", f"src/{module}.py", f"{module}/__init__.py", f"src/{module}/__init__.py")
             found = next((candidate for candidate in candidates if candidate in files), str(target))
             declared.append((found, f"pyproject.toml: project.scripts.{name}"))
+    declared += cargo_entries(repo, files)
     return [(str(PurePosixPath(target)), evidence) for target, evidence in declared]
 
 
@@ -242,6 +334,8 @@ def inventory(repo: Path) -> list[Entry]:
 
     for target, evidence in declared_entries(repo, names):
         entries.setdefault(target, []).append(evidence if target in names else f"{evidence} (not found)")
+    for target, evidence in go_command_entries(names):
+        entries.setdefault(target, []).append(evidence)
 
     rows += [Entry("source root", top, plural(count, "code file")) for top, count in code_counts.items()]
     rows += [Entry("entry point", path, "; ".join(evidence)) for path, evidence in entries.items()]

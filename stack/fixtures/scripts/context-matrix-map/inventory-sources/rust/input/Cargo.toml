@@ -1,0 +1,21 @@
+[package]
+name = "demo"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "demo"
+
+[[bin]]
+name = "admin"
+path = "tools/admin.rs"
+
+[[bin]]
+name = "gone"
+path = "tools/gone.rs"
+
+[[bin]]
+name = "worker"
+
+[[bin]]
+name = "ghost"

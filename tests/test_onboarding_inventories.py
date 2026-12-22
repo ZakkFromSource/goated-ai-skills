@@ -1,6 +1,6 @@
 """What golden cases cannot hold for the two onboarding inventories: linked
-folders (Ticket 156), and manifests built to break the command detector
-(Ticket 163), which are too large to keep as fixtures.
+folders (Ticket 156), and manifests built to break either script (Tickets 163
+and 164), which are too large to keep as fixtures.
 
 `detect_commands.py` (project-standards-calibration) and
 `inventory_sources.py` (context-matrix-map) promise to follow no links, so
@@ -8,6 +8,10 @@ a folder linked in from outside the repo never shows up in the inventory.
 A golden case cannot hold a link, so this test builds one: a Windows
 junction on Windows, else a symlink, skipped when the platform refuses to
 make it.
+
+Both also promise an `unreadable` entry, not a crash, for a manifest they
+cannot parse. The tests here generate the manifests that break a parser in
+ways a syntax error does not.
 """
 
 from __future__ import annotations
@@ -83,7 +87,7 @@ class LinkedFolderTests(unittest.TestCase):
                 self.assertNotIn("index.js", output)
 
 
-class HostileManifestTests(unittest.TestCase):
+class HostileDetectorManifestTests(unittest.TestCase):
     """One bad manifest must not cost the rest of the inventory."""
 
     # Far past what a linear read needs, far short of what a quadratic one does.
@@ -137,6 +141,39 @@ class HostileManifestTests(unittest.TestCase):
             with self.subTest(line=line[:4]):
                 output = self.detect_beside("Taskfile.yml", f"tasks:\n  {line}\n  ok: echo ok\n")
                 self.assertIn("| task ok | taskfile task | echo ok | bad/Taskfile.yml:3 |", output)
+
+
+class HostileInventoryManifestTests(unittest.TestCase):
+    NESTED = "[" * 100_000 + "]" * 100_000
+    # Past the digit limit Python sets on turning text into an integer.
+    LONG_INTEGER = "9" * 5_000
+
+    def test_a_manifest_the_parser_gives_up_on_is_listed_as_unreadable(self) -> None:
+        for manifest, template in (
+            ("Cargo.toml", "a = {}\n"),
+            ("pyproject.toml", "a = {}\n"),
+            ("package.json", '{{"a": {}}}\n'),
+        ):
+            for problem, value in (("nested", self.NESTED), ("long integer", self.LONG_INTEGER)):
+                with self.subTest(manifest=manifest, problem=problem), tempfile.TemporaryDirectory() as tmp:
+                    repo = Path(tmp)
+                    (repo / manifest).write_text(template.format(value), encoding="utf-8")
+                    (repo / "src").mkdir()
+                    (repo / "src" / "main.py").write_text("\n", encoding="utf-8")
+                    result = subprocess.run(
+                        [sys.executable, str(SCRIPTS["inventory_sources"]), "--repo", tmp, "--json"],
+                        capture_output=True, text=True, encoding="utf-8", check=False,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr[-300:])
+                    self.assertEqual(
+                        [(row["kind"], row["path"], row["evidence"]) for row in json.loads(result.stdout)],
+                        [
+                            ("source root", "src", "1 code file"),
+                            ("entry point", manifest, f"{manifest}: unreadable, entry fields not read"),
+                            ("entry point", "src/main.py", "file name"),
+                            ("config", manifest, "manifest"),
+                        ],
+                    )
 
 
 if __name__ == "__main__":
