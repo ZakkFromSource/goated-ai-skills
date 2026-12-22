@@ -32,15 +32,36 @@ The default result stays message text without commands.
 - `skills/engineering/commit-message/SKILL.md`, steps 5 and 7 and its
   guardrail on quoting and shell-specific continuations.
 
+## Results
+
+- **Label:** the examples mark command blocks `<shell>`. The reference says to
+  replace it with the shell the user names, then the one the environment
+  states, and to use `text` when neither says.
+- **Commands:** staging and committing are separate blocks with no joining
+  operator. The subject and each body paragraph have their own `-m`.
+- **Quoting:** the reference now names the characters to avoid inside double
+  quotes, because shells read them differently.
+- **Proof:** a script took the commands out of the edited reference and ran
+  them in two scratch repositories, one in Windows PowerShell 5.1.22621 and
+  one in Bash 5.3.15. The logged messages were byte-identical, each with a
+  subject and two body paragraphs.
+- **Not run:** `zsh` and `fish`, which the reference lists as common labels.
+- **Checks:** `validate_skills.py`, `compare_v1_v2_context.py` and
+  `test_validator_compatibility.py` pass. The full suite is deferred to the
+  merge.
+- **Hook decision:** none. The skill's triggers, route and gates are
+  unchanged. The registry keeps this reference advisory, since no tool call
+  shows that a user asked for commands.
+
 ## Acceptance Criteria
 
-- [ ] No example assumes one shell, and none uses `&&`.
-- [ ] The reference says how to choose the label and what to use when the
+- [x] No example assumes one shell, and none uses `&&`.
+- [x] The reference says how to choose the label and what to use when the
       shell is unknown.
-- [ ] The example commands were run in a scratch repository in Windows
+- [x] The example commands were run in a scratch repository in Windows
       PowerShell 5.1 and in Bash, and gave the same commit message.
-- [ ] The hook decision is recorded here (expected: none).
-- [ ] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
+- [x] The hook decision is recorded here (expected: none).
+- [x] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
 
 ## Expected Proof
 
