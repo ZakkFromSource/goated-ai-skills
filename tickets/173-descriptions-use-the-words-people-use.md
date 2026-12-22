@@ -48,15 +48,16 @@ documentation first, since they may have changed.
 
 ## Acceptance Criteria
 
-- [ ] The trigger warnings are listed before and after, and compared for
+- [x] The trigger warnings are listed before and after, and compared for
       both skills and their neighbours.
-- [ ] Each kept edit has an evaluation behind it; each rejected one is in
+- [x] Each kept edit has an evaluation behind it; each rejected one is in
       the ledger with its reason.
 - [ ] The words that set each skill apart come early in its description.
-- [ ] `docs/install.md` notes the Codex and Hermes defaults, checked on the
+      Not met: the edits that did this were rejected (see Outcome).
+- [x] `docs/install.md` notes the Codex and Hermes defaults, checked on the
       day of the change.
-- [ ] The hook decision for the changed triggers is recorded here.
-- [ ] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
+- [x] The hook decision for the changed triggers is recorded here.
+- [x] The repo checks pass, as `AGENTS.md` scopes them for a wave ticket.
 
 ## Expected Proof
 
@@ -71,3 +72,32 @@ documentation first, since they may have changed.
 - Descriptions of other skills, and clearing the warnings that are word
   coincidences.
 - Changing the scoring.
+
+## Outcome
+
+- **Neither description changed.** The maintainer approved 12 evaluation runs
+  on 2026-12-22. The keep rule was fixed first: more of the skill's own
+  requests right, and none lost by a neighbour. Today's wording already got
+  all 24 requests right in all four of its runs, so no edit could gain. The
+  three rejected wordings, the setup, and the limits are in the ledger in
+  `docs/agents/skill-descriptions.md`.
+- **Warnings.** The repo has 52 before and after, the same lines, since no
+  description changed. Scored without editing the files, against those 52:
+
+  | Wording tried, with the new `receiving-code-review` | Total | Cleared | New |
+  | --- | --- | --- | --- |
+  | `write-a-spec` with "spec, PRD, or requirements" | 48 | 6 | 2, both `write-a-spec` above `grill-with-docs` |
+  | `write-a-spec` with "spec or PRD" | 47 | 5 | 0 |
+
+  Both cleared the two sample prompts in the table above, `pr-description`
+  above `receiving-code-review`, `receiving-code-review` above
+  `standards-and-spec-review`, and `writing-plans` above `spec-to-tickets`.
+  The first also cleared "Turn this vague request into requirements we can
+  build from".
+- **Install notes.** Both facts still held on the frameworks' own pages on
+  2026-12-22.
+- **Hook decision: none.** No trigger, gate, route place, or script step
+  changed.
+- The sample prompts are unchanged.
+- The full test suite is deferred to the merge, as `AGENTS.md` says for a
+  ticket in a parallel wave.

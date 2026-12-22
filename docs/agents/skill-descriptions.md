@@ -16,7 +16,8 @@ model picks from that list. The name is always listed too, so "alone" here
 means "without the skill body". The check is therefore built, and it scores
 the name with the description.
 
-Sources are first-party pages read on 2026-12-21. None shows a page date.
+Sources are first-party pages read on 2026-12-21; the Codex and Hermes rows
+were checked again on 2026-12-22. None shows a page date.
 
 | Framework | What the model sees before it picks a skill | Routes from descriptions? | Source |
 | --- | --- | --- | --- |
@@ -83,8 +84,18 @@ wording can score differently after an update.
 
 | Date | Skill | Rejected wording | Evidence, before and after | Why it was rejected | Ticket or commit |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | `receiving-code-review` | "Use when PR comments, review feedback, or a reviewer's findings need a verdict on each point, accept, reject, unclear, or ask the user, before any fix or reply." | Runs below: own requests 24 of 24 before, 48 of 48 after. | No gain. The old wording already found the skill every time. | Ticket 173 |
+| 2026-12-22 | `write-a-spec` | "Use when asked to write a spec, PRD, or requirements, or when fuzzy product or delivery intent needs one before architecture, ticket slicing, or implementation." | Runs below: own requests 24 of 24 before, 24 of 24 after. Neighbours' requests 48 of 48 before, 47 of 48 after. | No gain. One `grill-with-docs` request went to `grill-me` in one run, which may be chance. | Ticket 173 |
+| 2026-12-22 | `write-a-spec` | "Use when asked for a spec or PRD, or when fuzzy product or delivery intent needs one before architecture, ticket slicing, or implementation." | Runs below: own requests 24 of 24 before, 24 of 24 after. Neighbours' requests 48 of 48 before and after. | No gain. | Ticket 173 |
 
-No edit has been rejected on evaluation evidence yet.
+**The Ticket 173 runs.** Twelve fresh Claude Code 2.1.325 runs on Opus 5.6
+(`claude-opus-5-6`, medium effort), with no tools or installed skills. Each
+got all 50 names and descriptions, in full or cut to 60 characters, and named
+a skill for the same 24 requests: six for each of the two skills and 12 for
+their neighbours. Each list and length ran twice. This was a choice from a
+list, not a live session. The old wording scored full marks, so the runs could
+show harm but no gain; a harder set of requests, or a smaller model, still
+could.
 
 The word-based check and the idea of this ledger come from agent-skills (MIT,
 commit e997ac5), restated in GOATED's words.
