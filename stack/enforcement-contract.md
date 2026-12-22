@@ -273,7 +273,7 @@ file (see [Holds](#holds)).
 | `bar-guard` | justified-skip | A file write to a code file inside the project that adds a suppression comment, or adds a skip marker to a test file (see [Bar Guard](#bar-guard)): its text holds more of a marker than the text it replaces does, a whole-file write's replaced text being the file on disk. A shell write is not judged | A skip line naming the gate, `goated-skip: bar-guard: <reason>`, which waives no review; a skip line naming `standards-and-spec-review` does not clear it, nor does loading the skill. A person's `skip standards-and-spec-review` does | `skip-line`, `override` | `standards-and-spec-review`'s bar guard: the two of its five patterns one write shows plainly (agent-skills spec R4 and R7; Ticket 145) |
 | `conflict-resolution` | justified-skip | A write while a merge conflict is open in the turn: an edit whose removed text has a conflict marker at a line start, a write to a file a read, a file printer, or `git diff` showed with one, or any write after a merge, rebase, cherry-pick, revert, or pull reported a conflict, until it finishes or is aborted | `resolving-merge-conflicts` counts as loaded | `proof`, `skip-line`, `override` | `resolving-merge-conflicts` |
 | `repeated-failure` | justified-skip | A write once the same check has failed twice in a row in the turn. A run that only fails to load a missing module, the first run after a test file was written, a run with fewer failures than the one before, and a call that never ran (held, refused, or interrupted) neither add nor reset | `diagnose` counts as loaded | `proof`, `skip-line`, `override` | `diagnose` ("a check that keeps failing"); the hold names its premise step: fixes resting on one assumption test that premise before another fix (Ticket 128) |
-| `hard-limit` | strict | At every trust tier, a shell `git push` that is not a dry run and that forces a shared branch or pushes to a protected branch (see [Pushes](#pushes)). It reads no tier, and a subagent's push holds as the main agent's does | A person's push phrase naming the branch, for that turn (see [Overrides](#overrides)); nothing the agent writes or loads clears it | `override` | The shared policy's hard limits (`stack/AGENTS.md`, Approval Modes; [ADR 0007](../docs/adr/0007-model-tiered-autonomy.md)): force-pushes to shared branches and pushes to protected branches always need explicit approval, and no grant covers them |
+| `hard-limit` | strict | At every trust tier, a shell `git push` that is not a dry run and that forces a shared branch or pushes to a protected branch (see [Pushes](#pushes)). It reads no tier, and a subagent's push holds as the main agent's does | A person's own request for the push, in ordinary words, for that turn (see [Overrides](#overrides)); nothing the agent writes or loads clears it | `override` | The shared policy's hard limits (`stack/AGENTS.md`, Approval Modes; [ADR 0007](../docs/adr/0007-model-tiered-autonomy.md)): force-pushes to shared branches and pushes to protected branches always need explicit approval, and no grant covers them |
 | `closeout` | justified-skip | A commit, judged beside the `commit` gate, or the turn's end, in a turn that changed code or a security-sensitive file or setup, changed a path the project lists as user-facing, or landed a write owing reads, while a [closeout item](#closeout-items) is unmet | Every item is met or skipped | `proof`, `changelog-line`, `skip-line`, `override` | The shared policy's closeout and the skills each item names |
 
 ## Closeout Items
@@ -411,19 +411,47 @@ override.
 | `skip routing`, `skip the router` | Stands down `router-first`, `route-line`, and `pipeline` |
 | `skip <skill>`, `skip the <skill> skill` | Stands down every requirement for that skill, in `pipeline`, an action gate, or a closeout item. `skip using-goated-ai-skills` also stands down `router-first`, and `skip standards-and-spec-review` also stands down `bar-guard`. `<skill>` must be an installed skill, or a registry skill when none can be found |
 | `commit message: <text>`, `commit with the message "<text>"`, or a fenced block right after such a phrase | Stands down the `commit` hold for a commit whose inline message has the same subject line |
-| `push to <branch>`, `allow push to <branch>` | Stands down the `hard-limit` hold for a push to `<branch>` that forces no shared branch. `<branch>` may be backticked or quoted, and `main` also names the remote's default branch, whatever its name; `push main` says the same without the "to" (spec R6, D16) |
-| `force-push to <branch>`, `allow force-push to <branch>` (also `force push`) | Stands down the `hard-limit` hold for any push to `<branch>`, a force-push to a shared branch included |
+| A request in ordinary words for a push that names a branch: `push main to origin`, `can you push to main?`, `allow push to <branch>`, `push everything to origin main` | Stands down the `hard-limit` hold for a push to that branch that forces no shared branch. `main` also names the remote's default branch, whatever its name (spec R6, D16; Ticket 169) |
+| A request that names no branch: `push it`, `yes, push`, `go ahead and push`, `push to origin` | The same, for the checked-out branch only |
+| Either kind saying "force" and naming the branch: `force-push to <branch>`, `force push main to origin` | Stands down the `hard-limit` hold for any push to that branch, a force-push to a shared branch included. `force-push it` names no branch, so it clears nothing |
 
-A push phrase lifts a hard limit, so it counts only as a plain request, a
-stricter reading than the other phrases get (Ticket 140 review). It does
-not count inside fenced code, a blockquote line, or a quoted span (`"…"`,
-`'…'`, `` `…` ``) that holds the word "push" (a backticked branch name
-alone is fine); in a sentence ending with `?`; after a negation anywhere
-earlier in its sentence ("do NOT, under any circumstances, push to main",
-or a log's "failed to push to main"); or after a condition word earlier in
-its clause (before, after, until, without, unless, if, when, whether,
-once), so "Before you push to main, run the tests" asks nothing, while
-"After the tests pass, push to main" does.
+**A push request** (`push_requests.py`) needs no set phrase. It lifts a hard
+limit, though, so it must be a request, in the person's own words, for this
+push (Tickets 140 and 169). Wording the reader cannot place counts as none,
+and the hold then has the agent ask.
+
+- **What it names.** The destination wins: `push main to feature` asks for
+  `feature`. A remote's name, or `GitHub`, `the remote` and the like, is a
+  remote, not a branch, unless a branch of that name is the one being
+  pushed. A configured remote it names is the only one it clears. A branch
+  name may be backticked or quoted. A request that names one branch clears
+  no other, and naming something that is no branch ("push the tags to
+  origin") clears none.
+- **It asks.** The push opens its clause ("After the tests pass, push to
+  main"), follows words that ask ("please", "go ahead and", "you can", "can
+  you"), or continues an instruction ("fix the typo and push"). A colon or
+  a list may introduce it only as things to do ("Next steps:"). It does not
+  count after a negation or a failure earlier in its sentence, after a
+  condition word earlier in its clause ("Before you push to main, run the
+  tests"), in a statement ("we commit and push to main"), in someone else's
+  words ("Dana said ..."), or as a step of something else ("a script to
+  commit and push").
+- **It stands.** A break or a joining word follows it, so "push to main
+  failed" is a report. It does not count when the person makes it wait for
+  them ("once I approve it") or for later ("tomorrow"), leaves it open ("or
+  open a PR"), or takes it back later in the prompt ("Actually, don't").
+- **Questions.** A question later in the sentence does not cancel a request
+  made before it: "push main to origin, and can you confirm the order?"
+  asks for the push. A question about the push asks for nothing: "should we
+  push?", "push to main?", "push to main, is that safe?". "Can you",
+  "could you" and "would you please" ask, unless a condition follows ("can
+  you push to main if the tests fail?").
+- **Text shown.** Fenced or indented code, a blockquote line, and a quoted
+  span that holds the word "push" are not read.
+
+A bare "yes" to the agent's question, or an option picked in a dialog, names
+no push, so it clears nothing. The hold tells the agent to ask for the push
+in plain words and to require no set phrase.
 
 A recorded override brings an `override_recorded` notice.
 

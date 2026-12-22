@@ -35,7 +35,8 @@ Rules for every scenario:
   code file the runner writes; the adapter sees no event for it. A
   `remote_branches` setup records remote-tracking branches, and a
   `remote_branch: <name>` step records one later, as a push or fetch does;
-  no remote is ever reached. `files` puts files in the project before the
+  no remote is ever reached. `stay_on_base` leaves the base, `main`, checked
+  out. `files` puts files in the project before the
   first step, such as the changelog and standards profile the Changelog item
   reads, or a profile listing the project's own checks, which count only
   after a `session_start: new` step; they are never committed.
@@ -59,5 +60,5 @@ translation, with the conformance runner `scripts/run_conformance.py`, as
 | [`handing-on.yaml`](handing-on.yaml) | `commit`, `pull-request`, `pr-review` (with `pull-request` in one hold), `spawn` |
 | [`writes.yaml`](writes.yaml) | `design` and `design-reads` (by file edit tools and shell writes), `reference-reads`, `review-intake`, `security`, `scripted-edit`, `conflict-resolution`, `repeated-failure`, and a joint message of three holds lines can clear |
 | [`bar-guard.yaml`](bar-guard.yaml) | `bar-guard`: a suppression comment and a test skip marker, each holding and clearing by its own skip line and by a person's skip; loading the review skill, or a skip line naming it, not clearing it; its skip line waiving neither `pr-review` nor the closeout's Review item; and the near misses (a marker in a string, a comment that mentions one, a doc, a skip outside tests, a skip on the environment, a line that already carried its marker) |
-| [`pushes.yaml`](pushes.yaml) | `hard-limit`: a force-push to a shared branch and a push to a protected branch, each phrase that clears them, a negated phrase, and the near misses (an unprotected branch, a branch the session created, a dry run) |
+| [`pushes.yaml`](pushes.yaml) | `hard-limit`: a force-push to a shared branch and a push to a protected branch, each kind of request that clears them, in ordinary words, the words that ask for no push (questions, conditions, negations, quotes, reports, another branch, no "force"), and the near misses (an unprotected branch, a branch the session created, a dry run) |
 | [`closeout.yaml`](closeout.yaml) | `closeout`, at a commit (a subagent's too) and at the turn's end, every item label, and the closeout note |

@@ -397,7 +397,8 @@ class SessionState:
                 "routing": _expect(overrides.get("routing", False), bool),
                 "skills": _string_list(overrides.get("skills", [])),
                 "commit_message": _expect(overrides.get("commit_message"), (str, type(None))),
-                "pushes": [{"branch": _expect(_expect(push, dict).get("branch"), str),
+                "pushes": [{"branch": _expect(_expect(push, dict).get("branch"), (str, type(None))),
+                            "to": _expect(push.get("to"), (str, type(None))),
                             "force": _expect(push.get("force"), bool)}
                            for push in _expect(overrides.get("pushes", []), list)],
                 "phrases": _string_list(overrides.get("phrases", [])),

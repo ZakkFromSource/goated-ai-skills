@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+from .push_requests import push_requests
+
 SKILL = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 ROUTING_RE = re.compile(r"\bskip\s+(?:the\s+)?(?:routing|router)\b", re.IGNORECASE)
 # A closing backtick ends the name itself: requiring a word boundary after it
@@ -32,44 +34,6 @@ NEGATION_RE = re.compile(
 COMMIT_MESSAGE_RE = re.compile(
     r"\bcommit\b(?!-)[^\n]{0,40}?\bmessage\b(?:[ \t]+(?:is|of))?[ \t]*[:=]?[ \t]*", re.IGNORECASE
 )
-# "push to <branch>", "allow push to <branch>", and the force-push forms
-# (spec R6, D16), and "push main", which drops the "to" for the default
-# branch alone, so "push the branch" names no branch "the". The branch may be
-# backticked or quoted; a full stop or comma after it ends the name, as git
-# forbids a name ending in one. The force form is tried at the same place
-# first, so "force-push to x" is never also read as "push to x".
-PUSH_RE = re.compile(
-    r"\b(?:allow\s+)?(?P<force>force[- ]?)?push\s+(?:to\s+[`\"']?"
-    r"(?P<branch>[A-Za-z0-9][\w./-]*?)|[`\"']?(?P<main>main))[`\"']?(?=[.,;:!?)]*(?:\s|$))",
-    re.IGNORECASE,
-)
-# A push phrase clears a hard limit, so only a plain request counts (Ticket
-# 140 review). These spans are text the person shows, not asks: fenced code
-# (an unclosed fence runs to the end), blockquote lines, and quoted spans
-# that hold the word "push" (a backticked branch name alone stays).
-PUSH_SHOWN_RES = (
-    re.compile(r"```.*?(?:```|\Z)", re.DOTALL),
-    re.compile(r"^[ \t]*>.*$", re.MULTILINE),
-)
-QUOTED_SPAN_RE = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”|`[^`\n]*`|(?<!\w)'[^'\n]*'(?!\w)")
-# A sentence ends at a full stop, "!" or "?" before a space or the end, or
-# at a line break; a clause also at a comma, semicolon or colon.
-SENTENCE_END_RE = re.compile(r"[.!?](?=\s|$)|\n")
-SENTENCE_STARTS = ".!?\n"
-CLAUSE_STARTS = SENTENCE_STARTS + ",;:"
-# Anywhere earlier in its sentence, any of these makes a push phrase no
-# request: "do NOT, under any circumstances, push to main", or a log's
-# "failed to push to main".
-PUSH_NEGATION_RE = re.compile(
-    r"\b(?:don[’']?t|do\s+not|does\s+not|doesn[’']?t|never|no\s+need|not|"
-    r"mustn[’']?t|shouldn[’']?t|can[’']?t|cannot|won[’']?t|avoid|"
-    r"failed|unable|couldn[’']?t|could\s+not|rejected|refused|error)\b",
-    re.IGNORECASE,
-)
-# Earlier in its clause, any of these makes it a condition or a time, not a
-# request: "Before you push to main, run the tests".
-PUSH_CONDITION_RE = re.compile(
-    r"\b(?:before|after|until|till|without|unless|if|when|whether|once)\b", re.IGNORECASE)
 FENCED_RE = re.compile(r"\n?[ \t]*```[^\n]*\n(.*?)\n[ \t]*```", re.DOTALL)
 QUOTED_RES = (
     re.compile(r'"([^"\n]+)"'),
@@ -106,10 +70,9 @@ def parse_overrides(prompt: str, known_skills: frozenset[str] = GOATED_SKILLS) -
 
     The result has `routing` (stand down router-first, route-line, and pipeline
     holds), `skills` (skills whose holds stand down), `commit_message` (the
-    commit message the user supplied, or None), `pushes` (each branch a
-    phrase allows a push to, `{"branch", "force"}`, the force form also
-    allowing a force-push; `pushes.check`), and `phrases` (the matched
-    text, for the record). `skip <name>` counts only when `<name>` is in
+    commit message the user supplied, or None), `pushes` (each push the
+    person asks for; `push_requests.push_requests`), and `phrases` (the
+    matched text, for the record). `skip <name>` counts only when `<name>` is in
     `known_skills`, so "skip line" or "skip the first two lines" is not an
     override. Negated phrases are ignored.
     """
@@ -132,7 +95,7 @@ def parse_overrides(prompt: str, known_skills: frozenset[str] = GOATED_SKILLS) -
     if message is not None:
         # The phrase names the override; the message text stays out of the record.
         phrases.append("commit message")
-    pushes = _push_requests(text)
+    pushes = push_requests(text)
     phrases += [phrase for _, phrase in pushes]
     pushes = [push for push, _ in pushes]
     return {
@@ -142,35 +105,6 @@ def parse_overrides(prompt: str, known_skills: frozenset[str] = GOATED_SKILLS) -
         "pushes": pushes,
         "phrases": phrases,
     }
-
-
-def _push_requests(text: str) -> list[tuple[dict, str]]:
-    """Each push phrase (`PUSH_RE`) the person plainly asks for, once, with
-    its text: not in a span they only show (`PUSH_SHOWN_RES`, a quoted span
-    holding "push"), not in a sentence that ends with "?", not after a
-    negation earlier in its sentence (`PUSH_NEGATION_RE`), and not after a
-    condition word earlier in its clause (`PUSH_CONDITION_RE`)."""
-
-    masked = text
-    blank = lambda match: " " * len(match.group(0))
-    for shown in PUSH_SHOWN_RES:
-        masked = shown.sub(blank, masked)
-    masked = QUOTED_SPAN_RE.sub(
-        lambda m: blank(m) if "push" in m.group(0).lower() else m.group(0), masked)
-    found: list[tuple[dict, str]] = []
-    for match in PUSH_RE.finditer(masked):
-        start = match.start()
-        sentence = masked[max(masked.rfind(c, 0, start) for c in SENTENCE_STARTS) + 1:start]
-        clause = masked[max(masked.rfind(c, 0, start) for c in CLAUSE_STARTS) + 1:start]
-        end = SENTENCE_END_RE.search(masked, match.end())
-        if ((end and end.group(0) == "?") or PUSH_NEGATION_RE.search(sentence)
-                or PUSH_CONDITION_RE.search(clause)):
-            continue
-        push = {"branch": match.group("branch") or match.group("main"),
-                "force": bool(match.group("force"))}
-        if push not in [p for p, _ in found]:
-            found.append((push, match.group(0).replace("`", "")))
-    return found
 
 
 def _commit_message(text: str) -> str | None:

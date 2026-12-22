@@ -142,7 +142,9 @@ A person's prompt clears the hold for its turn with a phrase naming the
 branch, in either form: `push to <branch>` or `allow push to <branch>` for a
 push, and `force-push to <branch>` or `allow force-push to <branch>` for a
 force-push. `push main` names the default branch. A negated phrase, such as
-"don't push to main", does not count, as with the existing overrides. The
+"don't push to main", does not count, as with the existing overrides.
+Ticket 169 widens the phrases to any plain request for the push, as the
+enforcement contract's Overrides section states. The
 gate needs no tier, so it ships
 before detection exists. `stack/enforcement-contract.md` states it, and
 conformance scenarios under `stack/fixtures/enforcement/` cover holding,
