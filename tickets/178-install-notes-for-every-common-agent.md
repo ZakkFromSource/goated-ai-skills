@@ -92,6 +92,15 @@ Against the table in Ticket 175:
   `skills.external_dirs`; Hermes may then edit the skills there.
 - **Codex, Claude Code, Gemini CLI and GitHub Copilot:** no change.
 
+Added afterwards at the maintainer's request, checked the same day:
+
+- **DeepSeek Harness** has a row. Its skill package's README gives the folders,
+  their order, and the default home paths, which `DSH_HOME` and
+  `DSH_AGENTS_HOME` can move.
+- **Orca** (`stablyai/orca`) has a note, not a row. Its docs say it launches any
+  command-line agent as a process in a terminal. That each agent then reads its
+  own folders is inferred from this, not stated there.
+
 Marked unverified: which copy wins in Cursor, the Grok Build Terminal UI, and
 Copilot tools other than its CLI; Hermes's order between its two project
 folders; and the Terminal UI's Claude Code folders. No agent was run.

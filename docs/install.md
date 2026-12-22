@@ -171,6 +171,7 @@ folder (`~`). Every row was checked against the linked docs on 2026-12-22.
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md) | `.agents/skills/`, `.gemini/skills/` | `.agents/skills/`, `.gemini/skills/` | Yes | Project wins over home, then `.agents/` over `.gemini/`. |
 | [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills) | `.github/skills/`, `.agents/skills/`, `.claude/skills/` | `.copilot/skills/`, `.agents/skills/` | Yes | [Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) loads the first it finds: project folders, then home folders, in the order shown. Other Copilot tools: unverified. |
 | [OpenCode](https://opencode.ai/docs/skills/) | `.opencode/skills/`, `.agents/skills/`, `.claude/skills/` | `.config/opencode/skills/`, `.agents/skills/`, `.claude/skills/` | Yes | An `.opencode/` or `.config/opencode/` copy wins, then `.agents/`, then `.claude/`. Within each, project wins over home. |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/HEAD/packages/skill/skill-filesystem/README.md) | `.dsh/skills/`, `.agents/skills/` | `.dsh/skills/`, `.agents/skills/` | Yes | Project wins over home, then `.dsh/` over `.agents/`. |
 | [Hermes](https://hermesagent.com/docs/user-guide/features/skills) | `.hermes/skills/`, `.agents/skills/` | `.hermes/skills/` | Only once you allow it; see [Hermes Notes](#hermes-notes) | Project wins over home. Between the two project folders: unverified. |
 
 One copy in the shared folder serves every agent marked "Yes": use
@@ -179,6 +180,9 @@ for everyone who works on it. Claude Code needs its own copy, and Hermes needs
 a setting. Some agents read both the shared folder and Claude Code's, so they
 find a skill twice when you fill both. Refresh every copy from the same
 revision, and it won't matter which one loads.
+
+[Orca](https://orca.dev/docs/agents/supported) has no row because it launches
+other agents instead of being one. Install skills for each agent you run in it.
 
 Copy each skill as `<skills-folder>/<skill-name>/SKILL.md`, with the rest of
 its folder. The `flat-skills` layout of
