@@ -23,10 +23,15 @@ Current V2 notes:
 - Implemented skills use standards-first Agent Skills frontmatter with GOATED category metadata.
 - Individually installed skills retain compact standalone behavior.
 - Integrated installs share universal behavior through `stack/AGENTS.md`.
-- Runtime bootstrap, automatic activation, generated plugin manifests, hook
-  setup, installer scripts, and framework detection automation remain out of
-  scope. The opt-in installed-copy sync in [`tools/`](../tools/README.md)
-  refreshes install targets you configure; it does not choose them.
+- Two layers are opt-in, and no skill needs either. The enforcement adapters in
+  [`adapters/`](../adapters/README.md) use a framework's hooks to hold actions
+  until the required skills have loaded; the first is for
+  [Claude Code](install.md#optional-enforcement-adapter). The installed-copy
+  sync in [`tools/`](../tools/README.md) refreshes install targets you
+  configure; it does not choose them.
+- Runtime bootstrap, automatic activation, generated plugin manifests,
+  installer scripts, framework detection automation, and factory orchestration
+  remain out of scope.
 - Tiny one-off tasks can skip the full workflow when the request is small, obvious, and low risk.
 - Existing V1 installations can follow
   [the migration guide](migration-v1-to-v2.md); release evidence is recorded in
@@ -721,6 +726,7 @@ These references are for humans maintaining, installing, or adapting the library
 - [install.md](install.md) - docs-first installation and adaptation guidance.
 - [ADR 0001](adr/0001-v1-runtime-bootstrap-and-adapter-automation.md) - historical V1 decision against runtime bootstrap and adapter automation.
 - [ADR 0002](adr/0002-v2-integrated-stack-foundation.md) - V2 integrated-stack installation and standalone fallback boundary.
+- [ADR 0003](adr/0003-opt-in-framework-enforcement-adapters.md) - why enforcement adapters are allowed, and the rules that keep them opt-in.
 - [skills/README.md](../skills/README.md) - skill schema, categories, progressive disclosure, and delegation conventions.
 - [Agent Workflows README](../skills/agent-workflows/README.md) - implemented agent-workflow skills.
 - [Engineering README](../skills/engineering/README.md) - implemented engineering skills and closeout gate guidance.

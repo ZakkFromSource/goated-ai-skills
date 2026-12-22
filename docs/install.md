@@ -373,7 +373,10 @@ ignored; use OS temp when a safe ignored project-local path is unavailable.
 - Generated skill indexes.
 - Compatibility testing across every agent framework.
 - Adapter repair automation.
-- Runtime hooks, automatic loading, or Factory orchestration.
+- Automatic skill loading. The opt-in
+  [enforcement adapter](#optional-enforcement-adapter) adds hooks that hold
+  actions until the required skills have loaded; it does not load them.
+- Factory orchestration.
 
 If upgrading an existing installation, follow
 [Migrate From V1 To V2](migration-v1-to-v2.md). Release-candidate proof and
