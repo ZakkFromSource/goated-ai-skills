@@ -840,9 +840,10 @@ class PortableStatementTests(unittest.TestCase):
 
     def test_the_verification_skill_states_its_three_triggers_and_not_size(self) -> None:
         text = self.text(VERIFY)
-        self.assertIn("always hold when the task's route is `full`, a subagent changed code, or "
+        self.assertIn("always hold when the route is `full`, a subagent changed code, or "
                       "a security-sensitive file changed.", text)
-        self.assertIn("A branch's size alone does not call for it", text)
+        self.assertIn("Branch size alone does not: a passing check after the last code change "
+                      "suffices.", text)
         self.assertNotIn("changed lines", text)
 
 
