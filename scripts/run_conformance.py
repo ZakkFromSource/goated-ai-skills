@@ -219,7 +219,8 @@ class _Run:
         setup = scenario.get("setup", {})
         if "branch_changed_lines" in setup:
             _git_branch_with_change(project, setup["branch_changed_lines"], setup.get("origin_url"),
-                                    setup.get("remote_branches", ()))
+                                    setup.get("remote_branches", ()),
+                                    setup.get("stay_on_base", False))
         for path, text in setup.get("files", {}).items():
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(text, encoding="utf-8")
@@ -314,12 +315,13 @@ class _Run:
 
 def _git_branch_with_change(project: Path, changed_lines: int,
                             origin_url: str | None = None,
-                            remote_branches: list[str] = ()) -> None:
+                            remote_branches: list[str] = (), stay_on_base: bool = False) -> None:
     """Make `project` a git checkout on a branch `feature` whose diff against
     `main` changes `changed_lines` lines of a code file, with a remote
     `origin` at `origin_url`, never fetched, when one is given. Each of
     `remote_branches` is recorded as `origin/<name>` at `main`'s commit; with
-    `main` among them, `origin/HEAD` points at it, as a clone records it."""
+    `main` among them, `origin/HEAD` points at it, as a clone records it.
+    `stay_on_base` checks `main` out again."""
 
     def git(*args: str) -> None:
         subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
@@ -342,6 +344,8 @@ def _git_branch_with_change(project: Path, changed_lines: int,
     change.write_text("".join(f"line {n}\n" for n in range(changed_lines)), encoding="utf-8")
     git("add", "src/change.py")
     git("commit", "-q", "-m", "Change")
+    if stay_on_base:
+        git("checkout", "-q", "main")
 
 
 def _record_remote_branch(project: Path, branch: str) -> None:

@@ -7,8 +7,9 @@ It holds a shell `git push`, not a dry run, that would
   did not make by pushing it first, or
 - push to a protected branch: the remote's default branch.
 
-Only a person's prompt clears it, for its turn, by naming the branch
-(`overrides.parse_overrides`, `pushes`). The gate needs no tier. It reads
+Only a person's prompt clears it, for its turn, by asking for the push
+(`push_requests.push_requests`); this module settles which branch and remote
+the request names. The gate needs no tier. It reads
 local refs only, through one `git for-each-ref`, never the network; what it
 cannot read errs toward holding. The enforcement contract states the rule
 (Gates, Overrides, and Detection Detail's Pushes).
@@ -29,6 +30,8 @@ GATE = "hard-limit"
 FALLBACK_DEFAULTS = ("main", "master")
 DEFAULT_ALIAS = "main"
 FALLBACK_REMOTE = "origin"
+# What a person may call the remote, whatever its name: "push it to GitHub".
+ANY_REMOTE = ("github", "gitlab", "bitbucket", "remote", "repo", "repository")
 HEADS = "refs/heads/"
 REMOTES = "refs/remotes/"
 REFS_FORMAT = "%(refname)%00%(HEAD)%00%(symref)%00%(push:remotename)%00%(push:remoteref)"
@@ -60,6 +63,13 @@ class Refs(NamedTuple):
         head = self.heads.get(f"{REMOTES}{remote}/HEAD", "")
         prefix = f"{REMOTES}{remote}/"
         return (head[len(prefix):],) if head.startswith(prefix) else FALLBACK_DEFAULTS
+
+    def remotes(self) -> set[str]:
+        """The remotes the settings or the remote-tracking refs name."""
+
+        return {key[len("remote."):].rpartition(".")[0] for key in self.config
+                if key.startswith("remote.")} | {
+            name[len(REMOTES):].partition("/")[0] for name in self.names if name.startswith(REMOTES)}
 
 
 def read_refs(git: Git) -> Refs | None:
@@ -209,7 +219,7 @@ class _Breach(NamedTuple):
 
 def check(pushes: list[shell.Push], git: Git, overrides: dict,
           first: FirstPushes | None = None) -> Hold | None:
-    """Hold the call's pushes that pass a hard limit and no person's phrase
+    """Hold the call's pushes that pass a hard limit and no person's request
     allows; collect in `first` the branches they push first. `git` runs git
     in the checkout; it is called only when there is a push to judge.
     Without `first`, as for a subagent, which keeps no state, no branch
@@ -219,7 +229,7 @@ def check(pushes: list[shell.Push], git: Git, overrides: dict,
         return None
     refs = read_refs(git)
     known = first.known if first else set()
-    allowed = [(p["branch"].lower(), p["force"]) for p in overrides.get("pushes", [])]
+    requests = overrides.get("pushes", [])
     breaches: list[_Breach] = []
     for push in pushes:
         for target in targets(push, refs):
@@ -229,7 +239,7 @@ def check(pushes: list[shell.Push], git: Git, overrides: dict,
                         and not refs.tracks(target.remote, target.branch)):
                     first.new.append((target.remote, target.branch))
                 continue
-            if not _allowed(breach, allowed, refs):
+            if not any(_clears(request, breach, refs) for request in requests):
                 breaches.append(breach)
     return _hold(breaches) if breaches else None
 
@@ -245,21 +255,38 @@ def _judge(target: Target, refs: Refs | None, known: set) -> _Breach | None:
     return _Breach(target, protected, shared) if protected or shared else None
 
 
-def _allowed(breach: _Breach, allowed: list[tuple[str, bool]], refs: Refs | None) -> bool:
-    """A person's phrase names the branch, with the force form for a shared one."""
+def _clears(request: dict, breach: _Breach, refs: Refs | None) -> bool:
+    """Whether a person's `request` (`push_requests.push_requests`) asks for
+    this push: to the branch it names, or to the checked-out branch when it
+    names none, on the remote it names, if any. Forcing a shared branch needs
+    a request that says so and names the branch."""
 
-    branch = breach.target.branch
-    if branch is None:
+    remote, branch, _ = breach.target
+    if branch is None or (breach.shared and not request["force"]):
         return False
-    defaults = refs.defaults(breach.target.remote) if refs else FALLBACK_DEFAULTS
+    defaults = refs.defaults(remote) if refs else FALLBACK_DEFAULTS
     names = {branch.lower()} | ({DEFAULT_ALIAS} if branch in defaults else set())
-    return any(name in names and (force or not breach.shared) for name, force in allowed)
+    named, to = ((request.get(key) or "").lower() for key in ("branch", "to"))
+    if to:
+        remotes = {name.lower() for name in refs.remotes()} if refs else {FALLBACK_REMOTE}
+        # A remote's name may hold a slash, so the longest that fits is meant.
+        to_remote = next((name for name in sorted({*remotes, *ANY_REMOTE}, key=len, reverse=True)
+                          if to == name or to.startswith(f"{name}/")), None)
+        if to in names and not (named and to_remote == to):
+            return True  # A branch called what a remote is called, and the one pushed.
+        if to_remote in remotes and to_remote != remote.lower():
+            return False
+        # "push main to feature" pushes to `feature`: the destination wins.
+        named = to if to_remote is None else to[len(to_remote) + 1:] or named
+    if named:
+        return named in names
+    return not request["force"] and refs is not None and branch == refs.current
 
 
 def _hold(breaches: list[_Breach]) -> Hold:
     # Branch names are quoted, not backticked: backticks name a skill to load.
     quoted = lambda name: '"' + name.replace("`", "'").replace('"', "'") + '"'
-    reasons, phrases = [], []
+    reasons, examples, forced = [], [], []
     for breach in breaches:
         target = breach.target
         if target.branch is None:
@@ -276,12 +303,20 @@ def _hold(breaches: list[_Breach]) -> Hold:
             reasons.append(f"push to {branch} on {quoted(target.remote)}, a protected branch: "
                            "the remote's default branch")
         form = "force-push" if breach.shared else "push"
-        phrase = f'"{form} to {target.branch}" or "allow {form} to {target.branch}"'
-        if phrase not in phrases:
-            phrases.append(phrase)
-    clear = ("" if not phrases else
-             " The person allows it for their turn by typing " + "; and ".join(phrases)
-             + " in their prompt.")
+        example = f'"{form} {target.branch} to {target.remote}"'
+        if example not in examples:
+            examples.append(example)
+        if breach.shared and branch not in forced:
+            forced.append(branch)
+    clear = ""
+    if examples:
+        clear = (" The person allows it for one turn by asking for it in plain words in their own "
+                 "prompt, such as " + " and ".join(examples) + ". Take any wording that asks for "
+                 "this push, and never ask them to type a set phrase; a bare yes or a picked "
+                 "option names no push, so it does not count. If they did ask and the push is "
+                 "held again, tell them it was not understood, and offer that example wording.")
+    if forced:
+        clear += f' To force, the request must say "force" and name {" and ".join(forced)}.'
     return Hold(
         GATE, STRICT,
         "Ask the person before this push, and wait for their answer: it would "

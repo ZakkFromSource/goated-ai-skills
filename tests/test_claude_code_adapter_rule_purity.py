@@ -185,7 +185,7 @@ class RulePurityTests(unittest.TestCase):
         names = harness_names()
         modules = [p.name for p in core_modules()]
         for expected in ("gates.py", "actions.py", "design_reads.py", "reference_reads.py",
-                         "contracts.py", "overrides.py", "friction.py", "events.py", "state.py",
+                         "contracts.py", "overrides.py", "push_requests.py", "friction.py", "events.py", "state.py",
                          "wording.py", "judge.py", "request.py", "goated_judge.py"):
             self.assertIn(expected, modules)
         for path in core_modules():

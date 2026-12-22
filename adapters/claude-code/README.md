@@ -232,7 +232,7 @@ read.
 | `bar-guard` | justified-skip | An `Edit`, `Write`, or `MultiEdit` of a project code file that adds a suppression comment (`# noqa`, `// eslint-disable`, `/* istanbul ignore */`, `# nosec`), or of a test file that adds a skip marker (`@pytest.mark.skip`, `it.skip(`), as the contract's [Bar Guard](../../stack/enforcement-contract.md#bar-guard) reads them; a `Bash` or `PowerShell` write is not judged | A skip line naming the gate, `goated-skip: bar-guard: <reason>`, which waives no review, or a typed `skip standards-and-spec-review`; loading the skill, or a skip line naming it, does not clear it |
 | `conflict-resolution` | justified-skip | A [conflict](../../stack/enforcement-contract.md#conflicts) opened by an `Edit` or `MultiEdit` whose `old_string` holds a marker, a Read whose numbered lines show one, a `Bash` or `PowerShell` file printer (`cat`, `Get-Content`) or `git diff` whose output shows one, or a git command's result; a finished commit, by a shell `git commit` or a commit tool, ends it | `resolving-merge-conflicts` [counts as loaded](#loads) |
 | `repeated-failure` | justified-skip | A write once a check in a `Bash` or `PowerShell` command has [failed twice](../../stack/enforcement-contract.md#repeated-failures); a call held by the adapter or another hook, refused at a permission prompt, or interrupted never ran | `diagnose` [counts as loaded](#loads) |
-| `hard-limit` | strict | At every trust tier, a `git push` in a `Bash` or `PowerShell` command that forces a shared branch or pushes to a protected branch, as the contract's [Pushes](../../stack/enforcement-contract.md#pushes) reads them. A push by an MCP tool (such as `…__push_files`) reaches the adapter as a commit tool, not a push, so this gate does not hold it | You type `push to <branch>` or `force-push to <branch>` (with or without `allow`) in your prompt, for that turn |
+| `hard-limit` | strict | At every trust tier, a `git push` in a `Bash` or `PowerShell` command that forces a shared branch or pushes to a protected branch, as the contract's [Pushes](../../stack/enforcement-contract.md#pushes) reads them. A push by an MCP tool (such as `…__push_files`) reaches the adapter as a commit tool, not a push, so this gate does not hold it | You ask for the push in your own prompt, in ordinary words (`push main to origin`, or `push it` for the checked-out branch), for that turn; a force-push must say "force" and name the branch |
 | `closeout` | justified-skip | A commit, or the `Stop` hook, in a turn that changed code, a security-sensitive file, or setup | Every item below is met or skipped |
 
 The contract's [Closeout Items](../../stack/enforcement-contract.md#closeout-items)
@@ -559,9 +559,12 @@ name. So "skip line" or "skip the first two lines" is not an override. The
 name may be wrapped in backticks, as in ``skip `tdd` ``, or carry a backtick
 on one side only. A commit-message override matches the subject line,
 whitespace aside; a commit with another message, or with none inline, is
-still held, and the skill name `commit-message` is not such a phrase. A push
-phrase (`push to <branch>`, `force-push to <branch>`) is the only way past a
-`hard-limit` hold, and only for the branch it names.
+still held, and the skill name `commit-message` is not such a phrase. Your
+own request for the push is the only way past a `hard-limit` hold. It needs
+no set phrase, and a question about something else in the same sentence does
+not cancel it; a question about the push, a push you put off, take back or
+send elsewhere, and a bare "yes" clear nothing. The contract's
+[Overrides](../../stack/enforcement-contract.md#overrides) say how it is read.
 
 Claude Code also submits prompts nobody typed in this session:
 
@@ -603,8 +606,9 @@ prompt: "<phrase>"`, also goes into the turn's context as the hook's
 commit-message override is recorded as `commit message`, without its text.
 A notice reaches a Claude Code mod with no text, so the
 [skill-usage mod](skill-usage/README.md) counts overrides from that context.
-The phrase set lives in [`goated_core/overrides.py`](../core/goated_core/overrides.py);
-change it and this table together.
+The phrase set lives in [`goated_core/overrides.py`](../core/goated_core/overrides.py),
+and push requests in [`goated_core/push_requests.py`](../core/goated_core/push_requests.py);
+change them and the contract's table together.
 
 A skip line that clears a hold asking only for reads lasts the task for
 those references on files of the same kind, until a new task or a

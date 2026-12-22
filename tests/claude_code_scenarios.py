@@ -87,7 +87,8 @@ class _Run:
             remote = tuple(setup.get("remote_branches", ()))
             git_branch_with_change(self.s.project, setup["branch_changed_lines"],
                                    origin_url=setup.get("origin_url"),
-                                   remote_branches=remote, remote_head="main" in remote)
+                                   remote_branches=remote, remote_head="main" in remote,
+                                   stay_on_base=setup.get("stay_on_base", False))
         for path, text in setup.get("files", {}).items():
             (self.s.project / path).parent.mkdir(parents=True, exist_ok=True)
             (self.s.project / path).write_text(text, encoding="utf-8")
