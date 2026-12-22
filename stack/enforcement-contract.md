@@ -1793,6 +1793,10 @@ routes. Each simple command must be one of:
   several words and one left over is a branch to create
   (`git branch --format *`), while `--format=*` passes;
 - `git worktree list`, and `git remote` bare, with `-v`, or as `get-url`;
+- in a `posix` command, `sed` printing line ranges (round 8, R1): `-n` on its
+  own right after `sed`, then a script holding only line numbers or number
+  ranges, each followed by `p` and separated by `;`, then any files
+  (`sed -n 10,40p a.py`, `sed -n '1,5p;9p' a.py b.py`);
 - `Get-Content`, `Get-ChildItem`, or `Select-String`, or their aliases `gc`,
   `gci`, and `sls`.
 
@@ -1804,6 +1808,15 @@ held as `--output` and `-o` are; `git branch` takes prefixes too, so only
 its listing options written in full pass (`--edit` would open an editor as
 `--edit-description`). `git remote show` is held: it contacts each remote,
 which runs ssh or a credential helper.
+
+Every other form of `sed` is held, since it can edit files in place, write
+them, and run programs: another option, one run together with `-n` or given
+after the script or a file (`sed -n 1,5p a.py -i`), a second script, one read
+from a file (`-f`), any other address or command (`/x/p`, `$p`, `1,5w out`,
+`1e ls`), and a space or newline in the script. So is a file word that does
+not open with a letter, a digit, `_`, `.`, `/`, or `~`, quoted or not: a shell
+may expand `*` into a file named `-i`, while `src/*.py` can only name files.
+`awk` and `jq` are held in every form.
 
 The command's first part may be a `cd` to one plain path, with no `$`,
 wildcard, or option (`cd sub && ls`): it moves the reads after it and writes
@@ -1860,8 +1873,9 @@ backslashes, such as `Get-Content src\a.py`, is held;
 `Get-Content 'src\a.py'`, a file read, or a forward-slash path passes. When
 the analysis cannot tell, the call is held. The lists are
 `READ_ONLY_COMMANDS`, `READ_ONLY_REFUSED_ARGS`, `READ_ONLY_REFUSED_OPTIONS`,
-the `GIT_READ_*` and `GIT_BRANCH_*` tables, and `NOT_PLAINLY_SPELLED_RE` in
-`shell.py`. Once the router loads, commands are judged as before.
+`SED_LINE_RANGES_RE`, `SED_FILE_START_RE`, the `GIT_READ_*` and
+`GIT_BRANCH_*` tables, and `NOT_PLAINLY_SPELLED_RE` in `shell.py`. Once the
+router loads, commands are judged as before.
 
 #### Whole Prints
 
@@ -2478,10 +2492,10 @@ The [Hold Messages](#hold-messages) rules, as the core's text meets them
   is "nothing may follow the line", and with only punctuation after it "no
   trailing punctuation".
 - A routing hold on a shell command whose every simple command is named as
-  a [plain read](#plain-reads) (a read command, `cd`, or `git`) but which is
-  none names the first part that made it none, such as the redirect into a
-  file, a background job, a refused argument, or a wrapper before the
-  command (`shell.ShellCommand.write_part`). A posix redirect into `nul`
+  a [plain read](#plain-reads) (a read command, `cd`, `git`, or `sed`) but
+  which is none names the first part that made it none, such as the redirect
+  into a file, a background job, a refused argument, or a wrapper before
+  the command (`shell.ShellCommand.write_part`). A posix redirect into `nul`
   gives its own note instead.
 - When a write of the turn landed owing reads, the `commit` hold's change
   read asks for the owed references first and the change after them, since

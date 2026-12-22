@@ -88,6 +88,46 @@ scenarios:
       - call: {kind: skill_load, skill: using-goated-ai-skills}
       - call: {kind: shell_command, shell: posix, command: 'grep -n "\$(rm x)" src/cleanup.sh'}
 
+  - name: a sed command that only prints line ranges is a plain read before routing
+    covers:
+      - {gate: router-first, case: near-miss}
+    steps:
+      - prompt: {type: prompt, author: person, text: Look at the export.}
+      - call: {kind: shell_command, shell: posix, command: "sed -n 10,40p src/export.py"}
+      - call: {kind: shell_command, shell: posix, command: "sed -n '1,5p;9p' src/export.py src/limits.py"}
+      - call: {kind: shell_command, shell: posix, command: "sed -n '1,40p' src/export.py | head"}
+
+  - name: sed in any other form, or in a powershell command, is no plain read
+    covers:
+      - {gate: router-first, case: holds}
+      - {gate: router-first, case: clears, way: proof}
+    steps:
+      - prompt: {type: prompt, author: person, text: Look at the export.}
+      - call: {kind: shell_command, shell: posix, command: "sed 1,5p src/export.py"}
+        expect: *plain_read_held
+      - call: &sed_search {kind: shell_command, shell: posix, command: "sed -n '/limit/p' src/export.py"}
+        expect: *plain_read_held
+      - call: {kind: shell_command, shell: posix, command: "sed -n '1,5w out' src/export.py"}
+        expect: *plain_read_held
+      - call: {kind: shell_command, shell: posix, command: "sed -n '1e ls' src/export.py"}
+        expect: *plain_read_held
+      - call: {kind: shell_command, shell: posix, command: "sed -n -f s.sed src/export.py"}
+        expect: *plain_read_held
+      # The shell may expand the last word into an option.
+      - call: {kind: shell_command, shell: posix, command: "sed -n 1,5p *"}
+        expect: *plain_read_held
+      - call: {kind: shell_command, shell: powershell, command: "sed -n 10,40p src/export.py"}
+        expect: *plain_read_held
+      # These two write a file as well.
+      - call: {kind: shell_command, shell: posix, command: "sed -n 1,5p src/export.py -i"}
+        expect: &sed_write_held
+          decision: hold
+          holds: [{gate: router-first, kind: strict}, {gate: route-line, kind: strict}]
+      - call: {kind: shell_command, shell: posix, command: "sed -n 1,5p src/export.py > docs/export.txt"}
+        expect: *sed_write_held
+      - call: {kind: skill_load, skill: using-goated-ai-skills}
+      - call: *sed_search
+
   - name: the brief that starts a session carries its route until a person's prompt
     covers:
       - {gate: router-first, case: clears, way: brief-route}
