@@ -50,7 +50,7 @@ Fallback: If companion skills or target-project artifacts are unavailable, creat
 2. Detect or accept the chosen framework before editing:
    - Prefer an explicit user choice when provided.
    - Otherwise inspect shallow local evidence: existing instruction files, framework config, skill registries, command folders, README notes, or tool-specific project metadata.
-   - Consider Codex, Claude Code, Hermes, OpenCode, and generic agent-framework routing.
+   - Consider Codex, Claude Code, Hermes, OpenCode, and the generic route, which covers every other agent, including any that reads `AGENTS.md`.
    - If two frameworks are plausible, ask which one should own the target-project adapter before changing files.
 
 3. Select the instruction artifact or configuration:
@@ -58,7 +58,7 @@ Fallback: If companion skills or target-project artifacts are unavailable, creat
    - For Claude Code-style workflows, use the supported project instruction, command, or skill routing artifact for that project.
    - For Hermes-style workflows, use the configured skill registry, workflow index, or project instruction entrypoint when present.
    - For OpenCode-style workflows, use the configured reusable instruction location or the project's existing single instruction file if that is how the project is set up.
-   - For generic agents, use the user-selected instruction artifact; if none exists, propose a tracked docs router such as `docs/agents/agent-routing.md` and tell the user how to connect it to their framework.
+   - For any other agent, use the user-selected instruction artifact, or the project's existing `AGENTS.md` when evidence shows the agent reads it; if neither exists, propose a tracked docs router such as `docs/agents/agent-routing.md` and tell the user how to connect it to their framework.
 
 4. Inspect before patching:
    - Read the selected artifact and nearby routing docs before editing.

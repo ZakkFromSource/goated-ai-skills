@@ -21,7 +21,8 @@ directories.
    `skills/engineering/tdd/SKILL.md`.
 3. Configure your framework to discover skills from `<goated-root>/skills`, or
    add a thin framework adapter that maps the registry's package paths to the
-   framework's installed skill locations.
+   framework's installed skill locations, listed in
+   [Where Each Agent Looks For Skills](#where-each-agent-looks-for-skills).
 4. Use `<goated-root>/stack/AGENTS.md` as the shared GOATED
    policy. Merge it into active framework instructions, or explicitly instruct
    the agent to load that installed file once when GOATED applies. Verify the
@@ -80,7 +81,8 @@ No skill depends on the tool.
 1. Choose one folder under `skills/<category>/<skill-name>/`.
 2. Copy the whole folder, including `SKILL.md` and any `references/`,
    `scripts/`, or `assets/`.
-3. Put it where your framework discovers reusable skills or instructions.
+3. Put it where your framework discovers skills. See
+   [Where Each Agent Looks For Skills](#where-each-agent-looks-for-skills).
 4. Invoke it directly or route to it from a thin framework instruction.
 
 An individual skill remains usable without `stack/AGENTS.md`,
@@ -135,8 +137,10 @@ Layer 2: Target Project Delivery
 ## Generic Adaptation Pattern
 
 1. Keep each copied skill folder intact.
-2. If your framework needs a routing file, add a short instruction that points
-   to the installed skills.
+2. If your framework reads a project instruction file, add a short section that
+   points to the installed skills and the project's own artifacts. Do not paste
+   skill bodies or the full GOATED workflow into it.
+   `agent-instructions-integrator` helps write this section.
 3. For integrated installs, apply the shared policy once through a verified
    merge or explicit load. Keep specialist procedures in their skill packages.
 4. Do not require copied skills to load this repo's root `AGENTS.md`,
@@ -152,11 +156,35 @@ Use `using-goated-ai-skills` as the portable router when an installed stack need
 
 After the skill folders are copied or adapted into your agent framework, read [how-to-use.md](how-to-use.md) for the human operator manual. It explains the onboarding and delivery pipelines, what each current skill does, and how to prompt the stack during real project work.
 
+## Where Each Agent Looks For Skills
+
+Project folders start at the project root, and home folders at your home
+folder (`~`). Every row was checked against the linked docs on 2026-12-22.
+"Unverified" means those docs don't say.
+
+| Agent | Project folders | Home folders | Reads the shared `.agents/skills/`? | If it finds one skill twice |
+| --- | --- | --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | `.claude/skills/` | No | The home copy wins. |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/` | `.agents/skills/` | Yes | It may list both. |
+| [Cursor](https://docs.grok.com/build/agents-window/skills), now the Grok Build desktop app | `.agents/skills/`, `.cursor/skills/`, `.claude/skills/`, `.codex/skills/` | The same four | Yes | Unverified |
+| [Grok Build Terminal UI](https://docs.grok.com/build/features/skills-plugins-marketplaces) | `.grok/skills/` | `.grok/skills/`, `.agents/skills/` | Home only. It also reads Claude Code's skills, but from which folders is unverified. | Unverified |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md) | `.agents/skills/`, `.gemini/skills/` | `.agents/skills/`, `.gemini/skills/` | Yes | Project wins over home, then `.agents/` over `.gemini/`. |
+| [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills) | `.github/skills/`, `.agents/skills/`, `.claude/skills/` | `.copilot/skills/`, `.agents/skills/` | Yes | [Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) loads the first it finds: project folders, then home folders, in the order shown. Other Copilot tools: unverified. |
+| [OpenCode](https://opencode.ai/docs/skills/) | `.opencode/skills/`, `.agents/skills/`, `.claude/skills/` | `.config/opencode/skills/`, `.agents/skills/`, `.claude/skills/` | Yes | An `.opencode/` or `.config/opencode/` copy wins, then `.agents/`, then `.claude/`. Within each, project wins over home. |
+| [Hermes](https://hermesagent.com/docs/user-guide/features/skills) | `.hermes/skills/`, `.agents/skills/` | `.hermes/skills/` | Only once you allow it; see [Hermes Notes](#hermes-notes) | Project wins over home. Between the two project folders: unverified. |
+
+One copy in the shared folder serves every agent marked "Yes": use
+`~/.agents/skills/` for all your projects, or a project's `.agents/skills/`
+for everyone who works on it. Claude Code needs its own copy, and Hermes needs
+a setting. Some agents read both the shared folder and Claude Code's, so they
+find a skill twice when you fill both. Refresh every copy from the same
+revision, and it won't matter which one loads.
+
+Copy each skill as `<skills-folder>/<skill-name>/SKILL.md`, with the rest of
+its folder. The `flat-skills` layout of
+[installed-copy sync](#refresh-with-installed-copy-sync) writes this shape.
+
 ## Codex Notes
-
-For Codex-style skill systems, copy skill folders into the configured skills directory or project skill location supported by your environment. Keep the folder name and `SKILL.md` together.
-
-If the environment supports repo instructions, use a thin adapter that routes Codex to the installed skills and target-project artifacts. Do not paste the full GOATED workflow into every target project.
 
 From CLI 0.176.0, Codex shows the model only each skill's name and location by
 default, not its description, so name the skill you want when a request does
@@ -167,8 +195,6 @@ not make it obvious. To list descriptions again, set
 2026-12-22).
 
 ## Claude Code Notes
-
-For Claude Code-style workflows, adapt each skill into the supported command, skill, or instruction format for that environment. If a project instruction file is used, keep it short and route to the installed skills.
 
 ### Load The Shared Policy In Claude Code
 
@@ -193,11 +219,6 @@ The shared policy is a separate installed file, so load it one of two ways:
   outside the working directory, and refresh the copy with the rest of the
   distribution.
 
-Claude Code discovers skills from `~/.claude/skills/<skill-name>/SKILL.md` or a
-project's `.claude/skills/<skill-name>/SKILL.md`. Copy each selected skill
-folder there as a flat discovery copy of the distribution, and refresh both
-layouts from the same revision.
-
 Verify the load in a fresh session. An interactive session reports the
 project file it read, such as `no CLAUDE.md found; AGENTS.md loaded: ...`. To
 check the policy itself, ask the agent to quote the policy's
@@ -220,11 +241,16 @@ skill-usage mod in `adapters/claude-code/skill-usage/`. Its
 [README](../adapters/claude-code/skill-usage/README.md) covers installing,
 disabling, and removing it.
 
-Use `agent-instructions-integrator` to help create the correct target-project routing instructions.
-
 ## Hermes Notes
 
-For Hermes-style workflows, copy or adapt GOATED skill folders into the Hermes skill/workflow location. Preserve the skill body and references so each skill remains self-contained.
+Hermes reads the shared folders only once you allow it
+([Skills System](https://hermesagent.com/docs/user-guide/features/skills),
+checked 2026-12-22):
+
+- **A project's skills:** run `hermes skills trust` inside the project.
+- **`~/.agents/skills/`:** add it to `skills.external_dirs` in
+  `~/.hermes/config.yaml`. Hermes can edit skills in a folder listed there if
+  the folder is writable, which changes them for every agent that shares it.
 
 If Hermes uses a central skill registry or index, add the installed skills there without making them depend on this source repo.
 
@@ -233,10 +259,6 @@ skill's description when it picks a skill. To show more, raise
 `skills.index_desc_limit` in `~/.hermes/config.yaml`, up to 1,024
 ([Skills System](https://hermesagent.com/docs/user-guide/features/skills),
 checked 2026-12-22). The full skill still loads when it is used.
-
-## OpenCode Notes
-
-For OpenCode-style workflows, place copied or adapted skills wherever OpenCode expects reusable agent instructions. If the framework uses a single instruction file, keep it as a router to installed skills rather than a duplicate of every skill body.
 
 ## The Trust Config
 
