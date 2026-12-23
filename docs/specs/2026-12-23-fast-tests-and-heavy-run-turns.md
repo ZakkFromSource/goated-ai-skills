@@ -156,6 +156,9 @@ sessions that run them at the same time overload the computer they share.
   Chosen by the maintainer.
 - **Timing:** before `v2.0.0`, so the release rule is unchanged and no
   `CHANGELOG.md` line is needed. Chosen by the maintainer.
+- **`scripts/run_checks.py` does not take a turn by itself** for now. Sessions
+  wrap it, so the repo's checks stay independent of an optional tool. Chosen by
+  the maintainer, to revisit once the helper has proven itself.
 - **A 4-minute wait per call:** common agent tools stop a foreground command
   after 10 minutes, which must hold the wait and a suite of over 5 minutes.
   Settled by the lead.
@@ -175,9 +178,7 @@ sessions that run them at the same time overload the computer they share.
 
 ## Open Questions
 
-- For the maintainer: should `scripts/run_checks.py` take a turn by itself?
-  Tickets 185 and 186 do not depend on the answer. Until it is given, the
-  command stays as it is, and a yes changes Ticket 187 before it starts.
+- None.
 
 ## Sources
 
