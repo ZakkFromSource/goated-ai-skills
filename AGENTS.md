@@ -186,26 +186,28 @@ Public docs may mention private forks or private deployments generically, but th
 
 ## Validation
 
-Run these before claiming skill, registry, fixture, or validator changes pass:
+Run this before claiming skill, registry, fixture, or validator changes pass:
 
 ```
-uv run python scripts/validate_skills.py
-uv run python -m unittest discover -s tests -v
-uv run python scripts/compare_v1_v2_context.py
+uv run python scripts/run_checks.py
 ```
 
-The `unittest` command is the full suite. It is slow, so run it once, when
-the work is ready for review and merge:
+It runs the full test suite, four test files at a time, beside
+`scripts/validate_skills.py` and `scripts/compare_v1_v2_context.py`. It keeps
+several processor cores busy for minutes, so run it once, when the work is
+ready for review and merge:
 
 - **A ticket in a parallel wave:** the session runs only the test modules for
-  what it touched, plus the other two commands, and reports the full suite as
+  what it touched, plus those two scripts, and reports the full suite as
   deferred to the merge. The orchestrator runs it on the merged work. This
-  holds even where the ticket asks for all three checks.
+  holds even where the ticket asks for all the checks.
 - **A ticket on its own:** the session runs it at the end.
 - **After a fix:** rerun what failed and what the fix touches, not the whole
   suite.
 
 Run one module with `uv run python -m unittest discover -s tests -p <file>`.
-Claim the full suite passes only from a full run.
+Claim the full suite passes only from a full run. The rules that keep the
+suite fast are under Test Speed in `docs/agents/project-standards.md`.
 
-CI runs the same commands on push and pull request. There is no linter or formatter; docs-only changes rely on manual markdown review.
+CI runs the same tests and scripts on push and pull request, the tests one
+file after the other. There is no linter or formatter; docs-only changes rely on manual markdown review.
