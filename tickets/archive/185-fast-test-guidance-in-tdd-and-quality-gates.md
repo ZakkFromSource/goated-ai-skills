@@ -66,7 +66,7 @@ suite is slow.
 - [x] `quality-gates/SKILL.md` stays within 1,500 words, and `tdd/SKILL.md`
       does not grow.
 - [x] Each rule has one owner; no page repeats another's.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [x] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
 
@@ -116,4 +116,4 @@ against 1.142 after). The cause is that one more description uses the word
 "test". The wording was not changed to avoid it.
 
 **Not done.** No live agent run compared the old and new description. The full
-test suite is left to the merge, so the last acceptance box stays open.
+test suite passed at the merge.

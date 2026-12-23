@@ -86,7 +86,7 @@ that keeps this true.
 - [x] The tests use their own queue folder, wait for conditions, finish in
       seconds, and pass on Windows and Linux.
 - [x] `tools/README.md` and `AGENTS.md` describe the tool and the exception.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [x] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
 
@@ -108,3 +108,18 @@ that keeps this true.
   limit.
 - The shared policy and the validation rules in `AGENTS.md` (Ticket 187).
 - Any user's own instruction files.
+
+## Results
+
+- **Proof.** 36 tests pass on Windows with Python 3.11 and 3.14. On Linux 34
+  pass and the two Windows-only tests are skipped. The full suite passed at the
+  merge, run through the helper itself.
+- **Fixed at the merge.** On Windows with Python 3.11, a crashed command's exit
+  code came through as 4294967295. Codes of 2**31 or more now leave in their
+  negative form, which every version passes on unchanged.
+- **Accepted gap: any use counts as a check.** The core knows the helper by its
+  name, so the status view alone reads as a passed check.
+- **Accepted gap: a wrapped push is unseen.** The core does not see what a
+  script runs, so `check_turn.py -- git push` meets no hold. Other scripts have
+  the same gap. Ticket 187 tells agents to wrap heavy checks only.
+- **Not tested:** macOS, and Windows with Python 3.12 or 3.13.

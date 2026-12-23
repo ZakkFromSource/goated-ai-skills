@@ -6,9 +6,11 @@ The maintainer approved the spec's scope and this order on 2026-12-23. The
 tickets land before `v2.0.0`.
 
 1. `tickets/185-fast-test-guidance-in-tdd-and-quality-gates.md`
+   - Status: Completed, merged and archived on 2026-12-23.
    - Blocked by: None
    - Enables: fast tests from the start, and a method for slow suites.
 2. `tickets/186-take-turns-with-heavy-runs.md`
+   - Status: Completed, merged and archived on 2026-12-23.
    - Blocked by: None
    - Enables: heavy runs one at a time on a shared computer.
 3. `tickets/187-point-policy-and-briefs-to-taking-turns.md`
@@ -26,14 +28,13 @@ tickets land before `v2.0.0`.
 
 - Regenerate the skill-usage mod's registry copy after 185 changes the
   registry: `uv run python tests/test_skill_usage_mod.py --write`.
-- After 185 merges, sync the installed `tdd` and `quality-gates` and the stack
-  files. After 187, sync `subagent-driven-development` and the shared policy.
+- After 185 merges, sync the installed `tdd`, `quality-gates` and
+  `using-goated-ai-skills`, and the stack files. After 187, sync `subagent-driven-development` and the shared policy.
 - The full test suite runs once per merge, on the merged work.
 
 ## Ready Frontier
 
-- `tickets/185-fast-test-guidance-in-tdd-and-quality-gates.md`
-- `tickets/186-take-turns-with-heavy-runs.md`
+- `tickets/187-point-policy-and-briefs-to-taking-turns.md`
 
 ## Coverage
 

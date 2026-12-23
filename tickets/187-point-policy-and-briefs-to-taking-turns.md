@@ -21,7 +21,15 @@ One short rule reaches every agent that may start a heavy run:
   on what a delegated agent runs.
 - **`AGENTS.md`, Validation:** in this repo, the full check command goes
   through `tools/check_turn.py` when other sessions may be running heavy work.
-  CI runs without it.
+  CI runs without it. Only heavy checks go through it, never a commit, a push
+  or other work: the hooks cannot see what a wrapped command does. Showing the
+  queue is not a check, though the hooks count it as one.
+- **Docs that list the tools:** `README.md` and
+  `docs/agents/context-matrix.md` name the helper beside installed-copy sync,
+  and `tools/README.md` gains the "heavy checks only" rule.
+
+`test_check_turn` is now one of the slowest test files, so it joins
+`SLOWEST_FIRST` in `scripts/run_checks.py`, as Test Speed asks.
 
 The policy and the skill do not name the tool, because both are installed
 without it. The wording stays short, since every session loads the policy.
@@ -44,6 +52,10 @@ Hook decision: none. No gate, trigger or route changes.
       change.
 - [ ] `AGENTS.md` says when to take a turn, with a command that works as
       written.
+- [ ] `AGENTS.md` and `tools/README.md` limit the helper to heavy checks, and
+      say that commits and pushes never go through it.
+- [ ] `README.md` and `docs/agents/context-matrix.md` name the helper, and
+      `SLOWEST_FIRST` lists its test file in its place by time.
 - [ ] The policy, the brief, `AGENTS.md`, `tools/README.md` and Test Speed in
       `docs/agents/project-standards.md` do not contradict each other.
 - [ ] The repo checks in `AGENTS.md` pass.
