@@ -47,6 +47,7 @@ SLOWEST_FIRST = (
     "test_enforcement_core",
     "test_enforcement_scenarios",
     "test_adapter_conformance",
+    "test_check_turn",
     "test_core_pushes",
     "test_reference_declarations",
     "test_claude_code_adapter_review",

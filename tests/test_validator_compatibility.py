@@ -455,7 +455,7 @@ FIXTURE_SCENARIO_NAMES = {
 }
 # "Word-budget report: shared policy N words ...". A word count has no names to
 # pin: recompute it with `uv run python scripts/validate_skills.py`.
-SHARED_POLICY_WORDS = 1508
+SHARED_POLICY_WORDS = 1554
 
 EXPECTED_SUCCESS_OUTPUT = "\n".join(
     (

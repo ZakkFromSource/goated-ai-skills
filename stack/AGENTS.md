@@ -171,6 +171,11 @@ give it the whole conversation only when the brief cannot carry what the task
 needs: a copy carries the parent's assumptions, defeating independent review
 and blind evaluation.
 
+Sessions that share a computer run heavy checks, such as a full test suite, one
+at a time, through the turn command the user's instructions name, if any.
+Delegated agents run only the tests for their own change; the main agent makes
+the one full run.
+
 Without delegation, remain single-agent-compatible.
 
 ## Readability And Proof

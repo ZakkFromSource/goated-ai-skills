@@ -41,7 +41,8 @@ skill needs either:
   loaded. The first adapter is for Claude Code, and you install it yourself.
 - **Tools** in [`tools/`](tools/README.md): installed-copy sync refreshes your
   installed copies from a checkout. It shows a diff first and writes only to
-  targets you configure.
+  targets you configure. `check_turn.py` lets sessions that share a computer
+  run heavy checks one at a time.
 
 There is no automatic framework detection, runtime bootstrap, or executable
 orchestration.
@@ -281,7 +282,7 @@ docs/install.md        Docs-first installation and adaptation guidance.
 docs/how-to-use.md     Human operator manual for the installed skill stack.
 stack/                 V2 shared policy, registry, schema, and state templates.
 adapters/              Opt-in enforcement adapters and the shared core they call.
-tools/                 Opt-in tools you run yourself, such as installed-copy sync.
+tools/                 Opt-in tools you run: installed-copy sync, turns for heavy checks.
 docs/adr/              Architectural decision records.
 docs/assets/           Public README and documentation assets.
 skills/                Public skill categories and implemented skill folders.
