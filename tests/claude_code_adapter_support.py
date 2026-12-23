@@ -8,10 +8,13 @@ All content is synthetic.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -503,7 +506,26 @@ def git_branch_with_change(
     URL of a remote `origin`, which is never fetched.
     """
 
-    project.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(
+        _branch_checkout(changed_lines, base, remote_head, tuple(remote_branches), origin_url,
+                         stay_on_base, path),
+        project, dirs_exist_ok=True)
+
+
+# Holds each checkout `_branch_checkout` made; removed when the process ends.
+_CHECKOUTS = tempfile.TemporaryDirectory(prefix="goated-git-")
+
+
+@functools.cache
+def _branch_checkout(
+    changed_lines: int, base: str, remote_head: bool, remote_branches: tuple[str, ...],
+    origin_url: str | None, stay_on_base: bool, path: str,
+) -> Path:
+    """The checkout `git_branch_with_change` describes, made once for each set
+    of arguments, as making one starts git about nine times. Copy it; never
+    change it."""
+
+    project = Path(tempfile.mkdtemp(dir=_CHECKOUTS.name))
 
     def git(*args: str) -> None:
         subprocess.run(
@@ -512,7 +534,11 @@ def git_branch_with_change(
             cwd=project, check=True, capture_output=True,
         )
 
-    git("init", "-q", "-b", base)
+    # No template: its sample hooks would be most of what each copy writes.
+    git("init", "-q", "--template=", "-b", base)
+    # Git for Windows may turn this on for the machine, and would then start
+    # a background process for every copy.
+    git("config", "core.fsmonitor", "false")
     (project / "base.txt").write_text("base\n", encoding="utf-8")
     git("add", "base.txt")
     git("commit", "-q", "-m", "Base")
@@ -531,6 +557,7 @@ def git_branch_with_change(
     git("commit", "-q", "-m", "Change")
     if stay_on_base:
         git("checkout", "-q", base)
+    return project
 
 
 def record_remote_branch(project: Path, branch: str) -> None:
