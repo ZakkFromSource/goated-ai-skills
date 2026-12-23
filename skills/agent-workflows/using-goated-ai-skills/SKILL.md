@@ -78,7 +78,7 @@ Fallback: Without the shared policy or registry, use the rules in this file.
 | Code migration | Code moves to a new API, library, or pattern, a codebase-wide rename, or a codemod; schema and stored-data migrations are not | `code-migrations` |
 | TDD or equivalent proof | Behavior, a public interface, or regression risk changes | `tdd` |
 | Design principles | A module, interface, abstraction, error path, or configuration surface is designed, changed, or reviewed | `software-design-principles` |
-| Quality gates | A project's checks or CI must be chosen, installed, or proven, or a gate fails, flakes, or is disabled | `quality-gates` |
+| Quality gates | A project's checks or CI must be chosen, installed, or proven, a gate fails, flakes, or is disabled, or a test suite is slow | `quality-gates` |
 | Standards/spec review | Diff size, risk, acceptance, scope, or convention uncertainty warrants it | `standards-and-spec-review` |
 | Security review | A trust boundary changes or auth, permissions, secrets, private data, persistence policy, execution, dependency, deployment, or another sensitive surface is affected | `code-security-review` |
 | Documentation sync | Durable behavior, interfaces, configuration, architecture, or operator expectations may drift | `doc-sync` |

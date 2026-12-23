@@ -615,6 +615,8 @@ const REGISTRY_LINES: readonly string[] = [
   "        advisory: Which checks a project needs, and how independent each verdict is, is a judgment no tool call shows.",
   "      - file: proving-a-gate.md",
   "        advisory: Whether a gate has been seen failing on a known violation is evidence over several runs, not one tool call.",
+  "      - file: slow-test-suites.md",
+  "        advisory: No portable tool call shows that a test suite is slow.",
   "      - file: writing-checks-and-ci.md",
   "        advisory: CI configuration lives under host-specific paths, so no portable signal names it; its manifest writes already meet the security gate.",
   "    scripts:",
@@ -1061,6 +1063,7 @@ export const REGISTRY_FIXTURE = {
     "quality-gates": {
       "choosing-checks.md": "advisory",
       "proving-a-gate.md": "advisory",
+      "slow-test-suites.md": "advisory",
       "writing-checks-and-ci.md": "advisory"
     },
     "receiving-code-review": {

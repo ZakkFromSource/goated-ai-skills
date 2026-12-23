@@ -52,20 +52,20 @@ suite is slow.
 
 ## Acceptance Criteria
 
-- [ ] `test-design.md` holds every rule in R1, in its table of contents, and
+- [x] `test-design.md` holds every rule in R1, in its table of contents, and
       names no project.
-- [ ] `writing-checks-and-ci.md` holds the three limits in R2.
-- [ ] `slow-test-suites.md` holds the method in R3, with the user's yes for
+- [x] `writing-checks-and-ci.md` holds the three limits in R2.
+- [x] `slow-test-suites.md` holds the method in R3, with the user's yes for
       removing, skipping or weakening a test.
-- [ ] Each quirk kept cites the documentation that confirms it. The ticket
+- [x] Each quirk kept cites the documentation that confirms it. The ticket
       lists any that were dropped.
-- [ ] The registry lists the new page with an advisory reason, and
+- [x] The registry lists the new page with an advisory reason, and
       `quality-gates` says when to read it.
-- [ ] A request to speed up a slow test suite selects `quality-gates` in the
+- [x] A request to speed up a slow test suite selects `quality-gates` in the
       trigger fixtures, and a near miss about a slow product does not.
-- [ ] `quality-gates/SKILL.md` stays within 1,500 words, and `tdd/SKILL.md`
+- [x] `quality-gates/SKILL.md` stays within 1,500 words, and `tdd/SKILL.md`
       does not grow.
-- [ ] Each rule has one owner; no page repeats another's.
+- [x] Each rule has one owner; no page repeats another's.
 - [ ] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
@@ -84,3 +84,36 @@ suite is slow.
 - The turn-taking helper, the shared policy and `subagent-driven-development`
   (Tickets 186 and 187).
 - A new skill, a scanner, or changes to this repo's own tests for speed.
+
+## Results
+
+**Quirks kept**, checked against official documentation on 2026-12-23:
+
+- pytest keeps the temporary folders of its last three runs.
+- pytest-timeout and pytest-xdist, narrowed to what their documentation says:
+  the `thread` method ends the whole process without teardown, and
+  pytest-xdist restarts a worker that dies.
+
+**Quirks dropped**, because no official documentation states them:
+
+- **Flutter builds the app once for each integration test file.** The
+  integration test guide does not say it. Only an old issue in Flutter's
+  tracker does (flutter/flutter 115751).
+- **pytest collects again for each file name.** The documentation does not
+  say it, and pytest's current source reuses what it collected.
+- **pytest-xdist can run a hanging test again.** Its documentation says only
+  that the worker restarts and the failure is reported. An open pull request
+  (pytest-dev/pytest-xdist 1371) describes the rerun under `loadscope`,
+  `loadfile` and `loadgroup`, and the source agrees. Worth adding if that is
+  accepted as a source.
+- **`socket.socketpair` on Windows can wait without end.** The documentation
+  does not mention it.
+
+**Trigger wording.** The new description adds one trigger-collision warning:
+`tdd` now scores just below `verification-before-completion` on "Write a
+failing test first, then make it pass" (1.150 against 1.142 before, 1.104
+against 1.142 after). The cause is that one more description uses the word
+"test". The wording was not changed to avoid it.
+
+**Not done.** No live agent run compared the old and new description. The full
+test suite is left to the merge, so the last acceptance box stays open.

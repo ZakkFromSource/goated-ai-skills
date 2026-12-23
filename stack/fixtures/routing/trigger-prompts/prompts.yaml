@@ -319,7 +319,10 @@ skills:
       - Set up CI for this repo
       - The coverage check keeps getting turned off, fix how it is set
       - Which automated checks should this project have?
+      - Our test suite takes twenty minutes, make it faster
     negative:
+      - prompt: The search page takes ten seconds to load, make it faster
+        owner: diagnose
       - prompt: This test is flaky, find the cause
         owner: diagnose
       - prompt: Check that what you just built works before you say it is done
