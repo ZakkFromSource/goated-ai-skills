@@ -43,22 +43,22 @@ OTHER_CHECKS = ("scripts/validate_skills.py", "scripts/compare_v1_v2_context.py"
 # The files that take longest, slowest first: one started late would run on
 # alone at the end. An outdated order costs time, never a result.
 SLOWEST_FIRST = (
-    "test_enforcement_core",
     "test_claude_code_adapter_actions",
-    "test_adapter_conformance",
+    "test_enforcement_core",
     "test_enforcement_scenarios",
-    "test_script_golden",
-    "test_sync_installed_copies",
+    "test_adapter_conformance",
     "test_core_pushes",
-    "test_onboarding_inventories",
     "test_reference_declarations",
-    "test_validate_skills",
     "test_claude_code_adapter_review",
+    "test_sync_installed_copies",
     "test_trigger_prompts",
-    "test_skill_usage_mod",
+    "test_run_checks",
+    "test_onboarding_inventories",
+    "test_validate_skills",
     "test_merge_conflict_inventory",
-    "test_validator_module_isolation",
+    "test_script_golden",
     "test_skill_scripts",
+    "test_validator_compatibility",
 )
 
 _RAN = re.compile(r"^Ran (\d+) tests? in ", re.M)
