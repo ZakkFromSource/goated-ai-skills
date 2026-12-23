@@ -7,9 +7,10 @@
 - [Bad Tests](#bad-tests)
 - [Public Interface Verification](#public-interface-verification)
 - [Choosing What To Test](#choosing-what-to-test)
+- [Fast Tests](#fast-tests)
 - [Test Naming](#test-naming)
 
-Read this reference when choosing the shape of a behavior test, naming tests, or deciding whether a test is coupled to implementation.
+Read this reference when choosing the shape of a behavior test, keeping tests fast, naming tests, or deciding whether a test is coupled to implementation.
 
 ## Choose The Smallest Stable Observable Boundary
 
@@ -128,6 +129,31 @@ Avoid:
 - exhaustive edge cases with little behavior value;
 - snapshots or golden files that fail on harmless structure changes;
 - tests for code that should disappear when a deeper module replaces it.
+
+## Fast Tests
+
+People and agents run a slow suite less often, and it holds up everything else
+on the computer. The cause is rarely the number of tests. Keep each one cheap:
+
+- **Make expensive setup once.** Share it, read-only, between the tests that
+  need it: a built project, a filled database, a repository. Add a guard that
+  compares it with its first state and fails the test that changed it. A test
+  that must change it gets its own copy.
+- **Process a full data set once.** Share the result between the tests that
+  check it, or run only the part a test is about.
+- **Let fakes answer at once.** A fake does not imitate the real service's
+  delay.
+- **Wait for a condition, not for a time.** Set a limit so generous that only
+  a real failure reaches it. Wait for a fixed time only when the wait is the
+  behavior being proved. The `diagnose` skill covers how to wait on a
+  condition.
+- **Start a separate program only when that is what the test proves**, such as
+  a command's exit code. Otherwise call the code directly.
+- **Do not force writes to the drive** with a call such as `fsync`, unless the
+  test proves that the product asks for one. Do not generate large files; use
+  the smallest one that shows the behavior.
+- **Use a temporary folder the test owns.** Never use the user's real folders,
+  logs, or shortcuts, or a fixed temporary folder that two runs would share.
 
 ## Test Naming
 

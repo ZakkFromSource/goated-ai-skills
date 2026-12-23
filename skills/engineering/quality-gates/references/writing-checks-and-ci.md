@@ -15,6 +15,18 @@ examples; follow the project's existing task runner and CI service.
 - One aggregate command that runs every check in cost order, such as
   `check` or `verify`, is the command an agent runs at task end.
 
+## Limits For Test Runs
+
+The aggregate command keeps three limits, set in the command or in the test
+runner's own configuration:
+
+- **Workers:** it states the most workers it uses, as a number. "One per
+  processor core" leaves nothing for other work on the same computer.
+- **Time:** every test has a time limit that ends it and names it, so a stuck
+  test fails with its name instead of hanging the run.
+- **Files:** a passed test's files are deleted, and a failed test's are kept
+  for whoever reads the failure.
+
 ## Installing Checkers
 
 - Add each checker as a development dependency in the project's manifest,

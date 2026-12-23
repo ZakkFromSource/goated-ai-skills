@@ -23,7 +23,7 @@ Use `verification-before-completion` as the soft final evidence gate before clai
 - `receiving-code-review` - handles review feedback by classifying, verifying, routing, and fixing accepted items one at a time.
 - `resolving-merge-conflicts` - resolves active Git conflicts from two-sided primary intent evidence while keeping semantic decisions and lifecycle actions under user control.
 - `release-versioning` - cuts versioned releases: semantic versions with a recorded breaking definition, annotated tags never moved once pushed, a Keep a Changelog file filled with each change, and a stop before any push or hosted release.
-- `quality-gates` - decides a project's bar, places each check by cost, writes checkers, check scripts, and CI config after one yes, counts a gate as enforced only after it fails on a known violation, and holds measured values with ratchets.
+- `quality-gates` - decides a project's bar, places each check by cost, writes checkers, check scripts, and CI config after one yes, counts a gate as enforced only after it fails on a known violation, holds measured values with ratchets, and speeds up slow test suites without losing what they catch.
 - `source-grounded-research` - investigates current external questions through question-specific source hierarchies, cited findings, and optional convention-owned capture.
 - `standards-and-spec-review` - reviews changes against project standards and originating specs.
 - `code-security-review` - performs focused static security review of risky changes.

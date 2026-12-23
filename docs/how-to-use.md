@@ -409,10 +409,10 @@ contract.
 #### `quality-gates`
 
 - **Purpose**: Sets a project's quality bar and turns it into automated checks: chooses them, places each by cost, writes the checkers and CI config, and proves every gate fails on a known violation before counting it as enforced.
-- **Use when**: A project's checks or CI must be chosen, installed, wired, or proven; a check's bar or a coverage or warning ratchet must be set; or a gate keeps failing, flaking, or getting switched off.
+- **Use when**: A project's checks or CI must be chosen, installed, wired, or proven; a check's bar or a coverage or warning ratchet must be set; a test suite is slow; or a gate keeps failing, flaking, or getting switched off.
 - **Typical input**: The standards profile and its Ratchets table, existing check commands, manifests and CI files, the project's languages and tools, and the user's answers on what blocks and what warns.
 - **Typical output**: The agreed bar, a proposal of checks and where each runs, the written checks after one yes, a proof per gate (a known violation that fails and a clean control that passes), and recorded ratchet values.
-- **Pipeline role**: Independent engineering branch for check and CI setup. Its `ratchet.py` script records a baseline in the profile's Ratchets table and reports regressions, as a dry run unless told to write; it never loosens a ratchet. Manifest and CI writes load `code-security-review`, and hosted settings such as branch protection are asked for separately.
+- **Pipeline role**: Independent engineering branch for check and CI setup. Its `ratchet.py` script records a baseline in the profile's Ratchets table and reports regressions, as a dry run unless told to write; it never loosens a ratchet. For a slow test suite it measures first, removes repeated work, and proves with planted faults that the faster suite catches what the old one did. Manifest and CI writes load `code-security-review`, and hosted settings such as branch protection are asked for separately.
 
 #### `resolving-merge-conflicts`
 

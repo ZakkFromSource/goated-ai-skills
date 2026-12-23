@@ -1,6 +1,6 @@
 ---
 name: quality-gates
-description: Use when a project's automated checks or CI must be chosen, installed, wired, or proven, when a check's bar or a coverage or warning ratchet must be set, or when a gate keeps failing, flaking, or getting switched off.
+description: Use when a project's automated checks or CI must be chosen, installed, wired, or proven, when a check's bar or a coverage or warning ratchet must be set, when a test suite is slow, or when a gate keeps failing, flaking, or getting switched off.
 metadata:
   goated-category: engineering
 ---
@@ -16,10 +16,10 @@ enforced only after it has been seen to fail on a known violation.
 
 Use this skill to add or tighten checks such as tests, lint, formatting, type
 checks, dependency audits, coverage, or size budgets; to wire them into local
-scripts and CI; to hold a measured value with a ratchet; or to fix a gate that
-fails, flakes, or was switched off. It does not record setup steps
-(`setup-scribe`) or review one diff against the bar
-(`standards-and-spec-review`).
+scripts and CI; to hold a measured value with a ratchet; to speed up a slow
+test suite; or to fix a gate that fails, flakes, or was switched off. It does
+not record setup steps (`setup-scribe`), review one diff against the bar
+(`standards-and-spec-review`), or speed up a slow product (`diagnose`).
 
 ## Inputs
 
@@ -42,6 +42,8 @@ Soft:
   configuration
 - `setup-scribe` when installing a checker changes the project's setup steps
 - `diagnose` for a gate that fails for an unknown reason or flakes
+- `tdd` for its rules on fast tests, and `measurement-vetting` before
+  reporting a speedup, when a test suite is slow
 - `verification-before-completion` before calling the gates proven
 
 Scripts: `scripts/ratchet.py` needs only Python 3.11 or later and its
@@ -129,6 +131,8 @@ say which script step ran as its fallback, and state what was not checked.
   user's yes and a stated reason, recorded beside the check.
 - **A flaky test is fixed, not rerun.** Find why it flakes (`diagnose`);
   rerunning until green hides the bug.
+- **A slow test suite is repaired, not thinned.** Read
+  [Slow Test Suites](references/slow-test-suites.md) before changing it.
 - **A ratchet only tightens.** Loosening one takes the user's yes and a hand
   edit stating why.
 - **Production secrets stay out of CI.** Checks run without them; a check
@@ -174,7 +178,7 @@ settings. Without delegation, run the same steps sequentially.
 
 ## References
 
-Read each at the workflow step that names it:
+Read each at the step that names it:
 
 - [Choosing Checks](references/choosing-checks.md): step 3, before choosing
   tools or ranks.
@@ -182,6 +186,8 @@ Read each at the workflow step that names it:
   before the first write.
 - [Proving A Gate](references/proving-a-gate.md): step 7, before the first
   proof.
+- [Slow Test Suites](references/slow-test-suites.md): Upkeep, before changing
+  a slow suite.
 
 Ideas adapted from agent-skills' `ci-cd-and-automation` and
 `constraint-driven-development` skills (MIT, commit e997ac5), restated in
