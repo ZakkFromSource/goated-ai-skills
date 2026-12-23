@@ -14,7 +14,10 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import yaml
 
 from scripts.validation.golden import run_golden
 from shared_tree import borrowed_tree
@@ -28,13 +31,20 @@ GOLDEN = "stack/fixtures/scripts/demo/echo"
 
 class RegisteredScriptTests(unittest.TestCase):
     def test_every_registered_script_matches_its_golden_cases(self) -> None:
-        results = run_golden(REPO_ROOT)
-        self.assertTrue(results, "the registry lists no script with golden cases")
-        for result in results:
-            with self.subTest(case=result.case):
-                if result.skipped:
-                    self.skipTest(result.skipped)
-                self.assertEqual(result.problems, [])
+        registry = yaml.safe_load(
+            (REPO_ROOT / "stack" / "goated-stack.yaml").read_text(encoding="utf-8"))
+        skills = [skill["name"] for skill in registry["skills"] if skill.get("scripts")]
+        self.assertTrue(skills, "the registry lists no script with golden cases")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            by_skill = dict(zip(skills, pool.map(
+                lambda skill: run_golden(REPO_ROOT, only={skill}), skills)))
+        for skill, results in by_skill.items():
+            self.assertTrue(results, f"no golden case ran for {skill}")
+            for result in results:
+                with self.subTest(case=result.case):
+                    if result.skipped:
+                        self.skipTest(result.skipped)
+                    self.assertEqual(result.problems, [])
 
 
 class DemoRepo:
