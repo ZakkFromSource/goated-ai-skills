@@ -2,8 +2,9 @@
 
 ## Status
 
-Approved by the maintainer on 2026-12-23. Ticket ready: Tickets 185 to 187,
+Approved by the maintainer on 2026-12-23. Ticket ready: Tickets 185 to 188,
 in [the order file](../../tickets/fast-tests-and-heavy-run-turns-order.md).
+R13 and Ticket 188 were added later that day, at the maintainer's request.
 The maintainer chose the scope, the limits and the timing
 ([Decisions](#decisions)); details settled by the lead are marked as such.
 
@@ -38,7 +39,7 @@ sessions that run them at the same time overload the computer they share.
 
 ## Non-Goals
 
-- A new skill, or a scanner that looks for slow test patterns.
+- A new skill for fast tests, or a scanner that looks for slow test patterns.
 - A hook that requires the helper. It waits for evidence that sessions skip it.
 - Changing a target project's tests, or CI.
 - One queue across several computers or user accounts.
@@ -109,6 +110,10 @@ sessions that run them at the same time overload the computer they share.
   change. It does not name the tool, since the policy is installed without it.
 - **R12. The implementer brief** in `subagent-driven-development` and this
   repo's validation rules agree with R11.
+- **R13. A skill shows the queue.** When the user asks who is running heavy
+  checks, a small skill runs the status view of the turn command their
+  instructions name, and answers in plain words. It changes nothing, and says
+  so when no turn command is named.
 
 ## Acceptance Criteria
 
@@ -136,6 +141,8 @@ sessions that run them at the same time overload the computer they share.
 - [ ] **AC12.** The shared policy, the implementer brief, `AGENTS.md` and
       `tools/README.md` agree on heavy runs and on what a tool may write.
 - [ ] **AC13.** The repo checks in `AGENTS.md` pass.
+- [ ] **AC14.** Asking about the queue gives who holds the turn and who waits,
+      without naming a tool from this repo or changing the queue.
 
 ## Constraints
 
@@ -165,6 +172,9 @@ sessions that run them at the same time overload the computer they share.
 - **No new ADR:** ADR 0005's opt-in layer covers a tool that coordinates
   parallel sessions. `tools/README.md` and `AGENTS.md` gain the one exception
   it needs, a queue folder with a default place. Settled by the lead.
+- **The queue skill reads the command from the user's instructions** instead
+  of naming the helper or carrying a copy, so it stays independent of the tools
+  as ADR 0005 asks. Settled by the lead.
 - **Hook decision:** none. `test-design.md` already has a registry signal, and
   no portable tool call shows that a suite is slow.
 

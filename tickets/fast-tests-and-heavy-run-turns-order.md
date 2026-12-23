@@ -17,6 +17,12 @@ tickets land before `v2.0.0`.
    - Status: Completed, merged and archived on 2026-12-23.
    - Blocked by: `tickets/186-take-turns-with-heavy-runs.md`
    - Enables: agents that know to take a turn.
+4. `tickets/188-show-the-heavy-run-queue-skill.md`
+   - Blocked by: `tickets/187-point-policy-and-briefs-to-taking-turns.md`
+   - Enables: seeing the queue by asking, without a command to remember.
+
+The maintainer asked for Ticket 188 on 2026-12-23, after the first three had
+merged.
 
 ## Waves
 
@@ -24,6 +30,8 @@ tickets land before `v2.0.0`.
   `stack/`; Ticket 186 writes under `tools/`, its own test module, and the
   `tools/` entry in `AGENTS.md`.
 - Then: 187, from a `main` that holds 186. It also changes `AGENTS.md`.
+- Last: 188, on its own. After it merges, sync the skill and the stack files,
+  and add the skill's junction.
 
 ## Merge Notes
 
@@ -35,7 +43,7 @@ tickets land before `v2.0.0`.
 
 ## Ready Frontier
 
-- None. Every ticket here is completed and archived.
+- `tickets/188-show-the-heavy-run-queue-skill.md`
 
 ## Coverage
 
@@ -43,3 +51,4 @@ tickets land before `v2.0.0`.
 - AC5 to AC11 (the helper) → 186
 - AC12 (docs that agree) → 186 for `tools/README.md`, 187 for the rest
 - AC13 (repo checks) → every ticket
+- AC14 (showing the queue) → 188
