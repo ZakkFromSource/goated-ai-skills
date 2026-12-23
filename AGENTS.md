@@ -84,10 +84,12 @@ Do not bulk-read the repo when a targeted read will do.
   are stated in `stack/enforcement-contract.md`, over the event model in
   `stack/schemas/enforcement-event-model.schema.json`.
 - `tools/`: the opt-in runnable layer under ADR 0005, for people who
-  install and run GOATED, starting with installed-copy sync. Each tool runs
-  as a dry run by default, writes only to targets the user configures, and
-  is tested here; no skill may depend on it. `tools/README.md` states the
-  rules.
+  install and run GOATED: installed-copy sync, and `check_turn.py`, which lets
+  sessions on one computer run heavy checks one at a time. Each tool changes
+  nothing by default, writes only to targets the user configures, and is
+  tested here; no skill may depend on it. The one exception: a tool may keep
+  its own state in a default folder under the user's home that a setting can
+  move. `tools/README.md` states the rules.
 - `issues/`: historical V1 PRDs and archived issue handoffs. Do not add new work there or rewrite archived records.
 
 ## GOATED Skill Routing

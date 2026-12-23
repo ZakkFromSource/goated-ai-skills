@@ -210,6 +210,17 @@ class ReadingTests(unittest.TestCase):
             "./scripts/build.sh --version --quiet", "pytest --version tests",
             "uv run --help pytest", "npx --version jest", "python --version -m pytest")
 
+    def test_a_test_run_that_takes_a_turn_counts(self) -> None:
+        # `tools/check_turn.py` runs a command when it is its turn. The core knows
+        # it only by the word "check" in its name, which it must therefore keep.
+        for command in ("python tools/check_turn.py -- python -m unittest discover -s tests",
+                        "uv run python tools/check_turn.py -- npm test",
+                        "python /opt/tools/check_turn.py -- pytest -q"):
+            self.assert_reads(True, command)
+            self.assert_reads(True, command, kind=POWERSHELL)
+            self.assert_reads(False, f"{command} &")
+        self.assert_reads(False, "uv run python tools/take_turn.py -- npm test")
+
     def test_runners_nested_past_reading_are_no_check_and_hide_nothing(self) -> None:
         for runner in ("python -m ", "npx ", "uv run ", "npm exec "):
             with self.subTest(runner=runner):

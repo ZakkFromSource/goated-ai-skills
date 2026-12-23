@@ -64,28 +64,28 @@ that keeps this true.
 
 ## Acceptance Criteria
 
-- [ ] Two runs started together do not overlap.
-- [ ] Three waiters run in order of arrival.
-- [ ] A failing command's exit code comes through, and the next waiter runs.
-- [ ] Cancelling ends the command and its child processes before the next
+- [x] Two runs started together do not overlap.
+- [x] Three waiters run in order of arrival.
+- [x] A failing command's exit code comes through, and the next waiter runs.
+- [x] Cancelling ends the command and its child processes before the next
       waiter runs.
-- [ ] After the helper is killed, the next waiter runs with nothing to clean
+- [x] After the helper is killed, the next waiter runs with nothing to clean
       up by hand.
-- [ ] A waiter that left blocks nobody, returns to its place within the time
+- [x] A waiter that left blocks nobody, returns to its place within the time
       limit, and loses it after.
-- [ ] With a busy reading passed in, the command does not start.
-- [ ] The messages for "not your turn" and "tell the user" say who holds the
+- [x] With a busy reading passed in, the command does not start.
+- [x] The messages for "not your turn" and "tell the user" say who holds the
       turn, since when, the caller's place, and what to do next.
-- [ ] A nested call runs at once.
-- [ ] An unreadable queue gives a warning, and the command still runs under
+- [x] A nested call runs at once.
+- [x] An unreadable queue gives a warning, and the command still runs under
       the lock and the load check.
-- [ ] Two callers with the same folder and command run one at a time.
-- [ ] The queue's files hold no command text, and the status view changes
+- [x] Two callers with the same folder and command run one at a time.
+- [x] The queue's files hold no command text, and the status view changes
       nothing.
-- [ ] The core counts a test run wrapped in the helper as a check.
-- [ ] The tests use their own queue folder, wait for conditions, finish in
+- [x] The core counts a test run wrapped in the helper as a check.
+- [x] The tests use their own queue folder, wait for conditions, finish in
       seconds, and pass on Windows and Linux.
-- [ ] `tools/README.md` and `AGENTS.md` describe the tool and the exception.
+- [x] `tools/README.md` and `AGENTS.md` describe the tool and the exception.
 - [ ] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
