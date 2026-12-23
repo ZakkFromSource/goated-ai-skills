@@ -64,6 +64,7 @@ from scripts.validation.skill_packages import (
     validate_skill_packages,
 )
 from scripts.validation.trigger_prompts import PROMPTS_PATH
+from shared_tree import borrowed_tree
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -827,11 +828,8 @@ class ValidatorCompatibilityTests(unittest.TestCase):
         self.assertEqual(result.stderr, "")
 
     def test_a_character_the_output_encoding_lacks_prints_as_an_escape(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            repo = Path(temporary_directory)
-            # A tree that passes, because a crash exits 1 as blocking errors do.
-            for folder in ("skills", "stack"):
-                shutil.copytree(REPO_ROOT / folder, repo / folder)
+        # A tree that passes, because a crash exits 1 as blocking errors do.
+        with borrowed_tree() as repo:
             with (repo / PROMPTS_PATH).open("a", encoding="utf-8") as prompts_file:
                 prompts_file.write("broken: [ \u2192 : }\n")
 

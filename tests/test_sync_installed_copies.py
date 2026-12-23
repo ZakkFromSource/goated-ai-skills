@@ -227,7 +227,28 @@ class DistributionReadmes(SyncTestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def small_source(self) -> Path:
+        """Sync from a small repository instead of this one, whose stack
+        takes seconds to copy. Like this one, it holds skills in categories
+        the config does not select."""
+
+        repo = self.home / "source"
+        self.put(repo / "stack" / "AGENTS.md", "policy\n")
+        registry = "skills:\n"
+        for category, skill in (("engineering", "tdd"), ("productivity", "notes"),
+                                ("agent-workflows", "router")):
+            registry += f"  - name: {skill}\n    path: skills/{category}/{skill}/SKILL.md\n"
+            self.put(repo / "skills" / category / skill / "SKILL.md", f"{skill}\n")
+            self.put(repo / "skills" / category / "README.md", f"{category} catalog\n")
+        self.put(repo / "stack" / "goated-stack.yaml", registry)
+        self.put(repo / self.ROOT_README, "catalog\n")
+        source = mock.patch("tools.sync_installed_copies.REPO_ROOT", repo)
+        source.start()
+        self.addCleanup(source.stop)
+        return repo
+
     def test_missing_and_changed_readmes_are_listed_then_copied(self) -> None:
+        repo = self.small_source()
         root = self.distribution_target()
         installed = self.put(root / self.CATEGORY_README, "an older copy\n")
 
@@ -244,10 +265,11 @@ class DistributionReadmes(SyncTestCase):
 
         for readme in (self.ROOT_README, self.CATEGORY_README):
             self.assertEqual(
-                (REPO_ROOT / readme).read_bytes(), (root / readme).read_bytes()
+                (repo / readme).read_bytes(), (root / readme).read_bytes()
             )
 
     def test_second_run_after_write_is_up_to_date(self) -> None:
+        # From this repository itself, so with every file it really ships.
         root = self.distribution_target()
         self.run_sync("--write")
         self.assertTrue((root / self.CATEGORY_README).is_file())
@@ -258,6 +280,7 @@ class DistributionReadmes(SyncTestCase):
         self.assertIn("  up to date\n", out)
 
     def test_category_without_a_selected_skill_is_left_alone(self) -> None:
+        self.small_source()
         root = self.distribution_target()
         other = self.put(root / self.OTHER_CATEGORY_README, "an older copy\n")
 
@@ -269,6 +292,7 @@ class DistributionReadmes(SyncTestCase):
         self.assertFalse((root / "skills" / "agent-workflows").exists())
 
     def test_unknown_files_beside_the_readmes_are_never_listed_or_deleted(self) -> None:
+        self.small_source()
         root = self.distribution_target()
         self.run_sync("--write")
         skills = root / "skills"
@@ -286,6 +310,7 @@ class DistributionReadmes(SyncTestCase):
             self.assertEqual("mine\n", path.read_text(encoding="utf-8"))
 
     def test_link_where_a_readme_belongs_is_refused(self) -> None:
+        self.small_source()
         root = self.distribution_target()
         outside = self.home / "elsewhere"
         outside.mkdir()
@@ -305,26 +330,19 @@ class DistributionReadmes(SyncTestCase):
                 self.assertEqual([], os.listdir(outside))
 
     def test_source_readme_that_is_missing_or_a_link_is_refused(self) -> None:
+        repo = self.small_source()
+        (repo / self.CATEGORY_README).unlink()
         root = self.distribution_target()
-        repo = self.home / "source"
-        self.put(repo / "stack" / "AGENTS.md", "policy\n")
-        self.put(
-            repo / "stack" / "goated-stack.yaml",
-            "skills:\n  - name: tdd\n    path: skills/engineering/tdd/SKILL.md\n",
-        )
-        self.put(repo / "skills" / "engineering" / "tdd" / "SKILL.md", "tdd\n")
-        self.put(repo / self.ROOT_README, "catalog\n")
         outside = self.home / "elsewhere"
         outside.mkdir()
 
-        with mock.patch("tools.sync_installed_copies.REPO_ROOT", repo):
-            missing_code, _, missing_err = self.run_sync("--write")
-            link = repo / self.CATEGORY_README
-            make_directory_link(link, outside)
-            try:
-                link_code, _, link_err = self.run_sync("--write")
-            finally:
-                remove_directory_link(link)
+        missing_code, _, missing_err = self.run_sync("--write")
+        link = repo / self.CATEGORY_README
+        make_directory_link(link, outside)
+        try:
+            link_code, _, link_err = self.run_sync("--write")
+        finally:
+            remove_directory_link(link)
 
         self.assertEqual((2, 2), (missing_code, link_code))
         self.assertIn("source file not found", missing_err)

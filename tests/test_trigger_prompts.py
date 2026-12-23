@@ -17,6 +17,7 @@ from scripts.validation.trigger_prompts import (
     TriggerFindings,
     find_trigger_collisions,
 )
+from shared_tree import borrowed_tree
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -262,11 +263,8 @@ class ValidatorCommandTests(unittest.TestCase):
         # The real catalog, with prompts for tdd alone. No description has
         # these made-up words, so tdd misses every one of them. Both kinds
         # pass the 30 lines at which other finding groups are cut short.
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.repo = Path(folder.name)
-        for name in ("adapters", "skills", "stack"):
-            shutil.copytree(REPO_ROOT / name, self.repo / name)
+        self.repo = self.enterContext(borrowed_tree())
+        shutil.copytree(REPO_ROOT / "adapters", self.repo / "adapters")
         self.missed_prompts = [f"zqx{number}" for number in range(31)]
         entry = {
             "positive": self.missed_prompts,

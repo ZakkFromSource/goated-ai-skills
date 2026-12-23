@@ -9,15 +9,18 @@ command.
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 import sys
 import tempfile
 import textwrap
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import yaml
+
 from scripts.validation.golden import run_golden
+from shared_tree import borrowed_tree
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -28,13 +31,20 @@ GOLDEN = "stack/fixtures/scripts/demo/echo"
 
 class RegisteredScriptTests(unittest.TestCase):
     def test_every_registered_script_matches_its_golden_cases(self) -> None:
-        results = run_golden(REPO_ROOT)
-        self.assertTrue(results, "the registry lists no script with golden cases")
-        for result in results:
-            with self.subTest(case=result.case):
-                if result.skipped:
-                    self.skipTest(result.skipped)
-                self.assertEqual(result.problems, [])
+        registry = yaml.safe_load(
+            (REPO_ROOT / "stack" / "goated-stack.yaml").read_text(encoding="utf-8"))
+        skills = [skill["name"] for skill in registry["skills"] if skill.get("scripts")]
+        self.assertTrue(skills, "the registry lists no script with golden cases")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            by_skill = dict(zip(skills, pool.map(
+                lambda skill: run_golden(REPO_ROOT, only={skill}), skills)))
+        for skill, results in by_skill.items():
+            self.assertTrue(results, f"no golden case ran for {skill}")
+            for result in results:
+                with self.subTest(case=result.case):
+                    if result.skipped:
+                        self.skipTest(result.skipped)
+                    self.assertEqual(result.problems, [])
 
 
 class DemoRepo:
@@ -189,30 +199,28 @@ class HarnessTests(unittest.TestCase):
 
 class UpdateCommandTests(unittest.TestCase):
     def test_a_changed_output_fails_until_the_update_command_runs(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            root = Path(temporary_directory)
-            shutil.copytree(REPO_ROOT / "stack", root / "stack")
-            shutil.copytree(REPO_ROOT / "skills", root / "skills")
-            golden = root / "stack" / "fixtures" / "scripts" / "documentation-cleanup"
+        skill = "documentation-cleanup"
+        with borrowed_tree() as root:
+            golden = root / "stack" / "fixtures" / "scripts" / skill
             expected = next(golden.rglob("expected.txt"))
             original = expected.read_bytes()
             expected.write_bytes(original + b"a deliberate change\n")
+            # Only this skill's cases: `RegisteredScriptTests` runs them all.
             self.assertNotEqual(
-                [p for r in run_golden(root) for p in r.problems], []
+                [p for r in run_golden(root, only={skill}) for p in r.problems], []
             )
 
             command = subprocess.run(
-                [sys.executable, str(UPDATE_COMMAND), "--repo", str(root),
-                 "documentation-cleanup"],
+                [sys.executable, str(UPDATE_COMMAND), "--repo", str(root), skill],
                 capture_output=True, text=True, check=False,
             )
 
             self.assertEqual(command.returncode, 0, command.stderr)
             self.assertIn("updated", command.stdout)
             self.assertEqual(expected.read_bytes(), original)
-            self.assertEqual(
-                [p for r in run_golden(root) for p in r.problems], []
-            )
+            results = run_golden(root, only={skill})
+            self.assertTrue(results)
+            self.assertEqual([p for r in results for p in r.problems], [])
 
     def test_the_update_command_refuses_an_unknown_script(self) -> None:
         command = subprocess.run(

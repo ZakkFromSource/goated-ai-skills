@@ -31,6 +31,14 @@ CONCERN_CASES = {
     "trigger_prompts": ("find_trigger_collisions", {"shared", "skill_packages"}),
 }
 
+# How to call a concern whose function does more than this proof needs.
+# `run_golden` runs the cases of every script, as `test_script_golden.py`
+# does; those of one skill show what it loads.
+SMALLER_CALLS = {
+    "golden": "run_golden(Path.cwd(), only={'documentation-cleanup'})"
+    " or sys.exit('no golden case ran')",
+}
+
 
 class ValidatorModuleIsolationTests(unittest.TestCase):
     """Exercise each concern in a fresh interpreter with explicit dependencies."""
@@ -39,6 +47,7 @@ class ValidatorModuleIsolationTests(unittest.TestCase):
         for module_name, (function_name, allowed_dependencies) in CONCERN_CASES.items():
             with self.subTest(module_name=module_name):
                 allowed_modules = sorted({module_name, *allowed_dependencies})
+                call = SMALLER_CALLS.get(module_name, f"{function_name}(Path.cwd())")
                 script = "\n".join(
                     [
                         "import importlib",
@@ -48,7 +57,7 @@ class ValidatorModuleIsolationTests(unittest.TestCase):
                             "module = importlib.import_module("
                             f"'scripts.validation.{module_name}')"
                         ),
-                        f"result = module.{function_name}(Path.cwd())",
+                        f"result = module.{call}",
                         (
                             "loaded = {name.rsplit('.', 1)[-1] "
                             "for name in sys.modules "

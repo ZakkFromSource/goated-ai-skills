@@ -68,6 +68,29 @@ Use this profile with `docs/agents/context-matrix.md` to apply GOATED AI Skills 
 - Source: `docs/specs/2026-11-30-agent-skills-selective-adoption.md` (R6, D2
   to D8, D11, D13), `skills/engineering/release-versioning/SKILL.md`.
 
+## Test Speed
+
+- One command runs every check: `uv run python scripts/run_checks.py`. It
+  hands whole test files to at most four workers (`WORKERS`), the maintainer's
+  limit; raising it needs the maintainer's yes.
+- A test that needs the repository's `stack/` or `skills/` to change borrows
+  them with `shared_tree.borrowed_tree()` instead of copying some 1,500 files.
+  The tree is put back after each use, and a borrower fails when it cannot be.
+- A test that needs a Git branch to measure gets it from
+  `git_branch_with_change` in `tests/claude_code_adapter_support.py`, which
+  builds each kind once and copies it.
+- Do not process the same full data set again in another test; share the
+  result, or run only the part the test is about.
+- No needless waits: wait for a condition, not a time, unless the wait is what
+  the test proves.
+- No forced writes (`fsync`) in tests, unless a test proves the product asks
+  for one.
+- A single test, or class set-up, may take 300 seconds
+  (`TEST_LIMIT_SECONDS`); the command then ends it and shows where it stood.
+  Shorten the test instead of raising the limit.
+- When a test file becomes one of the slowest, add it to `SLOWEST_FIRST` in
+  `scripts/run_checks.py`.
+
 ## Inferred Conventions
 
 | Convention | Enforcement | Evidence | Confidence |
@@ -107,7 +130,8 @@ Use this profile with `docs/agents/context-matrix.md` to apply GOATED AI Skills 
 | `rg --files` | Discover source files without bulk-reading. | review-enforced | Used by `docs/agents/context-matrix.md` and this pass. |
 | `rg -n` targeted scans | Find headings, schema references, and documented standards. | review-enforced | Used for issue and standards discovery. |
 | Manifest/config discovery with `rg --files -g ...` | Check whether build, test, lint, format, or CI entrypoints exist. | review-enforced | Root `pyproject.toml`, `uv.lock`, `.github/workflows/validate.yml`, and `tests/` support local and CI validation; no formatter or linter config is present. |
-| `uv run python -m unittest discover -s tests -v` | Exercise registry, canonical-reference, focused-fixture, end-to-end fixture, and V1/V2 context-comparison behavior. | tooling-enforced | Added by Ticket 001 and extended through Tickets 012, 014, 018, and 019. The `code-migrations` golden cases run `ast-grep`, pinned as a `dev` dependency that `uv` installs (Ticket 155). |
+| `uv run python scripts/run_checks.py` | Run every check: the two scripts below and the whole test suite, four test files at a time, with a time limit on each test. | tooling-enforced | `tests/test_run_checks.py`; see Test Speed. CI runs the parts one by one. |
+| `uv run python -m unittest discover -s tests -v` | The test suite alone, one file after the other; add `-p <file>` for one module. Exercise registry, canonical-reference, focused-fixture, end-to-end fixture, and V1/V2 context-comparison behavior. | tooling-enforced | Added by Ticket 001 and extended through Tickets 012, 014, 018, and 019. The `code-migrations` golden cases run `ast-grep`, pinned as a `dev` dependency that `uv` installs (Ticket 155). |
 | `uv run python scripts/validate_skills.py` | Validate implemented skills, links, canonical references, registry and aliases, signals, focused and end-to-end fixture contracts, public-boundary checks, word budgets, and report-only drift. | tooling-enforced | Extended by Tickets 001-012, 014, 018, and 019; uses `pyyaml` and `jsonschema` through `uv`. |
 | `uv run python tools/sync_installed_copies.py` (dry run, not a check) | Show, with `--write` apply, the changes that bring the install targets in the user's sync config up to date with this checkout. Run it against real install locations only by choice; tests use temporary folders. | opt-in tool | Ticket 158; `tools/README.md`. |
 | `uv run python scripts/compare_v1_v2_context.py` | Compare four representative V2 route-specific instruction sets with the preserved `v1-baseline` tag, leaving the router out of both sides; report shared-policy cost separately and hold the router to its 1,600-word cap (ADR 0008). | tooling-enforced | Ticket 012 release-conformance proof. |
@@ -131,5 +155,7 @@ Use this profile with `docs/agents/context-matrix.md` to apply GOATED AI Skills 
   source-grounded-research, Setup Scribe, and end-to-end
   fixtures; context-comparison tooling; local validator and tests; migration
   and acceptance docs; targeted catalog, docs-drift, and ticket-state scans.
+- 2026-12-23: `Test Speed` section and the `run_checks.py` row added with that
+  command.
 - 2026-12-17: `Releases` section added by Ticket 144 from the agent-skills
   adoption spec (R6, D2 to D8 as amended, D11, D13).
