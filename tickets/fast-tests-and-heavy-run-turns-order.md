@@ -14,6 +14,7 @@ tickets land before `v2.0.0`.
    - Blocked by: None
    - Enables: heavy runs one at a time on a shared computer.
 3. `tickets/187-point-policy-and-briefs-to-taking-turns.md`
+   - Status: Completed, merged and archived on 2026-12-23.
    - Blocked by: `tickets/186-take-turns-with-heavy-runs.md`
    - Enables: agents that know to take a turn.
 
@@ -34,7 +35,7 @@ tickets land before `v2.0.0`.
 
 ## Ready Frontier
 
-- `tickets/187-point-policy-and-briefs-to-taking-turns.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 
