@@ -114,6 +114,8 @@ def run(repo: Path, *, checks: Sequence[str] = OTHER_CHECKS, workers: int = WORK
             # Ctrl-C, or a fault here: end what runs and start nothing more.
             interrupted.set()
             pool.shutdown(cancel_futures=True)
+            with contextlib.suppress(OSError):  # The interruption is the news.
+                delete_tree(folder)
             raise
     return _report(outcomes, folder, time.monotonic() - started)
 
@@ -139,7 +141,7 @@ def _compiled_code(folder: Path) -> Path:
     """Where every process of the run keeps and finds compiled Python code.
 
     The tests start thousands of processes, most of which import the
-    enforcement core; compiling it takes each some 200 ms. Kept here, it is
+    enforcement core; compiling it costs each some 75 ms. Kept here, it is
     compiled once, also where the shell turns compiled files off to keep
     them out of its projects."""
 

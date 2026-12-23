@@ -6,12 +6,14 @@ test files pass, fail, hang, crash, or hold no test.
 
 from __future__ import annotations
 
+import _thread
 import contextlib
 import io
 import os
 import re
 import tempfile
 import textwrap
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -107,7 +109,13 @@ class RunChecksTests(unittest.TestCase):
                     (Path(tempfile.mkdtemp()) / "evidence.txt").write_text("x")
                     self.assertEqual("got this", "wanted that")
         """)
-        self.add_test_file("sound", PASSES)
+        self.add_test_file("sound", """\
+            import tempfile, unittest
+            from pathlib import Path
+            class Sound(unittest.TestCase):
+                def test_right(self):
+                    (Path(tempfile.mkdtemp()) / "of-no-use.txt").write_text("x")
+        """)
 
         status, printed = self.run_checks()
 
@@ -115,7 +123,9 @@ class RunChecksTests(unittest.TestCase):
         self.assertIn("test_broken.Broken.test_wrong", printed)
         self.assertIn("'got this' != 'wanted that'", printed)
         self.assertRegex(printed, r"ok +test_sound")
-        self.assertTrue(list(self.kept_folder(printed).rglob("evidence.txt")))
+        kept = self.kept_folder(printed)
+        self.assertTrue(list(kept.rglob("evidence.txt")))
+        self.assertEqual(list(kept.rglob("of-no-use.txt")), [])
 
     def test_a_stuck_test_is_ended_with_what_it_started_and_named_once(self) -> None:
         self.add_test_file("stuck", """\
@@ -160,14 +170,41 @@ class RunChecksTests(unittest.TestCase):
         self.add_test_file("slow", """\
             import time, unittest
             class Slow(unittest.TestCase):
-                def test_a(self): time.sleep(1.5)
-                def test_b(self): time.sleep(1.5)
-                def test_c(self): time.sleep(1.5)
+                def test_a(self): time.sleep(2)
+                def test_b(self): time.sleep(2)  # A clock for the file runs out in here.
+                def test_c(self): time.sleep(2)
         """)
 
         status, printed = self.run_checks(limit=3)
 
         self.assertEqual(status, 0, printed)
+
+    def test_ctrl_c_ends_what_runs_and_leaves_nothing_behind(self) -> None:
+        self.add_test_file("long", """\
+            import tempfile, time, unittest
+            from pathlib import Path
+            class Long(unittest.TestCase):
+                def test_takes_long(self):
+                    Path("where.new").write_text(tempfile.mkdtemp())
+                    Path("where.new").rename("where.txt")
+                    time.sleep(60)
+        """)
+        where = self.repo / "where.txt"
+
+        def press_ctrl_c() -> None:
+            while not where.exists():
+                time.sleep(0.05)
+            _thread.interrupt_main()
+
+        started = time.monotonic()
+        threading.Thread(target=press_ctrl_c, daemon=True).start()
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_checks()
+
+        self.assertLess(time.monotonic() - started, 30)
+        run_folder = Path(where.read_text()).parents[1]
+        self.assertTrue(run_folder.name.startswith("goated-checks-"))
+        self.assertFalse(run_folder.exists())
 
     def test_a_file_that_ends_early_or_holds_no_test_fails_the_run(self) -> None:
         for name, source in (
