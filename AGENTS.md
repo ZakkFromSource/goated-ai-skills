@@ -203,13 +203,28 @@ ready for review and merge:
   what it touched, plus those two scripts, and reports the full suite as
   deferred to the merge. The orchestrator runs it on the merged work. This
   holds even where the ticket asks for all the checks.
-- **A ticket on its own:** the session runs it at the end.
+- **A ticket on its own:** the session runs it at the end, as the main agent
+  for that work. Any agent it delegates to runs only the tests for its own
+  change.
 - **After a fix:** rerun what failed and what the fix touches, not the whole
   suite.
+
+When other sessions may be running heavy work on the same computer, take a
+turn for the full run:
+
+```
+uv run python tools/check_turn.py -- uv run python scripts/run_checks.py
+```
+
+Run it in the foreground with a time limit of 10 minutes. If it says that it
+is not your turn, run the same command again. Only heavy checks go through the
+helper, never a commit, a push or other work: the enforcement hooks cannot see
+what a wrapped command does. Without a command the helper only shows the queue.
+That proves nothing about your work, though the hooks count it as a check.
 
 Run one module with `uv run python -m unittest discover -s tests -p <file>`.
 Claim the full suite passes only from a full run. The rules that keep the
 suite fast are under Test Speed in `docs/agents/project-standards.md`.
 
 CI runs the same tests and scripts on push and pull request, the tests one
-file after the other. There is no linter or formatter; docs-only changes rely on manual markdown review.
+file after the other and without the helper. There is no linter or formatter; docs-only changes rely on manual markdown review.

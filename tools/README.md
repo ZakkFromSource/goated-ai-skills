@@ -120,6 +120,10 @@ returns its exit code. It is one file that needs only Python 3.11 or later, so
 you can copy it elsewhere. Keep `check` in its name: by that word the
 enforcement adapters recognize a test run started through it as a check.
 
+Put only heavy checks through it, never a commit, a push or other work. The
+enforcement hooks cannot see what a wrapped command does, so a rule that would
+hold a commit or a push does not hold a wrapped one.
+
 Run it in the foreground, and give the call a time limit that holds the wait
 of up to 4 minutes and the command itself.
 

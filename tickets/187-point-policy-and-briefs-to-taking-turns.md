@@ -39,26 +39,26 @@ Hook decision: none. No gate, trigger or route changes.
 ## Recommended First Reads
 
 - `stack/AGENTS.md`: Ownership And Delegation, and Readability And Proof.
-- `skills/agent-workflows/subagent-driven-development/`: the implementer
+- `skills/engineering/subagent-driven-development/`: the implementer
   prompt.
 - `AGENTS.md`, Validation.
 - `tools/README.md`: the helper, as Ticket 186 left it.
 
 ## Acceptance Criteria
 
-- [ ] The policy holds the rule once, without naming the tool, and every test
+- [x] The policy holds the rule once, without naming the tool, and every test
       or fixture that quotes the policy agrees.
-- [ ] The implementer brief limits a delegated agent to the tests for its own
+- [x] The implementer brief limits a delegated agent to the tests for its own
       change.
-- [ ] `AGENTS.md` says when to take a turn, with a command that works as
+- [x] `AGENTS.md` says when to take a turn, with a command that works as
       written.
-- [ ] `AGENTS.md` and `tools/README.md` limit the helper to heavy checks, and
+- [x] `AGENTS.md` and `tools/README.md` limit the helper to heavy checks, and
       say that commits and pushes never go through it.
-- [ ] `README.md` and `docs/agents/context-matrix.md` name the helper, and
+- [x] `README.md` and `docs/agents/context-matrix.md` name the helper, and
       `SLOWEST_FIRST` lists its test file in its place by time.
-- [ ] The policy, the brief, `AGENTS.md`, `tools/README.md` and Test Speed in
+- [x] The policy, the brief, `AGENTS.md`, `tools/README.md` and Test Speed in
       `docs/agents/project-standards.md` do not contradict each other.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [x] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
 
