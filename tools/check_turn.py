@@ -100,7 +100,7 @@ class Misuse(Exception):
 
 def main(arguments: list[str], *, limits: Limits = Limits(),
          processor_load: Callable[[], float | None] | None = None) -> int:
-    """Do what the command line asks and return the exit code.
+    """Do what the command line asks and return the exit code for `sys.exit`.
 
     Tests pass in `limits` and a stand-in for `processor_load`, which gives how
     busy the processor is in percent, or None while that is not known yet.
@@ -119,11 +119,18 @@ def main(arguments: list[str], *, limits: Limits = Limits(),
         command = arguments[1:]
         # Looked up before the wait, so a mistyped name is reported at once.
         startable = find_program(command)
-        return run_in_turn(startable, Caller.for_command(command), folder, limits,
-                           processor_load or measure_processor_load(limits.load_seconds))
+        exit_code = run_in_turn(startable, Caller.for_command(command), folder, limits,
+                                processor_load or measure_processor_load(limits.load_seconds))
     except Misuse as problem:
         say(f"nothing was run: {problem}")
         return MISUSE
+
+    if exit_code >= 2**31:
+        # Only Windows has codes this large, for programs that crashed. Python 3.11
+        # turns them all into 4294967295 when it exits. The same code written as a
+        # negative number arrives unchanged in every version.
+        return exit_code - 2**32
+    return exit_code
 
 
 def queue_folder() -> Path:
