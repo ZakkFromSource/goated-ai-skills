@@ -27,17 +27,10 @@ from scripts.validate_skills import (
     validate_source_grounded_research_fixtures,
     validate_wayfinding_fixtures,
 )
+from shared_tree import borrowed_tree
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-
-
-def copy_registry_fixture(destination: Path) -> Path:
-    """Copy only the integrated stack and referenced skill catalog."""
-
-    shutil.copytree(REPO_ROOT / "stack", destination / "stack")
-    shutil.copytree(REPO_ROOT / "skills", destination / "skills")
-    return destination / "stack" / "goated-stack.yaml"
 
 
 def copy_onboarding_fixtures(destination: Path) -> Path:
@@ -202,9 +195,8 @@ class RegistryValidationTests(unittest.TestCase):
         self.assertEqual([], validate_registry(REPO_ROOT))
 
     def test_unknown_emitted_signal_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            registry_path = copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
+            registry_path = fixture_root / "stack" / "goated-stack.yaml"
             registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
             registry["skills"][0]["emits_signals"].append("not-defined")
             registry_path.write_text(
@@ -222,9 +214,8 @@ class RegistryValidationTests(unittest.TestCase):
         )
 
     def test_registry_structure_is_checked_against_json_schema(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            registry_path = copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
+            registry_path = fixture_root / "stack" / "goated-stack.yaml"
             registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
             del registry["contracts"]
             registry_path.write_text(
@@ -245,9 +236,8 @@ class RegistryValidationTests(unittest.TestCase):
         )
 
     def test_registry_category_must_match_skill_path(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            registry_path = copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
+            registry_path = fixture_root / "stack" / "goated-stack.yaml"
             registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
             registry["skills"][0]["category"] = "engineering"
             registry_path.write_text(
@@ -266,9 +256,8 @@ class RegistryValidationTests(unittest.TestCase):
         )
 
     def test_every_implemented_skill_must_be_registered(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            registry_path = copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
+            registry_path = fixture_root / "stack" / "goated-stack.yaml"
             registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
             removed_path = registry["skills"].pop(0)["path"]
             registry_path.write_text(
@@ -286,9 +275,8 @@ class RegistryValidationTests(unittest.TestCase):
         )
 
     def test_alias_cannot_collide_with_a_canonical_skill_name(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            registry_path = copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
+            registry_path = fixture_root / "stack" / "goated-stack.yaml"
             registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
             alias_owner = registry["skills"][0]
             canonical_name = registry["skills"][1]["name"]
@@ -2040,9 +2028,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
         self.assertEqual([], validate_route_fixtures(REPO_ROOT))
 
     def test_route_fixture_signal_must_be_defined_by_registry(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             fixture_path = (
                 fixture_root
                 / "stack"
@@ -2069,9 +2055,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
     def route_fixture_messages(self, name: str, change) -> list[str]:
         """Validate the routing fixtures after `change` edits fixture `name`."""
 
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             fixture_path = fixture_root / "stack" / "fixtures" / "routing" / name
             fixture = yaml.safe_load(fixture_path.read_text(encoding="utf-8"))
             change(fixture)
@@ -2192,9 +2176,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
         )
 
     def test_route_fixture_gate_must_resolve_to_shared_or_registered_gate(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             fixture_path = (
                 fixture_root
                 / "stack"
@@ -2219,9 +2201,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
         )
 
     def test_checkpoint_event_requires_material_signal_and_route_delta(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             fixture_path = (
                 fixture_root
                 / "stack"
@@ -2256,9 +2236,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
         )
 
     def test_approval_reuse_is_rejected_after_scope_or_reach_changes(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             fixture_path = (
                 fixture_root
                 / "stack"
@@ -2283,9 +2261,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
         )
 
     def test_evidence_expectations_must_name_reuse_and_invalidation_sets(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             fixture_path = (
                 fixture_root
                 / "stack"
@@ -2310,9 +2286,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
         )
 
     def test_required_route_fixture_scenario_cannot_be_removed(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             (
                 fixture_root
                 / "stack"
@@ -2331,9 +2305,7 @@ class RouteFixtureValidationTests(unittest.TestCase):
         )
 
     def test_route_fixture_risk_flag_must_use_shared_vocabulary(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_root = Path(temporary_directory)
-            copy_registry_fixture(fixture_root)
+        with borrowed_tree() as fixture_root:
             fixture_path = (
                 fixture_root
                 / "stack"

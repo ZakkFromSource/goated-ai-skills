@@ -7,8 +7,6 @@ change that makes the same registry valid again.
 from __future__ import annotations
 
 import json
-import shutil
-import tempfile
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -19,6 +17,7 @@ from scripts.validate_skills import (
     validate_reference_fixtures,
     validate_registry,
 )
+from shared_tree import borrowed_tree
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -37,12 +36,9 @@ def skill_entry(registry: dict, name: str) -> dict:
 
 
 def run_with(change: Callable[[Path, dict], None]) -> list[str]:
-    """Copy the stack and skills, apply a change, and validate the registry."""
+    """Apply a change to a tree of the stack and skills, and validate its registry."""
 
-    with tempfile.TemporaryDirectory() as temporary_directory:
-        root = Path(temporary_directory)
-        shutil.copytree(REPO_ROOT / "stack", root / "stack")
-        shutil.copytree(REPO_ROOT / "skills", root / "skills")
+    with borrowed_tree() as root:
         registry = load_registry(root)
         change(root, registry)
         (root / "stack" / "goated-stack.yaml").write_text(
@@ -516,9 +512,7 @@ class ReferenceFixtureTests(unittest.TestCase):
         self.assertEqual([], validate_reference_fixtures(REPO_ROOT))
 
     def test_fixture_whose_expectation_is_wrong_fails(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            root = Path(temporary_directory)
-            shutil.copytree(REPO_ROOT / "stack", root / "stack")
+        with borrowed_tree() as root:
             fixture_path = root / FIXTURE
             fixture = yaml.safe_load(fixture_path.read_text(encoding="utf-8"))
             flipped = fixture["cases"][0]

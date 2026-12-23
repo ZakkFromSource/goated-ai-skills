@@ -8,8 +8,6 @@ are resolved. All model names, paths and remotes are synthetic.
 
 from __future__ import annotations
 
-import shutil
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -17,6 +15,7 @@ import yaml
 
 from scripts.validation import trust_config
 from scripts.validation.routing import validate_route_fixtures
+from shared_tree import borrowed_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = REPO_ROOT / "stack" / "fixtures" / "trust-config"
@@ -207,10 +206,7 @@ class RoutingFixtureTests(unittest.TestCase):
     """AC3: routing fixtures record the resolved tier and basis, never a model name."""
 
     def messages_after(self, name: str, change) -> list[str]:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            root = Path(temporary_directory)
-            shutil.copytree(REPO_ROOT / "stack", root / "stack")
-            shutil.copytree(REPO_ROOT / "skills", root / "skills")
+        with borrowed_tree() as root:
             path = root / "stack" / "fixtures" / "routing" / name
             document = yaml.safe_load(path.read_text(encoding="utf-8"))
             change(document)
@@ -302,9 +298,7 @@ class TrustConfigFixtureTests(unittest.TestCase):
         self.assertEqual(trust_config.validate_trust_config_fixtures(REPO_ROOT), [])
 
     def test_a_fixture_that_breaks_the_schema_fails(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            root = Path(temporary_directory)
-            shutil.copytree(REPO_ROOT / "stack", root / "stack")
+        with borrowed_tree() as root:
             path = root / "stack" / "fixtures" / "trust-config" / "user-config.yaml"
             path.write_text(path.read_text(encoding="utf-8").replace(
                 "tier: balanced", "tier: frontier", 1), encoding="utf-8")

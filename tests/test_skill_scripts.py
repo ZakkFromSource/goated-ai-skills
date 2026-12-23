@@ -20,6 +20,7 @@ import yaml
 
 import usage_log_guard  # noqa: F401  # loads the core's reader, so never the user's log
 from scripts.validate_skills import validate_registry
+from shared_tree import borrowed_tree
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -39,12 +40,9 @@ def skill_entry(registry: dict, name: str) -> dict:
 
 
 def run_with(change: Callable[[Path, dict], None]) -> list[str]:
-    """Copy the stack and skills, apply a change, and validate the registry."""
+    """Apply a change to a tree of the stack and skills, and validate its registry."""
 
-    with tempfile.TemporaryDirectory() as temporary_directory:
-        root = Path(temporary_directory)
-        shutil.copytree(REPO_ROOT / "stack", root / "stack")
-        shutil.copytree(REPO_ROOT / "skills", root / "skills")
+    with borrowed_tree() as root:
         registry = load_registry(root)
         change(root, registry)
         (root / "stack" / "goated-stack.yaml").write_text(
