@@ -13,6 +13,7 @@ They should be portable by default, avoid assuming one instruction-file conventi
 - `project-standards-calibration` - records documented standards, inferred conventions, user-confirmed preferences, and unresolved questions.
 - `agent-instructions-integrator` - routes agent instruction artifacts to installed skills and durable project artifacts.
 - `handoff` - writes compact continuity notes for future agents or sessions.
+- `heavy-run-queue` - says who holds the turn for heavy runs and who waits, when the user asks, without taking a turn or changing the queue.
 - `retrospective` - proposes environment improvements from a session's mistakes and friction.
 - `automate-me` - drafts the user's trust config and memory notes from habits repeated across this project's history, writing only what the user approves.
 - `framework-agnostic-skill-creator` - creates GOATED skills from clarified intent and ports existing workflows into GOATED shape.

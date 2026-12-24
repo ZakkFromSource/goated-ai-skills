@@ -97,6 +97,7 @@ release uses the shared policy, registry, schema, templates, and fixtures under
 - [`framework-agnostic-skill-creator`](skills/agent-workflows/framework-agnostic-skill-creator/SKILL.md): create, port, adapt, and sanitize skills into the GOATED shape.
 - [`wayfinder`](skills/agent-workflows/wayfinder/SKILL.md): navigate branching multi-session uncertainty through a visible decision frontier and hand settled evidence to a named planning destination.
 - [`handoff`](skills/agent-workflows/handoff/SKILL.md): preserve continuity for future agents or future sessions.
+- [`heavy-run-queue`](skills/agent-workflows/heavy-run-queue/SKILL.md): on request, say who holds the turn for heavy runs on this computer and who waits, through the turn command your instructions name.
 - [`retrospective`](skills/agent-workflows/retrospective/SKILL.md): turn a session's mistakes and friction into proposed checks, standards, or instruction changes.
 - [`automate-me`](skills/agent-workflows/automate-me/SKILL.md): on request, draft the user's trust config and memory notes from habits seen in at least two slices of this project's history, and save nothing without approval.
 

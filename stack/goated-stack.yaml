@@ -109,6 +109,17 @@ skills:
           kind: write-under-path
           path: .local/goated/decision-logs/
 
+  - name: heavy-run-queue
+    path: skills/agent-workflows/heavy-run-queue/SKILL.md
+    category: agent-workflows
+    kind: judgment
+    aliases: []
+    workflow_role: queue-status
+    domains: [software, research, documentation, content, other]
+    profile_eligibility: [lightweight, standard, full]
+    accepts_signals: []
+    emits_signals: []
+
   - name: retrospective
     path: skills/agent-workflows/retrospective/SKILL.md
     category: agent-workflows
