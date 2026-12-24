@@ -18,6 +18,7 @@ tickets land before `v2.0.0`.
    - Blocked by: `tickets/186-take-turns-with-heavy-runs.md`
    - Enables: agents that know to take a turn.
 4. `tickets/188-show-the-heavy-run-queue-skill.md`
+   - Status: Completed, merged and archived on 2026-12-24.
    - Blocked by: `tickets/187-point-policy-and-briefs-to-taking-turns.md`
    - Enables: seeing the queue by asking, without a command to remember.
 
@@ -43,7 +44,7 @@ merged.
 
 ## Ready Frontier
 
-- `tickets/188-show-the-heavy-run-queue-skill.md`
+- None. Every ticket here is completed and archived.
 
 ## Coverage
 
