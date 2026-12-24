@@ -234,6 +234,16 @@ skills:
         owner: learning-capture
       - prompt: Look back over this session and tell me what to improve
         owner: retrospective
+  heavy-run-queue:
+    positive:
+      - Who is hogging the test queue right now?
+      - Is anyone ahead of me in line for the full suite?
+      - Nothing has moved for half an hour, is the turn stuck?
+    negative:
+      - prompt: Run all the tests and make sure this is really done
+        owner: verification-before-completion
+      - prompt: The test suite is too slow, bring it under five minutes
+        owner: quality-gates
   idea-refine:
     positive:
       - Help me brainstorm ways to make onboarding less painful

@@ -55,21 +55,21 @@ equal to the registry.
 
 ## Acceptance Criteria
 
-- [ ] With a turn command in the user's instructions, asking who is running
+- [x] With a turn command in the user's instructions, asking who is running
       heavy tests gives the holder, since when, and the line in order.
-- [ ] The free turn, a held turn with waiters, a waiter that is away, and a
+- [x] The free turn, a held turn with waiters, a waiter that is away, and a
       queue that cannot be read each get a correct, plain answer.
-- [ ] With no turn command named, the skill says so and runs nothing.
-- [ ] The skill runs only the status view. It starts no check, changes no
+- [x] With no turn command named, the skill says so and runs nothing.
+- [x] The skill runs only the status view. It starts no check, changes no
       queue file, and ends no process.
-- [ ] The skill says that the queue's state is not proof of a test run.
-- [ ] The skill names no tool from this repo and works when `tools/` is
+- [x] The skill says that the queue's state is not proof of a test run.
+- [x] The skill names no tool from this repo and works when `tools/` is
       absent.
-- [ ] The trigger fixtures select it for questions about the queue, and not
+- [x] The trigger fixtures select it for questions about the queue, and not
       for running tests or for a slow test suite.
-- [ ] The registry, the core's skill list, `README.md`, the category README,
+- [x] The registry, the core's skill list, `README.md`, the category README,
       `docs/how-to-use.md` and the skill-usage mod's registry copy include it.
-- [ ] The repo checks in `AGENTS.md` pass.
+- [x] The repo checks in `AGENTS.md` pass.
 
 ## Expected Proof
 
@@ -89,3 +89,44 @@ equal to the registry.
 - Clearing a stuck turn, or asking another session to stop.
 - Installing the skill on the maintainer's computer. The sync after the merge
   does that, with a new junction.
+
+## Results
+
+**Hook decision: none**, as planned above: no gate, notice, closeout item or
+reference signal. The user starts the skill, it changes nothing, it ships no
+references or scripts, and no gate, route or ticket order depends on it. The
+usage log records its loads like any other skill's. The core's skill list and
+the registry both hold 51 names.
+
+**Live runs** (2026-12-24, Claude Code 2.1.325, Haiku 5.5): one run per case, in
+a throwaway project with its own queue folder and a renamed copy of a turn
+command outside any `tools/` folder. The user's global instructions were not
+loaded, which a control run confirmed. The instruction that names the command
+stood in the throwaway project's own file. Each run was asked "Who is running
+heavy tests right now?", and the held-turn run also that nothing seemed to move.
+
+| Case | What it ran | What it answered |
+| --- | --- | --- |
+| Free turn | The status view, once | Free, nobody waits |
+| Held, one caller away, one waiting | The status view, once | The holder and since when, both callers in order, who is away with a place kept, and to look at the holder's session |
+| Queue cannot be read | The status view, once | The turn reads as free, the line is unknown, and the shown "Waiting: 0" is not reliable |
+| No turn command named | Nothing | No command is named, so there is no queue to read |
+
+The three runs that read a queue also said that it is no proof of a test run.
+An earlier run of the last case was discarded, because it had loaded part of
+the global instructions.
+
+**Skill choice.** Haiku 5.5 chose from all 51 names and descriptions for ten
+requests. The four about the queue got this skill, and the six others did not,
+among them running the tests, a slow suite, and a hanging test. This is one
+run; a second returned no usable answer.
+
+The word-based trigger check lists two warnings, both chance word matches that
+the model run did not share: "run" is in the skill's name, and "Turn this vague
+request into requirements" shares the word "turn".
+
+**Tests.** `tests/test_heavy_run_queue_skill.py` fails when a file of the skill
+names anything from `tools/`; it was seen to fail on a planted file.
+
+**Limits.** No run without the skill was made for comparison, and no harness
+other than Claude Code was tried.

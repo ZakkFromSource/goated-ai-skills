@@ -251,6 +251,14 @@ contract.
   OS temp as the fallback.
 - **Pipeline role**: Optional closeout for onboarding or delivery.
 
+#### `heavy-run-queue`
+
+- **Purpose**: Says in plain words who holds the turn for heavy runs on your computer, and who waits.
+- **Use when**: You ask who is running heavy tests, who is next, or whether the turn is stuck. It never starts on its own.
+- **Typical input**: The turn command your own instructions name: a command that several sessions put in front of heavy runs, so that they run one at a time. If none is named, the skill says so and runs nothing.
+- **Typical output**: The holder and since when, the line in order, who is away with a place kept, and a next step when something looks stuck. It is not proof of a test run.
+- **Pipeline role**: Standalone, user-requested. It takes no turn, changes no queue file, and ends no process.
+
 #### `retrospective`
 
 - **Purpose**: Proposes changes to the agent's environment so a session's mistakes and friction do not recur.
